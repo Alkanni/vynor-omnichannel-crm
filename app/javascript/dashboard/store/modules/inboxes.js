@@ -2,6 +2,7 @@ import * as MutationHelpers from 'shared/helpers/vuex/mutationHelpers';
 import * as types from '../mutation-types';
 import { INBOX_TYPES } from 'dashboard/helper/inbox';
 import InboxesAPI from '../../api/inboxes';
+import AiAgentsAPI from '../../api/aiAgents';
 import WebChannel from '../../api/channel/webChannel';
 import FBChannel from '../../api/channel/fbChannel';
 import TwilioChannel from '../../api/channel/twilioChannel';
@@ -261,6 +262,15 @@ export const actions = {
       commit(types.default.SET_INBOXES_UI_FLAG, { isUpdating: false });
       throwErrorMessage(error);
     }
+  },
+  // Turns the inbox's AI agent on or off; the answer is the inbox with its new ai_agent.status.
+  updateAiAgentStatus: async ({ commit }, { inboxId, aiAgentId, status }) => {
+    const response = await AiAgentsAPI.updateInboxStatus(
+      aiAgentId,
+      inboxId,
+      status
+    );
+    commit(types.default.EDIT_INBOXES, response.data);
   },
   updateInboxIMAP: async ({ commit }, { id, ...inboxParams }) => {
     commit(types.default.SET_INBOXES_UI_FLAG, { isUpdatingIMAP: true });

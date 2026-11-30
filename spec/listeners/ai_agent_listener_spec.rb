@@ -99,4 +99,30 @@ describe AiAgentListener do
       end
     end
   end
+
+  context 'when the AI agent of the inbox is off' do
+    let!(:pending_conversation) { create(:conversation, account: account, inbox: inbox) }
+
+    before { AiAgentInbox.find_by!(inbox: inbox).inactive! }
+
+    it 'neither greets nor answers a new conversation, which starts open' do
+      new_conversation = create(:conversation, account: account, inbox: inbox.reload)
+      message = create(:message, account: account, inbox: inbox, conversation: new_conversation)
+
+      listener.conversation_created(Events::Base.new('conversation.created', Time.zone.now, conversation: new_conversation))
+
+      expect(new_conversation).to be_open
+      expect(new_conversation.messages.outgoing).to be_empty
+      expect { listener.message_created(Events::Base.new('message.created', Time.zone.now, message: message)) }
+        .not_to have_enqueued_job(AiAgents::ReplyJob)
+    end
+
+    it 'keeps answering a conversation it already handles' do
+      message = create(:message, account: account, inbox: inbox, conversation: pending_conversation)
+
+      expect(pending_conversation).to be_pending
+      expect { listener.message_created(Events::Base.new('message.created', Time.zone.now, message: message)) }
+        .to have_enqueued_job(AiAgents::ReplyJob).with(message)
+    end
+  end
 end

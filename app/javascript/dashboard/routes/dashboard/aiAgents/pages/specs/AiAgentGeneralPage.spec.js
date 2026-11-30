@@ -3,14 +3,20 @@ import { createI18n } from 'vue-i18n';
 import aiAgents from 'dashboard/i18n/locale/en/aiAgents.json';
 import AiAgentGeneralPage from '../AiAgentGeneralPage.vue';
 import BookingFieldsEditor from '../../components/BookingFieldsEditor.vue';
+import AiAgentInboxStatusField from '../../components/AiAgentInboxStatusField.vue';
 
 const dispatch = vi.fn();
 
 vi.mock('vuex', () => ({ useStore: () => ({ dispatch }) }));
 vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
+const mockInboxes = [];
 vi.mock('dashboard/composables/store', async () => {
   const { ref } = await import('vue');
-  return { useMapGetter: () => ref([]) };
+  return {
+    useMapGetter: getter =>
+      ref(getter === 'inboxes/getInboxes' ? mockInboxes : []),
+    useStore: () => ({ dispatch }),
+  };
 });
 vi.mock('dashboard/composables/useAccount', () => ({
   useAccount: () => ({ isCloudFeatureEnabled: () => true }),
@@ -145,6 +151,63 @@ describe('AiAgentGeneralPage booking summary template', () => {
       'You can use {{booking.customer_name}}, {{booking.service}}, {{booking.date}}, {{booking.time}}, ' +
         '{{booking.notes}}, {{booking.extra_fields}}, and {{booking.details["Plate number"]}} for one extra field.'
     );
+  });
+});
+
+describe('AiAgentGeneralPage connected inboxes', () => {
+  beforeEach(() => {
+    dispatch.mockReset();
+    dispatch.mockImplementation((action, payload) =>
+      Promise.resolve(
+        action === 'aiAgents/update' ? { ...agent, ...payload } : agent
+      )
+    );
+    mockInboxes.splice(
+      0,
+      mockInboxes.length,
+      {
+        id: 1,
+        name: 'WhatsApp',
+        ai_agent: { id: 7, name: 'CS Bengkel', status: 'inactive' },
+      },
+      {
+        id: 2,
+        name: 'Email',
+        ai_agent: { id: 9, name: 'Sales AI', status: 'active' },
+      },
+      { id: 3, name: 'Web' }
+    );
+  });
+
+  afterEach(() => {
+    mockInboxes.splice(0, mockInboxes.length);
+  });
+
+  it('shows an on/off switch for each inbox connected to the agent', async () => {
+    const wrapper = mountPage({ inbox_ids: [1] });
+    await flushPromises();
+
+    const fields = wrapper.findAllComponents(AiAgentInboxStatusField);
+    expect(fields.map(field => field.props('inbox').id)).toEqual([1]);
+    expect(wrapper.text()).toContain(
+      aiAgents.AI_AGENTS.INBOX_STATUS.OFF_DESCRIPTION
+    );
+  });
+
+  it('reloads the inboxes after a save that changed the connections', async () => {
+    const wrapper = mountPage({ inbox_ids: [1] });
+    await flushPromises();
+
+    await wrapper.find('form').trigger('submit');
+    await flushPromises();
+    expect(dispatch).not.toHaveBeenCalledWith('inboxes/get');
+
+    wrapper
+      .findComponent({ name: 'TagMultiSelectComboBox' })
+      .vm.$emit('update:modelValue', [1, 3]);
+    await wrapper.find('form').trigger('submit');
+    await flushPromises();
+    expect(dispatch).toHaveBeenCalledWith('inboxes/get');
   });
 });
 

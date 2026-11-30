@@ -282,6 +282,17 @@ RSpec.describe Message do
       expect(conversation.ai_assignee).to eq(ai_agent)
       expect(conversation.assignee).to be_nil
     end
+
+    it 'reopens the conversation for humans when the AI agent of the inbox is off' do
+      ai_agent = create(:ai_agent, account: conversation.account)
+      create(:ai_agent_inbox, ai_agent: ai_agent, inbox: conversation.inbox, status: :inactive)
+      conversation.reload.resolved!
+
+      message.save!
+
+      expect(conversation.reload).to be_open
+      expect(conversation.ai_assignee).to be_nil
+    end
   end
 
   describe '#mark_pending_conversation_as_open_for_human_response' do

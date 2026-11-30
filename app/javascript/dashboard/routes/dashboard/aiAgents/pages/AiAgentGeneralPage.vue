@@ -18,6 +18,7 @@ import Input from 'dashboard/components-next/input/Input.vue';
 import TagInput from 'dashboard/components-next/taginput/TagInput.vue';
 import TagMultiSelectComboBox from 'dashboard/components-next/combobox/TagMultiSelectComboBox.vue';
 import TextArea from 'dashboard/components-next/textarea/TextArea.vue';
+import AiAgentInboxStatusField from '../components/AiAgentInboxStatusField.vue';
 import AiAgentPlayground from '../components/AiAgentPlayground.vue';
 import BookingFieldsEditor from '../components/BookingFieldsEditor.vue';
 import CollapsiblePanel from '../components/CollapsiblePanel.vue';
@@ -125,6 +126,10 @@ const labelOptions = computed(() =>
 );
 const inboxOptions = computed(() =>
   inboxes.value.map(inbox => ({ value: inbox.id, label: inbox.name }))
+);
+// The saved connections, which have an on/off switch of their own (inbox.ai_agent.status).
+const connectedInboxes = computed(() =>
+  inboxes.value.filter(inbox => inbox.ai_agent?.id === props.agent.id)
 );
 const existingLabelIds = computed(
   () => new Set(labels.value.map(label => label.id))
@@ -323,6 +328,14 @@ const saveSettings = async () => {
       id: props.agent.id,
       ...payload.value,
     });
+    // The inboxes carry their AI agent, so a changed connection reloads them.
+    const savedInboxIds = savedForm.value.inbox_ids;
+    if (
+      agent.inbox_ids.length !== savedInboxIds.length ||
+      agent.inbox_ids.some(id => !savedInboxIds.includes(id))
+    ) {
+      store.dispatch('inboxes/get');
+    }
     resetForm(agent);
     useAlert(t('AI_AGENTS.GENERAL.SAVE_SUCCESS'));
   } catch (error) {
@@ -454,6 +467,25 @@ onMounted(async () => {
               "
               :empty-state="t('AI_AGENTS.GENERAL.CONNECTED_INBOXES.EMPTY')"
             />
+            <div
+              v-if="connectedInboxes.length"
+              class="flex flex-col gap-3 p-3 rounded-xl outline outline-1 outline-n-weak"
+            >
+              <p class="mb-0 text-label-small text-n-slate-11">
+                {{ t('AI_AGENTS.INBOX_STATUS.LIST_DESCRIPTION') }}
+              </p>
+              <AiAgentInboxStatusField
+                v-for="inbox in connectedInboxes"
+                :key="inbox.id"
+                :inbox="inbox"
+              />
+              <p class="mb-0 text-label-small text-n-slate-11">
+                {{ t('AI_AGENTS.INBOX_STATUS.ON_DESCRIPTION') }}
+              </p>
+              <p class="mb-0 text-label-small text-n-slate-11">
+                {{ t('AI_AGENTS.INBOX_STATUS.OFF_DESCRIPTION') }}
+              </p>
+            </div>
           </SettingsField>
 
           <SettingsField

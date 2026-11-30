@@ -848,6 +848,49 @@ RSpec.describe Conversation do
     end
   end
 
+  describe 'an inbox whose AI agent is off' do
+    let(:account) { create(:account) }
+    let(:inbox) { create(:inbox, account: account) }
+    let(:ai_agent) { create(:ai_agent, account: account) }
+    let!(:connection) { create(:ai_agent_inbox, ai_agent: ai_agent, inbox: inbox, status: :inactive) }
+
+    it 'starts new conversations open for humans' do
+      conversation = create(:conversation, account: account, inbox: inbox)
+
+      expect(conversation).to be_open
+      expect(conversation.ai_assignee).to be_nil
+    end
+
+    it 'starts conversations a campaign without a sender opens as open' do
+      campaign = create(:campaign, inbox: inbox, account: account, sender: nil)
+
+      conversation = create(:conversation, account: account, inbox: inbox, campaign: campaign)
+
+      expect(conversation).to be_open
+      expect(conversation.ai_assignee).to be_nil
+    end
+
+    it 'still hands a conversation a person moves to pending to the AI agent' do
+      agent = create(:user, account: account, role: :agent)
+      create(:inbox_member, inbox: inbox, user: agent)
+      conversation = create(:conversation, account: account, inbox: inbox, assignee: agent)
+
+      conversation.pending!
+
+      expect(conversation.reload.ai_assignee).to eq(ai_agent)
+      expect(conversation.assignee).to be_nil
+    end
+
+    it 'starts new conversations pending with the AI agent again once it is turned on' do
+      connection.active!
+
+      conversation = create(:conversation, account: account, inbox: inbox.reload)
+
+      expect(conversation).to be_pending
+      expect(conversation.ai_assignee).to eq(ai_agent)
+    end
+  end
+
   describe '#delete conversation' do
     include ActiveJob::TestHelper
 

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_27_000000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_30_000000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_stat_statements"
@@ -181,6 +181,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_27_000000) do
     t.bigint "inbox_id", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.integer "status", default: 0, null: false
     t.index ["ai_agent_id"], name: "index_ai_agent_inboxes_on_ai_agent_id"
     t.index ["inbox_id"], name: "index_ai_agent_inboxes_on_inbox_id", unique: true
   end

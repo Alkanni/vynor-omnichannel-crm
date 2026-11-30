@@ -1,5 +1,6 @@
 import { shallowMount } from '@vue/test-utils';
 import ChatListHeader from '../ChatListHeader.vue';
+import AiAgentInboxSwitch from 'dashboard/components-next/Conversation/AiAgentInboxSwitch.vue';
 
 vi.mock('dashboard/composables/useUISettings', async () => {
   const { ref } = await import('vue');
@@ -79,5 +80,22 @@ describe('ChatListHeader', () => {
     expect(wrapper.find('h1').text()).toBe('Conversations');
     expect(wrapper.find('[icon="i-lucide-pen-line"]').exists()).toBe(true);
     expect(wrapper.find('[icon="i-lucide-trash-2"]').exists()).toBe(true);
+  });
+
+  it('shows the AI agent switch only for an inbox with an AI agent', () => {
+    const aiInbox = {
+      id: 3,
+      ai_agent: { id: 5, name: 'Sales AI', status: 'active' },
+    };
+
+    const withAgent = mountHeader({ inbox: aiInbox });
+    expect(withAgent.findComponent(AiAgentInboxSwitch).props('inbox')).toEqual(
+      aiInbox
+    );
+
+    [null, {}, { id: 4 }].forEach(inbox => {
+      const wrapper = mountHeader({ inbox });
+      expect(wrapper.findComponent(AiAgentInboxSwitch).exists()).toBe(false);
+    });
   });
 });

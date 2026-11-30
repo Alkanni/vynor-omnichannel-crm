@@ -49,6 +49,19 @@ RSpec.describe Macros::ExecutionService, type: :service do
     end
   end
 
+  describe '#pending_conversation' do
+    it 'hands the conversation to the AI agent of the inbox even while it is off, since a person runs the macro' do
+      ai_agent = create(:ai_agent, account: account)
+      create(:ai_agent_inbox, ai_agent: ai_agent, inbox: conversation.inbox, status: :inactive)
+      allow(macro).to receive(:actions).and_return([{ action_name: 'pending_conversation', action_params: [] }])
+
+      service.perform
+
+      expect(conversation.reload).to be_pending
+      expect(conversation.ai_assignee).to eq(ai_agent)
+    end
+  end
+
   describe '#assign_team' do
     let(:team) { create(:team, account: account, allow_auto_assign: false) }
 

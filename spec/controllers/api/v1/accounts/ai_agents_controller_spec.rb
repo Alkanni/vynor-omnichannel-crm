@@ -330,6 +330,18 @@ RSpec.describe 'AI Agents API', type: :request do
       expect(inbox.reload.ai_agent).to be_nil
     end
 
+    it 'keeps the on/off status of inboxes that stay connected' do
+      other_inbox = create(:inbox, account: account)
+      create(:ai_agent_inbox, ai_agent: ai_agent, inbox: inbox, status: :inactive)
+
+      patch "/api/v1/accounts/#{account.id}/ai_agents/#{ai_agent.id}",
+            params: { inbox_ids: [inbox.id, other_inbox.id] }, headers: admin.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:success)
+      expect(inbox.reload.ai_agent_inbox).to be_inactive
+      expect(other_inbox.reload.ai_agent_inbox).to be_active
+    end
+
     it 'rejects an inbox that is connected to another AI agent' do
       other_agent = create(:ai_agent, account: account, name: 'Sales AI')
       create(:ai_agent_inbox, ai_agent: other_agent, inbox: inbox)
