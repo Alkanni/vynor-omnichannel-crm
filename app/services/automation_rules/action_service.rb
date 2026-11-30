@@ -54,6 +54,32 @@ class AutomationRules::ActionService < ActionService
     Messages::MessageBuilder.new(nil, @conversation.reload, params).perform
   end
 
+  # While the inbox's AI Agent is off, an automation hands no conversation to it: the move to pending is skipped and
+  # recorded, and the rule's other actions still run (#219). The status is read when the action runs, so a delayed
+  # execution queued while the agent was on is skipped too.
+  def pending_conversation(params)
+    return skip_pending_for_inactive_ai_agent if ai_agent_inactive?
+
+    super
+  end
+
+  def change_status(status)
+    return skip_pending_for_inactive_ai_agent if status[0] == 'pending' && ai_agent_inactive?
+
+    super
+  end
+
+  def ai_agent_inactive?
+    AiAgentInbox.inactive.exists?(inbox_id: @conversation.inbox_id)
+  end
+
+  def skip_pending_for_inactive_ai_agent
+    @conversation.messages.create!(
+      account_id: @conversation.account_id, inbox_id: @conversation.inbox_id, message_type: :activity,
+      content: I18n.t('ai_agents.inboxes.automation_pending_skipped', rule: @rule.name, agent: @conversation.inbox.ai_agent.name)
+    )
+  end
+
   def send_email_to_team(params)
     teams = Team.where(id: params[0][:team_ids])
 

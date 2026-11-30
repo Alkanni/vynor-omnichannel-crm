@@ -136,6 +136,43 @@ describe('#actions', () => {
     });
   });
 
+  describe('#updateAiAgentStatus', () => {
+    it('turns the AI agent off for the inbox and stores the returned inbox', async () => {
+      const updatedInbox = {
+        ...inboxList[0],
+        ai_agent: { id: 5, name: 'Sales AI', status: 'inactive' },
+      };
+      commit.mockClear();
+      axios.patch.mockResolvedValue({ data: updatedInbox });
+
+      await actions.updateAiAgentStatus(
+        { commit },
+        { inboxId: updatedInbox.id, aiAgentId: 5, status: 'inactive' }
+      );
+
+      expect(axios.patch).toHaveBeenCalledWith(
+        `/api/v1/ai_agents/5/inboxes/${updatedInbox.id}`,
+        { status: 'inactive' }
+      );
+      expect(commit.mock.calls).toEqual([
+        [types.default.EDIT_INBOXES, updatedInbox],
+      ]);
+    });
+
+    it('commits nothing if the API fails', async () => {
+      commit.mockClear();
+      axios.patch.mockRejectedValue({ message: 'Incorrect header' });
+
+      await expect(
+        actions.updateAiAgentStatus(
+          { commit },
+          { inboxId: 1, aiAgentId: 5, status: 'inactive' }
+        )
+      ).rejects.toEqual({ message: 'Incorrect header' });
+      expect(commit).not.toHaveBeenCalled();
+    });
+  });
+
   describe('#updateInboxIMAP', () => {
     it('sends correct actions if API is success', async () => {
       const updatedInbox = inboxList[0];

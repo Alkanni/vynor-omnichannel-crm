@@ -21,6 +21,10 @@ class AiAgentsAPI extends ApiClient {
   playground(id, messages) {
     return axios.post(`${this.url}/${id}/playground`, { messages });
   }
+
+  updateInboxStatus(id, inboxId, status) {
+    return axios.patch(`${this.url}/${id}/inboxes/${inboxId}`, { status });
+  }
 }
 
 export default new AiAgentsAPI();

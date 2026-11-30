@@ -217,5 +217,65 @@ RSpec.describe AutomationRules::ActionService do
         expect(conversation.reload.assignee).to eq(agent)
       end
     end
+
+    describe '#perform with a move to pending' do
+      let(:ai_agent) { create(:ai_agent, account: account) }
+      let!(:connection) { create(:ai_agent_inbox, ai_agent: ai_agent, inbox: conversation.inbox, status: :inactive) }
+      let(:skipped_note) do
+        I18n.t('ai_agents.inboxes.automation_pending_skipped', rule: rule.name, agent: ai_agent.name)
+      end
+
+      before do
+        create(:inbox_member, inbox: conversation.inbox, user: agent)
+        conversation.update!(assignee: agent)
+      end
+
+      it 'skips pending_conversation while the AI agent is off, records it, and runs the other actions' do
+        rule.update!(actions: [{ action_name: 'pending_conversation', action_params: [] },
+                               { action_name: 'add_label', action_params: ['night'] }])
+
+        described_class.new(rule, account, conversation).perform
+
+        expect(conversation.reload).to be_open
+        expect(conversation.assignee).to eq(agent)
+        expect(conversation.ai_assignee).to be_nil
+        expect(conversation.label_list).to include('night')
+        expect(conversation.messages.activity.pluck(:content)).to include(skipped_note)
+      end
+
+      it 'skips change_status to pending while the AI agent is off, but not other statuses' do
+        rule.update!(actions: [{ action_name: 'change_status', action_params: ['pending'] }])
+        described_class.new(rule, account, conversation).perform
+
+        expect(conversation.reload).to be_open
+        expect(conversation.messages.activity.pluck(:content)).to include(skipped_note)
+
+        rule.update!(actions: [{ action_name: 'change_status', action_params: ['resolved'] }])
+        described_class.new(rule, account, conversation).perform
+
+        expect(conversation.reload).to be_resolved
+      end
+
+      it 'hands the conversation to the AI agent while it is on' do
+        connection.active!
+        rule.update!(actions: [{ action_name: 'pending_conversation', action_params: [] }])
+
+        described_class.new(rule, account, conversation).perform
+
+        expect(conversation.reload).to be_pending
+        expect(conversation.ai_assignee).to eq(ai_agent)
+        expect(conversation.messages.activity.pluck(:content)).not_to include(skipped_note)
+      end
+
+      it 'moves conversations of inboxes without an AI agent to pending as before' do
+        other_conversation = create(:conversation, account: account)
+        rule.update!(actions: [{ action_name: 'pending_conversation', action_params: [] }])
+
+        described_class.new(rule, account, other_conversation).perform
+
+        expect(other_conversation.reload).to be_pending
+        expect(other_conversation.ai_assignee).to be_nil
+      end
+    end
   end
 end

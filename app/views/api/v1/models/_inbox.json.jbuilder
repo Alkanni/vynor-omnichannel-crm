@@ -20,6 +20,15 @@ json.lock_to_single_conversation resource.lock_to_single_conversation
 json.sender_name_type resource.sender_name_type
 json.business_name resource.business_name
 
+# The AI agent connected to the inbox and whether it takes new work there (AiAgentInbox#status, #219).
+if resource.ai_agent_inbox.present?
+  json.ai_agent do
+    json.id resource.ai_agent_inbox.ai_agent_id
+    json.name resource.ai_agent_inbox.ai_agent.name
+    json.status resource.ai_agent_inbox.status
+  end
+end
+
 if resource.portal.present?
   json.help_center do
     json.name resource.portal.name

@@ -504,8 +504,10 @@ en:
         message_limit: 'AI message limit reached'
         error: 'the AI model could not reply'
     inboxes:
+      automation_pending_skipped: 'Automation %{rule} did not hand the conversation to %{agent} because the AI agent is off in this inbox'
       errors:
         invalid: 'Select inboxes that belong to this account'
+        invalid_status: 'Status must be active or inactive'
         already_connected: '%{inbox} is already connected to the AI agent %{agent}'
         agent_bot_connected: '%{inbox} is connected to an agent bot. Disconnect the bot before connecting an AI agent'
     llm:

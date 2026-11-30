@@ -14,9 +14,12 @@ import SwitchLayout from 'dashboard/routes/dashboard/conversation/search/SwitchL
 import NextButton from 'dashboard/components-next/button/Button.vue';
 import DropdownMenu from 'dashboard/components-next/dropdown-menu/DropdownMenu.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
+import AiAgentInboxSwitch from 'dashboard/components-next/Conversation/AiAgentInboxSwitch.vue';
 
 const props = defineProps({
   pageTitle: { type: String, required: true },
+  // The inbox the list is scoped to, if any; its AI agent gets an on/off switch.
+  inbox: { type: Object, default: null },
   contactFilter: { type: Object, default: null },
   hasAppliedFilters: { type: Boolean, required: true },
   hasActiveFolders: { type: Boolean, required: true },
@@ -146,7 +149,7 @@ const toggleConversationLayout = () => {
       </h1>
       <OnClickOutside
         v-if="!hasAppliedFiltersOrActiveFolders"
-        class="relative min-w-0"
+        class="relative flex min-w-0"
         :class="{ 'ms-1': title }"
         @trigger="toggleAgentMenu(false)"
       >
@@ -185,7 +188,8 @@ const toggleConversationLayout = () => {
         {{ $t(`CHAT_LIST.CHAT_STATUS_FILTER_ITEMS.${activeStatus}.TEXT`) }}
       </span>
     </div>
-    <div class="flex items-center gap-1">
+    <div class="relative flex items-center gap-1">
+      <AiAgentInboxSwitch v-if="inbox?.ai_agent" :inbox="inbox" />
       <NextButton
         v-tooltip.top-end="$t('CHAT_LIST.SEARCH_TOOLTIP')"
         :aria-label="$t('CHAT_LIST.SEARCH_TOOLTIP')"

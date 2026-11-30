@@ -13,6 +13,28 @@ RSpec.describe AiAgentInbox do
     expect(other.errors.full_messages).to include("#{inbox.name} is already connected to the AI agent #{ai_agent.name}")
   end
 
+  it 'connects an inbox with the AI agent on' do
+    connection = create(:ai_agent_inbox, ai_agent: ai_agent, inbox: inbox)
+
+    expect(connection).to be_active
+    expect(inbox.reload).to be_active_bot
+
+    connection.inactive!
+
+    expect(inbox.reload).not_to be_active_bot
+  end
+
+  it 'refreshes the cached inboxes of the account when a connection is made, changed, or removed' do
+    connection = nil
+
+    travel 2.seconds
+    expect { connection = create(:ai_agent_inbox, ai_agent: ai_agent, inbox: inbox) }.to(change { account.cache_keys[:inbox] })
+    travel 2.seconds
+    expect { connection.inactive! }.to(change { account.cache_keys[:inbox] })
+    travel 2.seconds
+    expect { connection.destroy! }.to(change { account.cache_keys[:inbox] })
+  end
+
   it 'rejects inboxes of another account' do
     expect(build(:ai_agent_inbox, ai_agent: ai_agent, inbox: create(:inbox))).not_to be_valid
   end

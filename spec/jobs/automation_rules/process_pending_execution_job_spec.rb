@@ -201,6 +201,26 @@ RSpec.describe AutomationRules::ProcessPendingExecutionJob do
     expect(conversation.messages.outgoing.pluck(:content)).not_to include('Just checking in')
   end
 
+  it 'skips a move to pending queued while the AI agent was on once it is off' do
+    open_conversation = create(:conversation, account: account)
+    connection = create(:ai_agent_inbox, ai_agent: create(:ai_agent, account: account), inbox: open_conversation.inbox)
+    pending_rule = create(:automation_rule, account: account, event_name: 'conversation_updated', execution_delay: 60,
+                                            conditions: [{ 'values' => ['open'], 'attribute_key' => 'status', 'query_operator' => nil,
+                                                           'filter_operator' => 'equal_to' }],
+                                            actions: [{ 'action_name' => 'pending_conversation', 'action_params' => [] },
+                                                      { 'action_name' => 'add_label', 'action_params' => ['stale'] }])
+    AutomationRulePendingExecution.schedule(rule: pending_rule, conversation: open_conversation)
+    row = AutomationRulePendingExecution.last.tap { |pending_row| pending_row.update!(due_at: 1.minute.ago) }
+    connection.inactive!
+
+    job.perform(row.reload)
+
+    expect(row.reload).to be_executed
+    expect(open_conversation.reload).to be_open
+    expect(open_conversation.ai_assignee).to be_nil
+    expect(open_conversation.label_list).to include('stale')
+  end
+
   it 'cancels the follow-up when the customer replied before it was due' do
     row = follow_up_execution
     create(:message, conversation: conversation, account: account, message_type: :incoming)

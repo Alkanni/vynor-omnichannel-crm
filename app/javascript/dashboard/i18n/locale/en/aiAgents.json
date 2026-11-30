@@ -3,6 +3,16 @@
     "HEADER": "AI Agents",
     "DESCRIPTION": "This is the page where you can revisit the AI agents you created earlier. Feel free to make changes and create as many AI agents as you want anytime!",
     "SEARCH_PLACEHOLDER": "Search AI agents...",
+    "INBOX_STATUS": {
+      "ON": "AI on",
+      "OFF": "AI off",
+      "LIST_DESCRIPTION": "Turn the AI agent on or off for each connected inbox. A change applies right away, without Save.",
+      "ON_DESCRIPTION": "ON: the AI agent takes new and reopened conversations in this inbox.",
+      "OFF_DESCRIPTION": "OFF: the AI agent takes no new conversations automatically. Conversations it is already handling and conversations an agent hands over to it stay active.",
+      "TURNED_ON": "AI agent turned on for this inbox",
+      "TURNED_OFF": "AI agent turned off for this inbox",
+      "ERROR": "Could not change the AI agent status. Please try again."
+    },
     "NO_RESULTS": "No AI agents match your search.",
     "LOADING": "Loading AI agents",
     "CARD": {

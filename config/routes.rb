@@ -103,6 +103,7 @@ Rails.application.routes.draw do
               resources :promotions, only: [:index, :create, :update, :destroy] do
                 post :bulk_destroy, on: :collection
               end
+              resources :inboxes, only: [:update]
               resource :google_sheets, only: [:show, :update, :destroy] do
                 post :authorization
                 post :test_connection

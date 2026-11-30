@@ -941,6 +941,7 @@ watch(appliedFilters, () => resetBulkActions());
     <slot />
     <ChatListHeader
       :page-title="pageTitle"
+      :inbox="inbox"
       :contact-filter="appliedContactFilter"
       :has-applied-filters="hasAppliedFilters"
       :has-active-folders="hasActiveFolders"
