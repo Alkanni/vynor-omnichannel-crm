@@ -21,10 +21,12 @@ class AiAgents::ConversationSession
     { id: ai_agent.id, name: ai_agent.name, active: new(conversation: conversation, ai_agent: ai_agent).ai_active? }
   end
 
-  # Pending conversations belong to the AI. After a handoff it keeps answering only when Stop AI after Handoff
-  # and Silent Agent Handoff are both off, and only until a human agent replies.
+  # Pending conversations belong to the AI, except those it took over when it was turned on, which it stops answering as
+  # soon as it is turned off, before the restore returns them to people (see AiAgents::RestoreJob). After a handoff it
+  # keeps answering only when Stop AI after Handoff and Silent Agent Handoff are both off, and only until a human agent
+  # replies.
   def ai_active?
-    return true if conversation.pending?
+    return conversation.inbox.ai_agent_inbox.active? || !conversation.ai_agent_takeovers.active.exists? if conversation.pending?
     return false if ai_agent.stop_ai_after_handoff || ai_agent.silent_handoff
 
     awaiting_human?

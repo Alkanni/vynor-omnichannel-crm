@@ -343,6 +343,24 @@ RSpec.describe AiAgents::ConversationSession do
       expect(session.ai_active?).to be(false)
     end
 
+    it 'is off for a pending conversation the agent took over while the agent is off for the inbox' do
+      connection = AiAgentInbox.find_by!(inbox: inbox)
+      create(:ai_agent_takeover, conversation: conversation)
+      expect(session.ai_active?).to be(true)
+
+      connection.inactive!
+      expect(described_class.new(conversation: conversation.reload, ai_agent: ai_agent).ai_active?).to be(false)
+
+      connection.active!
+      expect(described_class.new(conversation: conversation.reload, ai_agent: ai_agent).ai_active?).to be(true)
+    end
+
+    it 'stays on for a pending conversation the agent did not take over while the agent is off for the inbox' do
+      AiAgentInbox.find_by!(inbox: inbox).inactive!
+
+      expect(described_class.new(conversation: conversation.reload, ai_agent: ai_agent).ai_active?).to be(true)
+    end
+
     it 'is off for conversations a human opened without an AI handoff' do
       ai_agent.update!(stop_ai_after_handoff: false)
       conversation.open!

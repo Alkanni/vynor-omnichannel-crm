@@ -508,8 +508,15 @@ en:
       errors:
         invalid: 'Select inboxes that belong to this account'
         invalid_status: 'Status must be active or inactive'
+        invalid_takeover: 'Takeover must be none, unassigned, or all'
         already_connected: '%{inbox} is already connected to the AI agent %{agent}'
         agent_bot_connected: '%{inbox} is connected to an agent bot. Disconnect the bot before connecting an AI agent'
+      takeover:
+        finished: 'AI takeover in %{inbox} finished: %{agent} took over %{moved}, skipped %{skipped} that changed meanwhile.'
+        stopped: 'AI takeover in %{inbox} stopped when the AI agent was switched again: %{agent} took over %{moved}, skipped %{skipped} that changed meanwhile.'
+      restore:
+        finished: 'Return to agents in %{inbox} finished: %{restored} returned from %{agent}, skipped %{skipped} that were no longer pending.'
+        stopped: 'Return to agents in %{inbox} stopped when the AI agent was switched again: %{restored} returned from %{agent}, skipped %{skipped} that were no longer pending.'
     llm:
       errors:
         not_configured: 'The AI model API key is not configured. Ask the installation administrator to add it in Super Admin'

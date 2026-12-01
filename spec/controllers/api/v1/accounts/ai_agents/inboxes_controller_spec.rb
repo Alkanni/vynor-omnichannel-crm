@@ -54,6 +54,56 @@ RSpec.describe 'AI Agent inboxes API', type: :request do
       expect(response).to have_http_status(:unauthorized)
       expect(connection.reload).to be_active
     end
+
+    it 'takes the open conversations of the chosen scope over when turning the AI agent on' do
+      connection.inactive!
+
+      patch url, params: { status: 'active', takeover: 'all' }, headers: admin.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:success)
+      expect(connection.reload).to have_attributes(status: 'active', generation: 1)
+      expect(AiAgents::TakeoverJob).to have_been_enqueued.with(connection, 1, 'all', admin)
+    end
+
+    it 'returns the conversations it took over when turning the AI agent off' do
+      patch url, params: { status: 'inactive' }, headers: admin.create_new_auth_token, as: :json
+
+      expect(AiAgents::RestoreJob).to have_been_enqueued.with(connection, 1, admin)
+    end
+
+    it 'rejects a takeover scope other than none, unassigned, or all' do
+      connection.inactive!
+
+      patch url, params: { status: 'active', takeover: 'everything' }, headers: admin.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.parsed_body['error']).to eq('Takeover must be none, unassigned, or all')
+      expect(connection.reload).to be_inactive
+      expect(AiAgents::TakeoverJob).not_to have_been_enqueued
+    end
+  end
+
+  describe 'GET open_conversations' do
+    before do
+      connection.inactive!
+      create_list(:conversation, 2, account: account, inbox: inbox)
+      create(:conversation, account: account, inbox: inbox, assignee: agent)
+      create(:conversation, account: account, inbox: inbox).resolved!
+      create(:conversation, account: account)
+    end
+
+    it 'counts the open conversations without an assignee and those people handle' do
+      get "#{url}/open_conversations", headers: admin.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:success)
+      expect(response.parsed_body).to eq('unassigned' => 2, 'assigned' => 1)
+    end
+
+    it 'returns unauthorized for agents' do
+      get "#{url}/open_conversations", headers: agent.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:unauthorized)
+    end
   end
 
   describe 'GET inboxes' do

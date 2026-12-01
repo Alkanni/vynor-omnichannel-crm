@@ -3,6 +3,7 @@
 # Table name: ai_agent_inboxes
 #
 #  id          :bigint           not null, primary key
+#  generation  :integer          default(0), not null
 #  status      :integer          default("active"), not null
 #  created_at  :datetime         not null
 #  updated_at  :datetime         not null
@@ -18,6 +19,9 @@
 # open for humans (see InboxBotStatus#active_bot?) and automations hand no conversation to it (see
 # AutomationRules::ActionService). Conversations already pending, or handed over by a person, stay with the agent (#219).
 class AiAgentInbox < ApplicationRecord
+  # Which open conversations turning the agent on takes over from people (see AiAgents::TakeoverJob).
+  TAKEOVER_SCOPES = %w[none unassigned all].freeze
+
   belongs_to :ai_agent
   belongs_to :inbox
 
@@ -29,6 +33,25 @@ class AiAgentInbox < ApplicationRecord
   validate :inbox_belongs_to_agent_account
   validate :inbox_not_connected_elsewhere
   validate :inbox_without_active_agent_bot
+
+  # Turns the agent on or off as the administrator user. Each change starts a new generation, which stops the takeover or
+  # restore the previous change started. Turning it on with a takeover scope other than none takes the inbox's open
+  # conversations over, and turning it off returns those still pending to people (#220). A switch to the current status
+  # changes nothing.
+  def switch!(new_status, user:, takeover: 'none')
+    changed = with_lock do
+      next false if status == new_status
+
+      update!(status: new_status, generation: generation + 1)
+    end
+    return unless changed
+
+    if inactive?
+      AiAgents::RestoreJob.perform_later(self, generation, user)
+    elsif takeover != 'none'
+      AiAgents::TakeoverJob.perform_later(self, generation, takeover, user)
+    end
+  end
 
   private
 

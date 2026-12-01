@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_30_000000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_01_000000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_stat_statements"
@@ -182,6 +182,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_000000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.integer "status", default: 0, null: false
+    t.integer "generation", default: 0, null: false
     t.index ["ai_agent_id"], name: "index_ai_agent_inboxes_on_ai_agent_id"
     t.index ["inbox_id"], name: "index_ai_agent_inboxes_on_inbox_id", unique: true
   end
@@ -323,6 +324,22 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_000000) do
     t.index ["ai_agent_id", "created_at"], name: "index_ai_agent_request_logs_on_ai_agent_id_and_created_at"
     t.index ["conversation_id"], name: "index_ai_agent_request_logs_on_conversation_id"
     t.index ["created_at"], name: "index_ai_agent_request_logs_on_created_at"
+  end
+
+  create_table "ai_agent_takeovers", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "inbox_id", null: false
+    t.bigint "conversation_id", null: false
+    t.integer "generation", null: false
+    t.bigint "previous_assignee_id"
+    t.bigint "user_id", null: false
+    t.datetime "taken_at", null: false
+    t.datetime "restored_at"
+    t.string "skip_reason"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["conversation_id"], name: "index_ai_agent_takeovers_active_on_conversation", unique: true, where: "(restored_at IS NULL)"
+    t.index ["inbox_id"], name: "index_ai_agent_takeovers_active_on_inbox", where: "(restored_at IS NULL)"
   end
 
   create_table "ai_agents", force: :cascade do |t|
