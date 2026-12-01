@@ -47,6 +47,25 @@
       "AUTO_RESOLVE": {
         "TITLE": "Auto-resolve conversations",
         "NOTE": "This configuration would allow you to automatically resolve the conversation after a certain period of inactivity.",
+        "MODE": {
+          "LABEL": "Resolve conversations",
+          "INACTIVITY": "After a period of inactivity",
+          "DAILY": "Every day at a fixed time"
+        },
+        "DAILY": {
+          "TIME": {
+            "LABEL": "Daily time and timezone",
+            "HELP": "Open conversations are resolved once a day at this time",
+            "ERROR": "Please choose a time for the daily auto-resolve"
+          },
+          "TIMEZONE": {
+            "SEARCH_PLACEHOLDER": "Search timezone"
+          },
+          "INACTIVITY": {
+            "LABEL": "Minimum inactivity",
+            "HELP": "Only conversations inactive for at least this long at the scheduled time are resolved"
+          }
+        },
         "DURATION": {
           "LABEL": "Inactivity duration",
           "HELP": "Time period of inactivity after which conversation is auto-resolved",

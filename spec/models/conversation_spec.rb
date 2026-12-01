@@ -303,6 +303,18 @@ RSpec.describe Conversation do
                                content: system_resolved_message,
                                content_attributes: { activity: { type: 'conversation_status_changed', status: 'resolved' } } })
     end
+
+    it 'mentions the daily schedule for system auto resolution in the daily mode' do
+      account.update!(auto_resolve_after: 30, auto_resolve_mode: 'daily', auto_resolve_time: '18:00', auto_resolve_timezone: 'Asia/Jakarta')
+      conversation2 = create(:conversation, status: 'open', account: account, assignee: old_assignee)
+      Current.reset
+
+      expect { conversation2.update(status: :resolved) }
+        .to have_enqueued_job(Conversations::ActivityMessageJob)
+        .with(conversation2, { account_id: conversation2.account_id, inbox_id: conversation2.inbox_id, message_type: :activity,
+                               content: 'Conversation was marked resolved by the daily schedule at 18:00',
+                               content_attributes: { activity: { type: 'conversation_status_changed', status: 'resolved' } } })
+    end
   end
 
   describe '#update_labels' do

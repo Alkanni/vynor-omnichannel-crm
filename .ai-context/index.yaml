@@ -124,8 +124,8 @@ documents:
   - id: flow-conversation-assignment
     path: flows/conversation-assignment.md
     purpose: Conversation status lifecycle, update events, auto-assignment V1/V2
-    source_refs: [app/models/conversation.rb, app/models/concerns/auto_assignment_handler.rb, app/services/auto_assignment/]
-    verification: VERIFIED triggers; selectors not read
+    source_refs: [app/models/conversation.rb, app/models/concerns/auto_assignment_handler.rb, app/services/auto_assignment/, app/jobs/conversations/resolution_job.rb, app/models/concerns/account_auto_resolve_schedule.rb]
+    verification: VERIFIED triggers; selectors not read; auto-resolve modes VERIFIED (issue #221)
 
   - id: flow-captain-ai-response
     path: flows/captain-ai-response.md
