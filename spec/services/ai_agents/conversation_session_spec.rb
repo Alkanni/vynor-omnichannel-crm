@@ -189,7 +189,8 @@ RSpec.describe AiAgents::ConversationSession do
 
         expect(held.reload).to have_attributes(status: 'rescheduled', scheduled_at: Time.utc(2026, 11, 20, 3, 0), version: 2, reviewed_version: 1,
                                                review_condition: 'recheck_required', rescheduled_from_id: nil)
-        times = [Time.utc(2026, 11, 19, 3, 0), Time.utc(2026, 11, 20, 3, 0)].map(&:as_json)
+        # The history keeps the times as JSON in the time zone of the change.
+        times = [Time.utc(2026, 11, 19, 3, 0), Time.utc(2026, 11, 20, 3, 0)].map { |time| time.in_time_zone.as_json }
         expect(held.audits.last)
           .to have_attributes(user: ai_agent, audited_changes: { 'status' => %w[confirmed rescheduled], 'scheduled_at' => times })
         expect(conversation.messages.outgoing).to be_empty
