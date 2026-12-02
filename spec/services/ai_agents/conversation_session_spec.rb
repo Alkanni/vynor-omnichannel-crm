@@ -67,13 +67,13 @@ RSpec.describe AiAgents::ConversationSession do
 
     before { ai_agent.update!(booking_enabled: true, booking_conditions: 'Saat customer ingin booking.', booking_label_id: label.id) }
 
-    it 'records the booking as requested, labels the conversation, and tells the staff' do
+    it 'records the booking without a status and unchecked, labels the conversation, and tells the staff' do
       session.apply!(**arguments)
 
       requested = conversation.bookings.sole
-      expect(requested).to have_attributes(account: account, contact: conversation.contact, ai_agent: ai_agent, status: 'requested',
-                                           service: 'Cuci salon', customer_name: 'Budi', scheduled_at: Time.utc(2026, 11, 20, 3, 0),
-                                           details: { 'Plat nomor' => 'B 1234 CD' })
+      expect(requested).to have_attributes(account: account, contact: conversation.contact, ai_agent: ai_agent, status: nil, version: 1,
+                                           review_condition: 'unchecked', service: 'Cuci salon', customer_name: 'Budi',
+                                           scheduled_at: Time.utc(2026, 11, 20, 3, 0), details: { 'Plat nomor' => 'B 1234 CD' })
       expect(requested.audits.sole).to have_attributes(action: 'create', user: ai_agent)
       expect(conversation.reload.label_list).to eq(['booking'])
       expect(conversation.messages.activity.pluck(:content))
@@ -184,14 +184,14 @@ RSpec.describe AiAgents::ConversationSession do
         held.update!(ai_agent: ai_agent)
       end
 
-      it 'records the new booking in its place and marks it rescheduled, without a message to the customer' do
+      it 'records the new booking in its place and cancels the earlier one as replaced by it, without a message to the customer' do
         session.apply!(**arguments, booking: booking.merge(rescheduled_from_id: held.id))
 
-        replacement = conversation.bookings.requested.sole
+        replacement = conversation.bookings.where(status: nil).sole
         expect(replacement.rescheduled_from).to eq(held)
-        expect(held.reload).to be_rescheduled
+        expect(held.reload).to have_attributes(status: 'cancelled', cancel_reason: "Replaced by booking ##{replacement.id}", version: 2)
         expect([held.audits.last, replacement.audits.sole]).to match(
-          [have_attributes(user: ai_agent, audited_changes: { 'status' => %w[confirmed rescheduled] }),
+          [have_attributes(user: ai_agent, audited_changes: { 'status' => %w[confirmed cancelled] }, comment: held.cancel_reason),
            have_attributes(action: 'create', user: ai_agent)]
         )
         expect(session.bookings).to eq([replacement])
@@ -207,8 +207,8 @@ RSpec.describe AiAgents::ConversationSession do
 
         session.apply!(**arguments, booking: booking.merge(rescheduled_from_id: held.id))
 
-        expect(conversation.bookings.requested.sole.rescheduled_from).to be_nil
-        expect(held.reload).to be_cancelled
+        expect(conversation.bookings.where(status: nil).sole.rescheduled_from).to be_nil
+        expect(held.reload).to have_attributes(status: 'cancelled', cancel_reason: nil)
       end
     end
 
@@ -238,10 +238,10 @@ RSpec.describe AiAgents::ConversationSession do
   end
 
   describe '#bookings' do
-    it 'lists the requested and confirmed bookings of the conversation, soonest first' do
+    it 'lists the unchecked and booked bookings of the conversation, soonest first' do
       later = create(:booking, account: account, conversation: conversation, scheduled_at: 2.days.from_now)
       sooner = create(:booking, account: account, conversation: conversation, status: :confirmed, scheduled_at: 1.day.from_now)
-      %i[cancelled completed no_show].each { |status| create(:booking, account: account, conversation: conversation, status: status) }
+      %i[cancelled rescheduled].each { |status| create(:booking, account: account, conversation: conversation, status: status) }
       create(:booking, account: account)
 
       expect(session.bookings).to eq([sooner, later])

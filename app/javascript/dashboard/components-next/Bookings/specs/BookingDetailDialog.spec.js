@@ -41,7 +41,11 @@ const BookingHistoryStub = {
 const booking = {
   id: 12,
   status: 'cancelled',
-  next_statuses: [],
+  version: 2,
+  review_condition: 'not_applicable',
+  reviewed_at: null,
+  reviewed_by: null,
+  cancel_reason: 'Pelanggan sakit',
   rescheduled_from_id: 9,
   scheduled_at: '2026-11-21T03:00:00Z',
   service: 'Ganti oli',
@@ -111,8 +115,54 @@ describe('BookingDetailDialog', () => {
         'BOOKINGS.DETAIL.RECORDED_AT',
         formatBookingTime(booking.created_at, 'en-GB'),
       ],
+      ['BOOKINGS.DETAIL.CANCEL_REASON', 'Pelanggan sakit'],
       ['BOOKINGS.FORM.NOTES', 'Bawa STNK\nDatang pagi'],
     ]);
+  });
+
+  it('shows who checked a booking and when, its review condition, and no cancellation reason', async () => {
+    const wrapper = await openWith({
+      ...booking,
+      status: 'confirmed',
+      review_condition: 'recheck_required',
+      reviewed_at: '2026-11-20T09:00:00Z',
+      reviewed_by: { id: 3, name: 'Sari' },
+      cancel_reason: null,
+    });
+
+    expect(fields(wrapper)).toEqual(
+      expect.arrayContaining([
+        ['BOOKINGS.DETAIL.CHECKED_BY', 'Sari'],
+        [
+          'BOOKINGS.DETAIL.CHECKED_AT',
+          formatBookingTime('2026-11-20T09:00:00Z', 'en-GB'),
+        ],
+      ])
+    );
+    expect(fields(wrapper).map(([label]) => label)).not.toContain(
+      'BOOKINGS.DETAIL.CANCEL_REASON'
+    );
+    const [status, review] = wrapper.findAll('span');
+    expect(status.text()).toBe('BOOKINGS.STATUS.CONFIRMED');
+    expect(review.text()).toBe('BOOKINGS.REVIEW.RECHECK_REQUIRED');
+    expect(review.classes()).toContain('bg-n-amber-3');
+  });
+
+  it('shows no reviewer for a booking checked before checks were recorded, and - for a cancellation without a reason', async () => {
+    const legacy = await openWith({ ...booking, cancel_reason: null });
+    expect(fields(legacy)).toContainEqual([
+      'BOOKINGS.DETAIL.CANCEL_REASON',
+      '-',
+    ]);
+
+    const checked = await openWith({
+      ...booking,
+      status: 'confirmed',
+      review_condition: 'checked',
+    });
+    expect(fields(checked).map(([label]) => label)).not.toContain(
+      'BOOKINGS.DETAIL.CHECKED_BY'
+    );
   });
 
   it('keeps the line breaks of the notes', async () => {
@@ -151,7 +201,7 @@ describe('BookingDetailDialog', () => {
     expect(wrapper.text()).not.toContain('BOOKINGS.RESCHEDULED_FROM');
   });
 
-  it('links to the conversation of the booking', async () => {
+  it('links to the conversation of the booking in a new tab, and tells the page it was opened', async () => {
     const wrapper = await openWith(booking);
     const link = wrapper.findComponent(RouterLinkStub);
 
@@ -159,7 +209,11 @@ describe('BookingDetailDialog', () => {
       name: 'inbox_conversation',
       params: { accountId: '1', conversation_id: 7 },
     });
+    expect(link.attributes('target')).toBe('_blank');
     expect(link.text()).toBe('BOOKINGS.TABLE.OPEN_CONVERSATION {"id":7}');
+
+    await link.trigger('click');
+    expect(wrapper.emitted('conversationOpened')).toEqual([[booking]]);
   });
 
   it('shows the history of the booking, loaded again each time it opens', async () => {

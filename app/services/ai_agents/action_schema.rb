@@ -241,9 +241,12 @@ class AiAgents::ActionSchema
       "Bookings already in this conversation:\n#{held_booking_lines.join("\n").presence || 'none'}"
   end
 
+  # A booking no one checked yet has no status since #226, and is still named requested, as before, so the prompt stays
+  # the same until the AI handles the new statuses (#227).
   def held_booking_lines
     bookings.to_a.map do |booking|
-      "##{booking.id} #{booking.service}, #{booking.scheduled_at.in_time_zone(ai_agent.timezone).strftime('%Y-%m-%d %H:%M')}, #{booking.status}"
+      "##{booking.id} #{booking.service}, #{booking.scheduled_at.in_time_zone(ai_agent.timezone).strftime('%Y-%m-%d %H:%M')}, " \
+        "#{booking.status || 'requested'}"
     end
   end
 end

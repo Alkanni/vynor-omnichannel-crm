@@ -12,7 +12,8 @@ const props = defineProps({
 // What a field without a value shows.
 const EMPTY_VALUE = '-';
 // The booking fields a history entry names (see Booking::HISTORY_FIELDS), besides details, the agent's own fields,
-// which each go by their own name.
+// which each go by their own name, and reviewed_version, a check, which the entry's summary names instead.
+const REVIEWED_VERSION = 'reviewed_version';
 const FIELD_LABELS = Object.freeze({
   status: 'BOOKINGS.TABLE.STATUS',
   service: 'BOOKINGS.TABLE.SERVICE',
@@ -20,9 +21,17 @@ const FIELD_LABELS = Object.freeze({
   scheduled_at: 'BOOKINGS.TABLE.SCHEDULE',
   notes: 'BOOKINGS.FORM.NOTES',
 });
+// The statuses a booking had before #226, which its history keeps.
+const STATUS_LABELS = Object.freeze({
+  ...BOOKING_STATUS_LABELS,
+  requested: 'BOOKINGS.HISTORY.STATUSES.REQUESTED',
+  completed: 'BOOKINGS.HISTORY.STATUSES.COMPLETED',
+  no_show: 'BOOKINGS.HISTORY.STATUSES.NO_SHOW',
+});
 const ACTION_LABELS = Object.freeze({
   create: 'BOOKINGS.HISTORY.CREATED',
   update: 'BOOKINGS.HISTORY.UPDATED',
+  review: 'BOOKINGS.HISTORY.REVIEWED',
 });
 const AI_AGENT_ACTOR = 'AiAgent';
 
@@ -34,7 +43,7 @@ const hasError = ref(false);
 const formatValue = (field, value) => {
   if (!value) return EMPTY_VALUE;
   if (field === 'scheduled_at') return formatBookingTime(value, locale.value);
-  if (field === 'status') return t(BOOKING_STATUS_LABELS[value]);
+  if (field === 'status') return t(STATUS_LABELS[value]);
   return value;
 };
 
@@ -47,9 +56,21 @@ const actorName = actor => {
   return actor.name;
 };
 
+// A change of the checked version alone, or with the status a check sets, is a check; with other fields, an edit that kept
+// the booking checked.
+const entryAction = entry => {
+  const fields = entry.changes.map(change => change.field);
+  const isCheck =
+    entry.action === 'update' &&
+    fields.includes(REVIEWED_VERSION) &&
+    fields.every(field => [REVIEWED_VERSION, 'status'].includes(field));
+  return isCheck ? 'review' : entry.action;
+};
+
 // Each changed field as a label with its value before and after; a detail only when its own value changed.
 const fieldChanges = changes =>
   changes.flatMap(({ field, from, to }) => {
+    if (field === REVIEWED_VERSION) return [];
     if (field !== 'details') {
       return [
         {
@@ -74,7 +95,7 @@ const fieldChanges = changes =>
 const items = computed(() =>
   entries.value.map(entry => ({
     id: entry.id,
-    summary: t(ACTION_LABELS[entry.action], {
+    summary: t(ACTION_LABELS[entryAction(entry)], {
       actor: actorName(entry.actor),
     }),
     time: formatBookingTime(entry.created_at, locale.value),

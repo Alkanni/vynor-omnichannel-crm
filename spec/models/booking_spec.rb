@@ -3,79 +3,159 @@ require 'rails_helper'
 RSpec.describe Booking do
   let(:booking) { create(:booking) }
 
-  it 'starts as requested' do
-    expect(booking).to be_requested
+  it 'starts without a status, at version 1, and unchecked' do
+    expect(booking).to have_attributes(status: nil, version: 1, reviewed_version: nil, review_condition: 'unchecked')
   end
 
   it 'keeps the stored value of each status' do
-    expect(described_class.statuses).to eq('requested' => 0, 'confirmed' => 1, 'cancelled' => 2, 'completed' => 3, 'no_show' => 4,
-                                           'rescheduled' => 5)
+    expect(described_class.statuses).to eq('confirmed' => 1, 'cancelled' => 2, 'rescheduled' => 5)
   end
 
   it 'needs a service, a customer name, and a time' do
     expect(described_class.new(service: ' ', customer_name: '', scheduled_at: nil)).not_to be_valid
   end
 
-  it 'takes up to 255 characters of service and customer name, and up to 5,000 of notes' do
-    booking.assign_attributes(service: 'a' * 255, customer_name: 'b' * 255, notes: 'c' * 5_000)
+  it 'takes up to 255 characters of service and customer name, up to 5,000 of notes, and up to 1,000 of cancel reason' do
+    booking.assign_attributes(service: 'a' * 255, customer_name: 'b' * 255, notes: 'c' * 5_000, cancel_reason: 'd' * 1_000)
     expect(booking).to be_valid
 
-    booking.assign_attributes(service: 'a' * 256, customer_name: 'b' * 256, notes: 'c' * 5_001)
+    booking.assign_attributes(service: 'a' * 256, customer_name: 'b' * 256, notes: 'c' * 5_001, cancel_reason: 'd' * 1_001)
     expect(booking).not_to be_valid
-    expect(booking.errors.attribute_names).to contain_exactly(:service, :customer_name, :notes)
+    expect(booking.errors.attribute_names).to contain_exactly(:service, :customer_name, :notes, :cancel_reason)
   end
 
-  it 'moves on to the next statuses, but never back to requested nor away from cancelled' do
-    expect(described_class::NEXT_STATUSES.keys).to match_array(described_class.statuses.keys)
-    expect(described_class::NEXT_STATUSES.values.flatten).not_to include('requested')
-    expect(described_class.new(status: :requested).next_statuses).to eq(%w[confirmed cancelled completed no_show])
-    expect(described_class.new(status: :completed).next_statuses).to eq(%w[no_show])
-    expect(described_class.new(status: :no_show).next_statuses).to eq(%w[completed])
-    expect(described_class.new(status: :cancelled).next_statuses).to be_empty
-    expect(described_class.new(status: :rescheduled).next_statuses).to be_empty
+  it 'is checked only while no change came after the version a user checked, and never once cancelled' do
+    expect(described_class.new(version: 2).review_condition).to eq('unchecked')
+    expect(described_class.new(version: 2, reviewed_version: 1, status: :confirmed).review_condition).to eq('recheck_required')
+    expect(described_class.new(version: 2, reviewed_version: 2, status: :confirmed).review_condition).to eq('checked')
+    expect(described_class.new(version: 2, reviewed_version: 2, status: :cancelled).review_condition).to eq('not_applicable')
   end
 
-  it 'records a status change in its conversation with who made it, and nothing when the status stays' do
-    user = create(:user, account: booking.account, name: 'Sari')
+  it 'lists the open bookings no one checked, and the open bookings whose latest version no one checked' do
+    unchecked = create(:booking, account: booking.account, conversation: booking.conversation)
+    recheck = create(:booking, account: booking.account, conversation: booking.conversation, status: :rescheduled, version: 2,
+                               reviewed_version: 1)
+    create(:booking, account: booking.account, conversation: booking.conversation, status: :confirmed, reviewed_version: 1)
+    create(:booking, account: booking.account, conversation: booking.conversation, status: :cancelled)
 
-    booking.change_status!('confirmed', user)
-    booking.change_status!('confirmed', user)
-
-    expect(booking.reload).to be_confirmed
-    expect(booking.conversation.messages.activity.pluck(:content)).to eq(["Sari marked booking ##{booking.id} as Confirmed"])
+    expect(described_class.unchecked).to contain_exactly(booking, unchecked)
+    expect(described_class.needs_check).to contain_exactly(booking, unchecked, recheck)
   end
 
-  it 'names each status in the activity message' do
-    user = create(:user, account: booking.account, name: 'Sari')
+  describe 'a staff check' do
+    let(:user) { create(:user, account: booking.account, name: 'Sari') }
 
-    %w[cancelled completed no_show requested].each { |status| booking.change_status!(status, user) }
+    it 'books the booking at its version, records who checked it and when, and changes nothing the second time' do
+      freeze_time do
+        booking.review!(1, user)
+        booking.review!(1, user)
 
-    expect(booking.conversation.messages.activity.order(:id).pluck(:content)).to eq(
-      %w[Cancelled Completed No-show Requested].map { |label| "Sari marked booking ##{booking.id} as #{label}" }
-    )
+        expect(booking.reload).to have_attributes(status: 'confirmed', version: 1, reviewed_version: 1, reviewed_by: user,
+                                                  reviewed_at: Time.current, review_condition: 'checked')
+      end
+      expect(booking.conversation.messages.activity.pluck(:content)).to eq(["Sari checked booking ##{booking.id}, now Booked"])
+      expect(booking.audits.count).to eq(2)
+    end
+
+    it 'checks a booked booking again at its latest version, keeping it booked' do
+      booking.update!(status: :confirmed, version: 3, reviewed_version: 2)
+
+      booking.review!(3, user)
+
+      expect(booking.reload).to have_attributes(status: 'confirmed', version: 3, reviewed_version: 3, review_condition: 'checked')
+      expect(booking.audits.last.audited_changes).to eq('reviewed_version' => [2, 3])
+    end
+
+    it 'refuses a version that is not the latest, and changes nothing' do
+      booking.update!(version: 2)
+
+      expect { booking.review!(1, user) }.to raise_error(CustomExceptions::Booking::VersionConflict)
+      expect(booking.reload).to have_attributes(status: nil, reviewed_version: nil)
+      expect(booking.conversation.messages).to be_empty
+    end
+
+    it 'keeps the booking unchecked when the activity message cannot be recorded' do
+      allow(Message).to receive(:new).and_raise(ActiveRecord::RecordInvalid)
+
+      expect { booking.review!(1, user) }.to raise_error(ActiveRecord::RecordInvalid)
+      expect(booking.reload).to have_attributes(status: nil, reviewed_version: nil)
+    end
   end
 
-  it 'keeps the status when the activity message cannot be recorded' do
-    allow(booking.conversation.messages).to receive(:create!).and_raise(ActiveRecord::RecordInvalid)
+  describe 'a staff cancellation' do
+    let(:user) { create(:user, account: booking.account, name: 'Sari') }
 
-    expect { booking.change_status!('confirmed', create(:user, account: booking.account)) }.to raise_error(ActiveRecord::RecordInvalid)
-    expect(booking.reload).to be_requested
+    it 'cancels the booking with the reason, adds a version, and keeps a cancelled booking as it is, even at an older version' do
+      booking.cancel!('Pelanggan sakit', 1, user)
+      booking.cancel!('Lain', 1, user)
+
+      expect(booking.reload).to have_attributes(status: 'cancelled', cancel_reason: 'Pelanggan sakit', version: 2,
+                                                review_condition: 'not_applicable')
+      expect(booking.conversation.messages.activity.pluck(:content)).to eq(["Sari cancelled booking ##{booking.id}. Reason: Pelanggan sakit"])
+      expect(booking.audits.last).to have_attributes(audited_changes: { 'status' => [nil, 'cancelled'] }, comment: 'Pelanggan sakit')
+    end
+
+    it 'refuses a version that is not the latest, and changes nothing' do
+      booking.update!(version: 2)
+
+      expect { booking.cancel!('Pelanggan sakit', 1, user) }.to raise_error(CustomExceptions::Booking::VersionConflict)
+      expect(booking.reload).to have_attributes(status: nil, cancel_reason: nil, version: 2)
+    end
   end
 
-  it 'records a staff edit with each value before and after, nothing for values it has, and keeps the old values when that fails' do
-    user = create(:user, account: booking.account, name: 'Sari')
-    booking.update!(customer_name: 'Budi', notes: nil)
+  it 'cancels a booking the AI replaced, naming the booking that replaces it, without telling anyone' do
+    replacement = create(:booking, account: booking.account, conversation: booking.conversation)
 
-    booking.edit!({ customer_name: 'Budi' }, user)
-    booking.edit!({ customer_name: 'Rina', notes: 'Bawa STNK' }, user)
+    booking.replace_with!(replacement)
 
-    expect(booking.reload).to be_requested
-    expect(booking.conversation.messages.activity.pluck(:content))
-      .to eq(["Sari changed booking ##{booking.id}: Customer name: Budi → Rina; Notes: - → Bawa STNK"])
+    expect(booking.reload).to have_attributes(status: 'cancelled', cancel_reason: "Replaced by booking ##{replacement.id}", version: 2)
+    expect(booking.audits.last.comment).to eq("Replaced by booking ##{replacement.id}")
+    expect(booking.conversation.messages).to be_empty
+  end
 
-    allow(booking.conversation.messages).to receive(:create!).and_raise(ActiveRecord::RecordInvalid)
-    expect { booking.edit!({ customer_name: 'Andi' }, user) }.to raise_error(ActiveRecord::RecordInvalid)
-    expect(booking.reload.customer_name).to eq('Rina')
+  describe 'a staff edit' do
+    let(:user) { create(:user, account: booking.account, name: 'Sari') }
+
+    it 'records each value before and after, adds a version, nothing for values it has, and keeps the old values when that fails' do
+      booking.update!(customer_name: 'Budi', notes: nil)
+
+      booking.edit!({ customer_name: 'Budi' }, 1, user)
+      booking.edit!({ customer_name: 'Rina', notes: 'Bawa STNK' }, 1, user)
+
+      expect(booking.reload).to have_attributes(status: nil, version: 2, review_condition: 'unchecked')
+      expect(booking.conversation.messages.activity.pluck(:content))
+        .to eq(["Sari changed booking ##{booking.id}: Customer name: Budi → Rina; Notes: - → Bawa STNK"])
+
+      allow(Message).to receive(:new).and_raise(ActiveRecord::RecordInvalid)
+      expect { booking.edit!({ customer_name: 'Andi' }, 2, user) }.to raise_error(ActiveRecord::RecordInvalid)
+      expect(booking.reload).to have_attributes(customer_name: 'Rina', version: 2)
+    end
+
+    it 'keeps a checked booking checked, by the user who changed it' do
+      booking.update!(status: :confirmed, reviewed_version: 1)
+
+      freeze_time do
+        booking.edit!({ service: 'Poles body' }, 1, user)
+
+        expect(booking.reload).to have_attributes(status: 'confirmed', version: 2, reviewed_version: 2, reviewed_by: user,
+                                                  reviewed_at: Time.current, review_condition: 'checked')
+      end
+    end
+
+    it 'keeps a booking to check again as it is' do
+      booking.update!(status: :rescheduled, version: 2, reviewed_version: 1)
+
+      booking.edit!({ service: 'Poles body' }, 2, user)
+
+      expect(booking.reload).to have_attributes(status: 'rescheduled', version: 3, reviewed_version: 1, review_condition: 'recheck_required')
+    end
+
+    it 'refuses a version that is not the latest, and changes nothing' do
+      booking.update!(version: 2)
+
+      expect { booking.edit!({ service: 'Poles body' }, 1, user) }.to raise_error(CustomExceptions::Booking::VersionConflict)
+      expect(booking.reload).to have_attributes(service: 'Cuci salon', version: 2)
+    end
   end
 
   describe 'the message to the customer' do
@@ -92,19 +172,30 @@ RSpec.describe Booking do
 
     before { booking.update!(ai_agent: ai_agent, service: 'Servis berkala', scheduled_at: Time.utc(2026, 11, 22, 7)) }
 
-    it 'sends the confirmed message, with the date and time in the agent\'s time zone' do
-      booking.change_status!('confirmed', user)
+    it 'sends the confirmed message when a check books the booking, with the date and time in the agent\'s time zone' do
+      booking.review!(1, user)
 
       expect(customer_messages.pluck(:content)).to eq(['Halo Budi, booking Servis berkala pada 22/11/2026 jam 14:00 sudah dikonfirmasi.'])
       expect(customer_messages.first).to have_attributes(private: false, sender: ai_agent, inbox_id: conversation.inbox_id)
-      expect(conversation.messages.activity.pluck(:content)).to eq(["Sari marked booking ##{booking.id} as Confirmed"])
+      expect(conversation.messages.activity.pluck(:content)).to eq(["Sari checked booking ##{booking.id}, now Booked"])
+    end
+
+    it 'sends the confirmed message when a check books a booking the AI moved, and none when the booking was booked already' do
+      booking.update!(status: :rescheduled, version: 2, reviewed_version: 1)
+      booking.review!(2, user)
+      expect(customer_messages.count).to eq(1)
+
+      booking.update!(version: 3)
+      booking.review!(3, user)
+      expect(customer_messages.count).to eq(1)
+      expect(booking.reload).to be_confirmed
     end
 
     it 'sends the cancelled message, which can use the variables of any message' do
       conversation.contact.update!(name: 'budi santoso')
       account.update!(name: 'Bengkel Maju')
 
-      booking.change_status!('cancelled', user)
+      booking.cancel!('Pelanggan sakit', 1, user)
 
       expect(customer_messages.pluck(:content)).to eq(["Booking #{booking.id} atas nama Budi Santoso di Bengkel Maju dibatalkan."])
     end
@@ -117,32 +208,34 @@ RSpec.describe Booking do
                        booking_confirmed_message: "Plat {{booking.details[\"Plat nomor\"]}}\n{{booking.extra_fields}}\nCatatan: {{booking.notes}}")
       booking.update!(notes: 'Bawa STNK', details: { 'Mobil' => 'Avanza', 'Kilometer' => '', 'Plat nomor' => 'B 1', 'Warna' => 'Hitam' })
 
-      booking.reload.change_status!('confirmed', user)
+      booking.reload.review!(1, user)
 
       expect(customer_messages.pluck(:content)).to eq(["Plat B 1\nPlat nomor: B 1\nMobil: Avanza\nWarna: Hitam\nCatatan: Bawa STNK"])
     end
 
-    it 'keeps the status when the message cannot be rendered, instead of sending the error to the customer' do
+    it 'keeps the booking unchecked when the message cannot be rendered, instead of sending the error to the customer' do
       ai_agent.update_column(:timezone, 'Mars/Olympus_Mons') # rubocop:disable Rails/SkipsModelValidations
 
-      expect { booking.change_status!('confirmed', user) }.to raise_error(ArgumentError, /Invalid Timezone/)
-      expect(booking.reload).to be_requested
+      expect { booking.review!(1, user) }.to raise_error(ArgumentError, /Invalid Timezone/)
+      expect(booking.reload).to have_attributes(status: nil, reviewed_version: nil)
       expect(customer_messages).to be_empty
     end
 
-    it 'sends nothing for a status without a message, the same status again, or an empty message' do
+    it 'sends nothing for an edit, a second check or cancellation, or an empty message' do
       ai_agent.update!(booking_cancelled_message: '')
 
-      %w[completed no_show requested confirmed confirmed cancelled].each { |status| booking.change_status!(status, user) }
+      booking.edit!({ notes: 'Bawa STNK' }, 1, user)
+      2.times { booking.review!(2, user) }
+      2.times { booking.cancel!('Pelanggan sakit', 2, user) }
 
       expect(customer_messages.count).to eq(1)
-      expect(conversation.messages.activity.count).to eq(5)
+      expect(conversation.messages.activity.count).to eq(3)
     end
 
     it 'sends nothing for a booking without its AI agent' do
       ai_agent.destroy!
 
-      booking.reload.change_status!('confirmed', user)
+      booking.reload.review!(1, user)
 
       expect(customer_messages).to be_empty
       expect(booking).to be_confirmed
@@ -152,7 +245,7 @@ RSpec.describe Booking do
       create(:ai_agent_inbox, ai_agent: ai_agent, inbox: conversation.inbox)
       conversation.update!(status: :pending, ai_assignee: ai_agent)
 
-      booking.change_status!('confirmed', user)
+      booking.review!(1, user)
 
       expect(conversation.reload).to be_pending
       expect(conversation.ai_assignee).to eq(ai_agent)
@@ -169,7 +262,7 @@ RSpec.describe Booking do
       it 'sends the message while the customer wrote in the last 24 hours' do
         create(:message, conversation: conversation, inbox: conversation.inbox, account: account, message_type: :incoming, created_at: 23.hours.ago)
 
-        booking.change_status!('confirmed', user)
+        booking.review!(1, user)
 
         expect(customer_messages.count).to eq(1)
       end
@@ -177,13 +270,13 @@ RSpec.describe Booking do
       it 'tells the staff instead once the reply window has closed, and still changes the status' do
         create(:message, conversation: conversation, inbox: conversation.inbox, account: account, message_type: :incoming, created_at: 25.hours.ago)
 
-        booking.change_status!('confirmed', user)
+        booking.review!(1, user)
 
         expect(customer_messages).to be_empty
         expect(booking.reload).to be_confirmed
         expect(conversation.messages.activity.order(:id).pluck(:content)).to eq(
-          ["Sari marked booking ##{booking.id} as Confirmed",
-           "The Confirmed message for booking ##{booking.id} was not sent to the customer because the channel's reply window has closed"]
+          ["Sari checked booking ##{booking.id}, now Booked",
+           "The Booked message for booking ##{booking.id} was not sent to the customer because the channel's reply window has closed"]
         )
       end
     end
@@ -207,21 +300,23 @@ RSpec.describe Booking do
       recorded = create(:booking, notes: 'Bawa STNK', details: { 'Plat nomor' => 'B 1' })
 
       expect(recorded.audits.sole).to have_attributes(
-        action: 'create', audited_changes: { 'status' => 'requested', 'service' => 'Cuci salon', 'customer_name' => 'Budi',
+        action: 'create', audited_changes: { 'status' => nil, 'service' => 'Cuci salon', 'customer_name' => 'Budi',
                                              'scheduled_at' => recorded.scheduled_at.as_json, 'notes' => 'Bawa STNK',
-                                             'details' => { 'Plat nomor' => 'B 1' } }
+                                             'details' => { 'Plat nomor' => 'B 1' }, 'reviewed_version' => nil }
       )
     end
 
-    it 'keeps each change of the fields and of the status, statuses by name, and nothing for values the booking has' do
-      booking.edit!({ customer_name: 'Budi' }, user)
-      booking.edit!({ service: 'Poles body', notes: 'Bawa STNK' }, user)
-      booking.change_status!('confirmed', user)
-      booking.change_status!('confirmed', user)
+    it 'keeps each change of the fields, of the status, and of the checked version, statuses by name, and nothing for values the booking has' do
+      booking.edit!({ customer_name: 'Budi' }, 1, user)
+      booking.edit!({ service: 'Poles body', notes: 'Bawa STNK' }, 1, user)
+      booking.review!(2, user)
+      booking.review!(2, user)
+      booking.edit!({ notes: 'Bawa SIM' }, 2, user)
 
       expect(booking.audits.drop(1).map { |audit| [audit.action, audit.audited_changes] }).to eq(
         [['update', { 'service' => ['Cuci salon', 'Poles body'], 'notes' => [nil, 'Bawa STNK'] }],
-         ['update', { 'status' => %w[requested confirmed] }]]
+         ['update', { 'status' => [nil, 'confirmed'], 'reviewed_version' => [nil, 2] }],
+         ['update', { 'notes' => ['Bawa STNK', 'Bawa SIM'], 'reviewed_version' => [2, 3] }]]
       )
     end
 
@@ -230,16 +325,17 @@ RSpec.describe Booking do
       allow(Audited::Audit).to receive(:new).and_raise(ActiveRecord::StatementInvalid, 'audits unavailable')
 
       expect { create(:booking, account: booking.account, conversation: booking.conversation) }.to raise_error(ActiveRecord::StatementInvalid)
-      expect { booking.edit!({ service: 'Poles body' }, user) }.to raise_error(ActiveRecord::StatementInvalid)
-      expect { booking.change_status!('confirmed', user) }.to raise_error(ActiveRecord::StatementInvalid)
+      expect { booking.edit!({ service: 'Poles body' }, 1, user) }.to raise_error(ActiveRecord::StatementInvalid)
+      expect { booking.reload.review!(1, user) }.to raise_error(ActiveRecord::StatementInvalid)
+      expect { booking.reload.cancel!('Pelanggan sakit', 1, user) }.to raise_error(ActiveRecord::StatementInvalid)
       expect(booking.conversation.bookings).to eq([booking])
-      expect(booking.reload).to have_attributes(service: 'Cuci salon', status: 'requested')
+      expect(booking.reload).to have_attributes(service: 'Cuci salon', status: nil, version: 1, reviewed_version: nil)
       expect(booking.conversation.messages).to be_empty
     end
 
     it 'goes with its booking when the conversation is deleted' do
       create(:booking, account: booking.account, conversation: booking.conversation)
-      booking.edit!({ service: 'Poles body' }, user)
+      booking.edit!({ service: 'Poles body' }, 1, user)
 
       expect { booking.conversation.destroy! }.to change(Audited::Audit, :count).from(3).to(0)
     end
@@ -248,12 +344,12 @@ RSpec.describe Booking do
   describe 'the slot of a confirmed booking (#210)' do
     let!(:holder) { create(:booking, status: :confirmed, service: 'Ganti oli', scheduled_at: Time.utc(2026, 11, 25, 3, 0)) }
 
-    it 'lets a requested booking take any time, which the AI records and staff check when they confirm it' do
+    it 'lets a booking without a status take any time, which the AI records and staff check when they book it' do
       booking = create(:booking, account: holder.account, service: 'Ganti oli', scheduled_at: holder.scheduled_at)
 
-      expect(booking).to be_requested
-      expect { booking.confirmed! }.to raise_error(CustomExceptions::Booking::SlotTaken)
-      expect(booking.reload).to be_requested
+      expect(booking.status).to be_nil
+      expect { booking.review!(1, create(:user, account: holder.account)) }.to raise_error(CustomExceptions::Booking::SlotTaken)
+      expect(booking.reload).to have_attributes(status: nil, reviewed_version: nil)
     end
 
     it 'leaves the slots of another account alone' do
@@ -303,7 +399,7 @@ RSpec.describe Booking do
 
       expect(later.value).to eq(:slot_taken)
       expect(first.reload).to be_confirmed
-      expect(second.reload).to be_requested
+      expect(second.reload.status).to be_nil
     ensure
       release << true
       [earlier, later].compact.each { |thread| thread.join(5) }

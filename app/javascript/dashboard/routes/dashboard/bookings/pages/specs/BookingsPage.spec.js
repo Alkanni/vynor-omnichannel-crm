@@ -8,6 +8,7 @@ import Button from 'dashboard/components-next/button/Button.vue';
 import Input from 'dashboard/components-next/input/Input.vue';
 import PaginationFooter from 'dashboard/components-next/pagination/PaginationFooter.vue';
 import TabBar from 'dashboard/components-next/tabbar/TabBar.vue';
+import BookingStatusActions from 'dashboard/components-next/Bookings/BookingStatusActions.vue';
 import BookingsPage from '../BookingsPage.vue';
 
 const { enabledFlags } = await vi.hoisted(async () => {
@@ -34,7 +35,7 @@ const TODAY = '2026-11-20T00:00:00.000Z';
 const openForm = vi.fn();
 const FormStub = {
   name: 'BookingFormDialog',
-  emits: ['saved'],
+  emits: ['saved', 'stale'],
   setup(_, { expose }) {
     expose({ open: openForm });
     return () => null;
@@ -44,6 +45,7 @@ const FormStub = {
 const openDetail = vi.fn();
 const DetailStub = {
   name: 'BookingDetailDialog',
+  emits: ['conversationOpened'],
   setup(_, { expose }) {
     expose({ open: openDetail });
     return () => null;
@@ -105,8 +107,45 @@ describe('BookingsPage', () => {
     await flushPromises();
 
     expect(BookingsAPI.list).toHaveBeenCalledTimes(1);
+    expect(lastListParams()).toEqual({ from: TODAY, to: undefined, page: 1 });
+  });
+
+  it('offers All, the review tabs, then a tab for each status', async () => {
+    const wrapper = mountPage();
+    await flushPromises();
+
+    expect(wrapper.findComponent(TabBar).props('tabs')).toEqual([
+      { value: 'all', label: 'BOOKINGS.FILTERS.ALL' },
+      { value: 'unchecked', label: 'BOOKINGS.FILTERS.NOT_CHECKED' },
+      { value: 'needs_check', label: 'BOOKINGS.FILTERS.NEEDS_CHECK' },
+      { value: 'confirmed', label: 'BOOKINGS.STATUS.CONFIRMED' },
+      { value: 'rescheduled', label: 'BOOKINGS.STATUS.RESCHEDULED' },
+      { value: 'cancelled', label: 'BOOKINGS.STATUS.CANCELLED' },
+    ]);
+  });
+
+  it('filters the review tabs by review and the status tabs by status', async () => {
+    const wrapper = mountPage();
+    await flushPromises();
+    const tabBar = wrapper.findComponent(TabBar);
+
+    tabBar.vm.$emit('tabChanged', { value: 'unchecked' });
+    await flushPromises();
     expect(lastListParams()).toEqual({
-      status: undefined,
+      review: 'unchecked',
+      from: TODAY,
+      to: undefined,
+      page: 1,
+    });
+
+    tabBar.vm.$emit('tabChanged', { value: 'needs_check' });
+    await flushPromises();
+    expect(lastListParams()).toMatchObject({ review: 'needs_check' });
+
+    tabBar.vm.$emit('tabChanged', { value: 'rescheduled' });
+    await flushPromises();
+    expect(lastListParams()).toEqual({
+      status: 'rescheduled',
       from: TODAY,
       to: undefined,
       page: 1,
@@ -169,10 +208,11 @@ describe('BookingsPage', () => {
   });
 
   describe('with a booking that can still change and a cancelled one', () => {
-    const row = (id, status, nextStatuses) => ({
+    const row = (id, status, reviewCondition) => ({
       id,
       status,
-      next_statuses: nextStatuses,
+      version: 1,
+      review_condition: reviewCondition,
       scheduled_at: '2026-11-21T03:00:00Z',
       service: 'Cuci salon',
       customer_name: 'Budi',
@@ -181,8 +221,8 @@ describe('BookingsPage', () => {
       contact: { id: 5, name: 'Budi', phone_number: null },
       conversation: { id: 3, display_id: 7, inbox_id: 1 },
     });
-    const editable = row(1, 'confirmed', ['cancelled', 'completed', 'no_show']);
-    const cancelled = row(2, 'cancelled', []);
+    const editable = row(1, null, 'unchecked');
+    const cancelled = row(2, 'cancelled', 'not_applicable');
 
     const buttons = (wrapper, label) =>
       wrapper
@@ -222,6 +262,67 @@ describe('BookingsPage', () => {
       expect(details).toHaveLength(2);
       details[1].vm.$emit('click');
       expect(openDetail).toHaveBeenCalledWith(cancelled);
+    });
+
+    it('lets staff check a booking only once they opened its conversation from the page, for its version', async () => {
+      const wrapper = mountPage();
+      await flushPromises();
+      const canReview = () =>
+        wrapper
+          .findAllComponents(BookingStatusActions)
+          .map(actions => actions.props('canReview'));
+      expect(canReview()).toEqual([false, false]);
+
+      const link = wrapper.findAllComponents({ name: 'RouterLink' })[0];
+      expect(link.attributes('target')).toBe('_blank');
+      await link.trigger('click');
+      expect(canReview()).toEqual([true, false]);
+
+      // The AI changed the booking meanwhile: its new version needs another read.
+      wrapper
+        .findAllComponents(BookingStatusActions)[0]
+        .vm.$emit('updated', { ...editable, version: 2 });
+      await flushPromises();
+      expect(canReview()).toEqual([false, false]);
+
+      wrapper.findComponent(DetailStub).vm.$emit('conversationOpened', {
+        ...editable,
+        version: 2,
+      });
+      await flushPromises();
+      expect(canReview()).toEqual([true, false]);
+    });
+
+    it('keeps the check open after the user edited a booking whose conversation they read', async () => {
+      const wrapper = mountPage();
+      await flushPromises();
+      await wrapper
+        .findAllComponents({ name: 'RouterLink' })[0]
+        .trigger('click');
+
+      wrapper.findComponent(FormStub).vm.$emit('saved', {
+        ...editable,
+        version: 2,
+        service: 'Poles body',
+      });
+      await flushPromises();
+
+      expect(
+        wrapper.findAllComponents(BookingStatusActions)[0].props('canReview')
+      ).toBe(true);
+    });
+
+    it('loads the bookings again when one changed since the page loaded it', async () => {
+      const wrapper = mountPage();
+      await flushPromises();
+
+      wrapper.findAllComponents(BookingStatusActions)[0].vm.$emit('stale');
+      await flushPromises();
+      expect(BookingsAPI.list).toHaveBeenCalledTimes(2);
+
+      wrapper.findComponent(FormStub).vm.$emit('stale');
+      await flushPromises();
+      expect(BookingsAPI.list).toHaveBeenCalledTimes(3);
     });
 
     it('shows the details of a booking as it was last saved', async () => {

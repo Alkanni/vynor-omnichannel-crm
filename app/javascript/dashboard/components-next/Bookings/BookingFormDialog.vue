@@ -9,6 +9,7 @@ import Select from 'dashboard/components-next/select/Select.vue';
 import TextArea from 'dashboard/components-next/textarea/TextArea.vue';
 import Banner from 'dashboard/components-next/banner/Banner.vue';
 import {
+  isVersionConflict,
   localDate,
   localDateTime,
   localTime,
@@ -23,7 +24,9 @@ const props = defineProps({
   },
 });
 
-const emit = defineEmits(['saved']);
+// saved: the booking as the API returned it. stale: the booking changed since the page loaded it, so the page loads it
+// again.
+const emit = defineEmits(['saved', 'stale']);
 
 const NOTES_MAX_LENGTH = 5000;
 const FIELD_TYPES = { number: 'number', choice: 'choice' };
@@ -119,7 +122,10 @@ const save = async () => {
   slotTaken.value = '';
   try {
     const { data } = booking.value
-      ? await BookingsAPI.update(booking.value.id, fields)
+      ? await BookingsAPI.update(booking.value.id, {
+          ...fields,
+          version: booking.value.version,
+        })
       : await BookingsAPI.create({
           ...fields,
           conversation_id: props.conversationId,
@@ -128,6 +134,12 @@ const save = async () => {
     useAlert(t('BOOKINGS.FORM.SAVE_SUCCESS'));
     dialogRef.value.close();
   } catch (error) {
+    if (isVersionConflict(error)) {
+      useAlert(t('BOOKINGS.VERSION_CONFLICT'));
+      emit('stale');
+      dialogRef.value.close();
+      return;
+    }
     slotTaken.value = slotTakenMessage(error) || '';
     if (!slotTaken.value) useAlert(t('BOOKINGS.FORM.SAVE_ERROR'));
   } finally {

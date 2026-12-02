@@ -71,7 +71,7 @@ class AiAgent < ApplicationRecord
   BOOKING_CORE_FIELDS = %w[customer_name service date time notes replaces_booking].freeze
   MAX_BOOKING_FIELDS = 10
   MAX_BOOKING_SERVICES = 30
-  # The message the customer gets when the staff set a booking to one of these statuses (see Booking#change_status!).
+  # The message the customer gets when the staff book a booking (see Booking#review!) or cancel it (see Booking#cancel!).
   BOOKING_MESSAGES = { 'confirmed' => :booking_confirmed_message, 'cancelled' => :booking_cancelled_message }.freeze
   # The Liquid templates of the booking settings: the status messages and the summary a reply shows the customer before they
   # confirm a booking (see AiAgents::ReplyGenerator#booking_summary).

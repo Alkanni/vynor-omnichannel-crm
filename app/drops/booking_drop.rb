@@ -1,5 +1,5 @@
-# A booking in the messages of its AI agent: the message it sends when the staff change its status (see
-# Booking#change_status!) and the summary a reply shows the customer before they confirm it, when the booking is not
+# A booking in the messages of its AI agent: the message it sends when the staff book or cancel it (see Booking#review!
+# and Booking#cancel!) and the summary a reply shows the customer before they confirm it, when the booking is not
 # recorded yet and has no id (see AiAgents::ReplyGenerator#booking_summary). The date and time are in the agent's time
 # zone, and the date is numeric (22/11/2026) because the app loads no month names besides English
 # (config.rails_i18n.enabled_modules).

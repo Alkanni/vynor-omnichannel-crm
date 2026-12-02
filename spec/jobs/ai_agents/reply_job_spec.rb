@@ -255,7 +255,7 @@ RSpec.describe AiAgents::ReplyJob do
 
     described_class.perform_now(message)
 
-    expect(conversation.bookings.sole).to have_attributes(status: 'requested', service: 'Cuci salon', ai_agent: ai_agent)
+    expect(conversation.bookings.sole).to have_attributes(status: nil, service: 'Cuci salon', ai_agent: ai_agent)
     expect(conversation.reload.label_list).to eq(['booking'])
   end
 

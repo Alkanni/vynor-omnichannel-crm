@@ -5,7 +5,8 @@ import BookingsAPI from 'dashboard/api/bookings';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import BookingFormDialog from './BookingFormDialog.vue';
-import BookingStatusMenu from './BookingStatusMenu.vue';
+import BookingStatusActions from './BookingStatusActions.vue';
+import { BOOKING_CANCELLED_STATUS } from './constants';
 import { formatBookingTime, sortUpcomingFirst } from './helpers';
 
 const props = defineProps({
@@ -47,6 +48,12 @@ const replaceBooking = updated => {
     booking.id === updated.id ? updated : booking
   );
 };
+
+// Staff read the open conversation, so they may check the bookings recorded in it (D3 of #226), not those of the
+// contact's other conversations.
+const canReview = booking =>
+  props.conversationId !== null &&
+  String(booking.conversation.display_id) === String(props.conversationId);
 
 const formRef = ref(null);
 
@@ -118,10 +125,15 @@ watch(() => props.contactId, fetchBookings, { immediate: true });
             t('BOOKINGS.RESCHEDULED_FROM', { id: booking.rescheduled_from_id })
           }}
         </span>
-        <div class="flex items-center gap-2">
-          <BookingStatusMenu :booking="booking" @updated="replaceBooking" />
+        <div class="flex flex-wrap items-center gap-2">
+          <BookingStatusActions
+            :booking="booking"
+            :can-review="canReview(booking)"
+            @updated="replaceBooking"
+            @stale="fetchBookings"
+          />
           <Button
-            v-if="booking.next_statuses.length"
+            v-if="booking.status !== BOOKING_CANCELLED_STATUS"
             v-tooltip="t('BOOKINGS.FORM.EDIT')"
             :aria-label="t('BOOKINGS.FORM.EDIT')"
             icon="i-lucide-pencil"
@@ -137,6 +149,7 @@ watch(() => props.contactId, fetchBookings, { immediate: true });
       ref="formRef"
       :conversation-id="conversationId"
       @saved="saveBooking"
+      @stale="fetchBookings"
     />
   </div>
 </template>

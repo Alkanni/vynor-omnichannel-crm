@@ -4,8 +4,17 @@ import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import BookingHistory from './BookingHistory.vue';
-import { BOOKING_STATUS_CLASSES, BOOKING_STATUS_LABELS } from './constants';
+import {
+  BOOKING_CANCELLED_STATUS,
+  BOOKING_REVIEW_CLASSES,
+  BOOKING_REVIEW_LABELS,
+  BOOKING_STATUS_CLASSES,
+  BOOKING_STATUS_LABELS,
+} from './constants';
 import { bookingConversationRoute, formatBookingTime } from './helpers';
+
+// The page records that the user read the booking's conversation, which opens in a new tab (see BookingsPage).
+const emit = defineEmits(['conversationOpened']);
 
 // What a field without a value shows.
 const EMPTY_VALUE = '-';
@@ -37,6 +46,20 @@ const fields = computed(() => {
       t('BOOKINGS.DETAIL.RECORDED_AT'),
       formatBookingTime(current.created_at, locale.value),
     ],
+    // Who checked it last and when, which a booking checked before #226 does not have.
+    ...(current.reviewed_at
+      ? [
+          [t('BOOKINGS.DETAIL.CHECKED_BY'), current.reviewed_by?.name],
+          [
+            t('BOOKINGS.DETAIL.CHECKED_AT'),
+            formatBookingTime(current.reviewed_at, locale.value),
+          ],
+        ]
+      : []),
+    // A booking cancelled before #226 has no reason.
+    ...(current.status === BOOKING_CANCELLED_STATUS
+      ? [[t('BOOKINGS.DETAIL.CANCEL_REASON'), current.cancel_reason]]
+      : []),
   ].map(([label, value]) => ({ label, value: value || EMPTY_VALUE }));
 });
 
@@ -61,10 +84,18 @@ defineExpose({ open });
     <div v-if="booking" class="flex flex-col gap-5">
       <div class="flex flex-wrap items-center gap-2">
         <span
+          v-if="booking.status"
           class="inline-flex items-center h-6 px-2 text-xs font-medium rounded-md whitespace-nowrap"
           :class="BOOKING_STATUS_CLASSES[booking.status]"
         >
           {{ t(BOOKING_STATUS_LABELS[booking.status]) }}
+        </span>
+        <span
+          v-if="BOOKING_REVIEW_LABELS[booking.review_condition]"
+          class="inline-flex items-center h-6 px-2 text-xs font-medium rounded-md whitespace-nowrap"
+          :class="BOOKING_REVIEW_CLASSES[booking.review_condition]"
+        >
+          {{ t(BOOKING_REVIEW_LABELS[booking.review_condition]) }}
         </span>
         <span
           v-if="booking.rescheduled_from_id"
@@ -99,7 +130,10 @@ defineExpose({ open });
       </dl>
       <RouterLink
         :to="bookingConversationRoute(route.params.accountId, booking)"
+        target="_blank"
+        rel="noopener noreferrer"
         class="self-start text-body-main text-n-blue-11 hover:underline underline-offset-2"
+        @click="emit('conversationOpened', booking)"
       >
         {{
           t('BOOKINGS.TABLE.OPEN_CONVERSATION', {

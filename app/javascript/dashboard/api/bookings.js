@@ -7,9 +7,15 @@ class BookingsAPI extends ApiClient {
     super('bookings', { accountScoped: true });
   }
 
-  // status (one or several), from and to (ISO 8601 times, to left out), contact_id, and page.
+  // status (one or several), review (unchecked or needs_check), from and to (ISO 8601 times, to left out), contact_id,
+  // and page.
   list(params) {
     return axios.get(this.url, { params });
+  }
+
+  // Marks a booking checked at version, the one the user saw, which books it.
+  review(id, version) {
+    return axios.post(`${this.url}/${id}/review`, { version });
   }
 
   // The fields the AI agent of a conversation's inbox asks for; conversationId is the conversation's display id.

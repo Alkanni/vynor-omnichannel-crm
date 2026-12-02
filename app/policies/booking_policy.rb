@@ -17,6 +17,10 @@ class BookingPolicy < ApplicationPolicy
     account.feature_enabled?('bookings')
   end
 
+  def review?
+    account.feature_enabled?('bookings')
+  end
+
   def history?
     account.feature_enabled?('bookings')
   end

@@ -17,8 +17,9 @@ import {
 import Button from 'dashboard/components-next/button/Button.vue';
 import BookingDetailDialog from 'dashboard/components-next/Bookings/BookingDetailDialog.vue';
 import BookingFormDialog from 'dashboard/components-next/Bookings/BookingFormDialog.vue';
-import BookingStatusMenu from 'dashboard/components-next/Bookings/BookingStatusMenu.vue';
+import BookingStatusActions from 'dashboard/components-next/Bookings/BookingStatusActions.vue';
 import {
+  BOOKING_CANCELLED_STATUS,
   BOOKING_STATUSES,
   BOOKING_STATUS_LABELS,
 } from 'dashboard/components-next/Bookings/constants';
@@ -30,8 +31,26 @@ import {
 } from 'dashboard/components-next/Bookings/helpers';
 
 const BOOKINGS_PER_PAGE = 25;
-// The All tab sends no status.
-const STATUS_FILTERS = ['', ...BOOKING_STATUSES];
+// The tabs and the filters each sends: All none, the review tabs a review (see Booking::REVIEW_FILTERS), and the status
+// tabs a status. Needs check also lists the bookings not checked yet.
+const TABS = [
+  { key: 'all', label: 'BOOKINGS.FILTERS.ALL', params: {} },
+  {
+    key: 'unchecked',
+    label: 'BOOKINGS.FILTERS.NOT_CHECKED',
+    params: { review: 'unchecked' },
+  },
+  {
+    key: 'needs_check',
+    label: 'BOOKINGS.FILTERS.NEEDS_CHECK',
+    params: { review: 'needs_check' },
+  },
+  ...BOOKING_STATUSES.map(status => ({
+    key: status,
+    label: BOOKING_STATUS_LABELS[status],
+    params: { status },
+  })),
+];
 
 const { t, locale } = useI18n();
 const route = useRoute();
@@ -43,7 +62,7 @@ const isBookingsEnabled = computed(() =>
 );
 
 const filters = reactive({
-  status: '',
+  tab: TABS[0].key,
   from: localDate(new Date()),
   to: '',
   page: 1,
@@ -54,14 +73,11 @@ const isLoading = ref(true);
 const hasError = ref(false);
 
 const tabs = computed(() =>
-  STATUS_FILTERS.map(status => ({
-    value: status,
-    label: status
-      ? t(BOOKING_STATUS_LABELS[status])
-      : t('BOOKINGS.FILTERS.ALL'),
-  }))
+  TABS.map(tab => ({ value: tab.key, label: t(tab.label) }))
 );
-const activeTab = computed(() => STATUS_FILTERS.indexOf(filters.status));
+const activeTab = computed(() =>
+  TABS.findIndex(tab => tab.key === filters.tab)
+);
 const headers = computed(() => [
   t('BOOKINGS.TABLE.SCHEDULE'),
   t('BOOKINGS.TABLE.CUSTOMER'),
@@ -75,7 +91,7 @@ const fetchBookings = async () => {
   hasError.value = false;
   try {
     const { data } = await BookingsAPI.list({
-      status: filters.status || undefined,
+      ...TABS.find(tab => tab.key === filters.tab).params,
       from: filters.from ? startOfLocalDay(filters.from) : undefined,
       // The whole To day is included, so the range ends where the next day starts.
       to: filters.to ? startOfLocalDay(filters.to, 1) : undefined,
@@ -99,9 +115,25 @@ const replaceBooking = updated => {
   );
 };
 
+// The version of each booking whose conversation the user opened from this page, in a new tab so the page stays as it
+// is. Staff check a booking only after reading its conversation for the version it has now (D3 of #226); the server
+// only checks the version.
+const openedVersions = reactive({});
+const markConversationOpened = booking => {
+  openedVersions[booking.id] = booking.version;
+};
+const canReview = booking => openedVersions[booking.id] === booking.version;
+
+// A booking the user edited keeps what they read before, since they made the change themselves.
+const saveBooking = saved => {
+  const current = bookings.value.find(booking => booking.id === saved.id);
+  if (current && canReview(current)) openedVersions[saved.id] = saved.version;
+  replaceBooking(saved);
+};
+
 // A filter change starts again from the first page, whose change fetches.
 watch(
-  () => [filters.status, filters.from, filters.to],
+  () => [filters.tab, filters.from, filters.to],
   () => {
     if (filters.page === 1) fetchBookings();
     else filters.page = 1;
@@ -140,7 +172,7 @@ watch(
             <TabBar
               :tabs="tabs"
               :initial-active-tab="activeTab"
-              @tab-changed="tab => (filters.status = tab.value)"
+              @tab-changed="tab => (filters.tab = tab.value)"
             />
           </div>
           <div class="flex flex-wrap gap-3">
@@ -246,10 +278,12 @@ watch(
                       </div>
                     </BaseTableCell>
                     <BaseTableCell>
-                      <div class="flex items-center gap-2">
-                        <BookingStatusMenu
+                      <div class="flex flex-wrap items-center gap-2">
+                        <BookingStatusActions
                           :booking="booking"
+                          :can-review="canReview(booking)"
                           @updated="replaceBooking"
+                          @stale="fetchBookings"
                         />
                         <Button
                           v-tooltip="t('BOOKINGS.DETAIL.VIEW')"
@@ -261,7 +295,7 @@ watch(
                           @click="detailRef.open(booking)"
                         />
                         <Button
-                          v-if="booking.next_statuses.length"
+                          v-if="booking.status !== BOOKING_CANCELLED_STATUS"
                           v-tooltip="t('BOOKINGS.FORM.EDIT')"
                           :aria-label="t('BOOKINGS.FORM.EDIT')"
                           icon="i-lucide-pencil"
@@ -280,7 +314,10 @@ watch(
                             booking
                           )
                         "
+                        target="_blank"
+                        rel="noopener noreferrer"
                         class="whitespace-nowrap text-body-main text-n-blue-11 hover:underline underline-offset-2"
+                        @click="markConversationOpened(booking)"
                       >
                         {{
                           t('BOOKINGS.TABLE.OPEN_CONVERSATION', {
@@ -302,8 +339,15 @@ watch(
           :total-items="totalCount"
           :items-per-page="BOOKINGS_PER_PAGE"
         />
-        <BookingFormDialog ref="formRef" @saved="replaceBooking" />
-        <BookingDetailDialog ref="detailRef" />
+        <BookingFormDialog
+          ref="formRef"
+          @saved="saveBooking"
+          @stale="fetchBookings"
+        />
+        <BookingDetailDialog
+          ref="detailRef"
+          @conversation-opened="markConversationOpened"
+        />
       </template>
     </div>
   </section>

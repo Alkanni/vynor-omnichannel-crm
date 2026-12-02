@@ -48,7 +48,7 @@ RSpec.describe AiAgents::WatchJob do
 
       described_class.perform_now(conversation, reply_trace)
 
-      expect(conversation.bookings.sole).to have_attributes(status: 'requested', scheduled_at: Time.utc(2026, 11, 20, 3, 0),
+      expect(conversation.bookings.sole).to have_attributes(status: nil, scheduled_at: Time.utc(2026, 11, 20, 3, 0),
                                                             customer_name: conversation.contact.name)
     end
   end

@@ -1,7 +1,21 @@
 json.id booking.id
+# None for a new booking no one checked yet.
 json.status booking.status
-# The statuses staff may change it to (see Booking::NEXT_STATUSES).
-json.next_statuses booking.next_statuses
+# What staff send back with a change (see Booking#version).
+json.version booking.version
+json.review_condition booking.review_condition
+# When and by whom it was last checked; none for a booking never checked, or checked before #226 recorded who did.
+json.reviewed_at booking.reviewed_at&.iso8601
+if booking.reviewed_by
+  json.reviewed_by do
+    json.id booking.reviewed_by.id
+    json.name booking.reviewed_by.name
+  end
+else
+  json.reviewed_by nil
+end
+# None for a booking cancelled before #226 required a reason.
+json.cancel_reason booking.cancel_reason
 # The booking this one replaces after the customer rescheduled it.
 json.rescheduled_from_id booking.rescheduled_from_id
 json.scheduled_at booking.scheduled_at.iso8601

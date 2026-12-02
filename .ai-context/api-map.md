@@ -41,7 +41,7 @@ Extracted with `sed -n 54,466p config/routes.rb | grep -oE "^ {10}(resources?|na
 | `POST …/conversations/:id/assignments` | `Conversations::AssignmentsController` | `Conversations::AssignmentService` (EE-prepended) |
 | `POST /api/v1/widget/messages` | `Api::V1::Widget::MessagesController#create` | `Message.save!` |
 | `POST /webhooks/whatsapp/:phone` | `Webhooks::WhatsappController#process_payload` | `Webhooks::WhatsappEventsJob` |
-| `GET/POST/PATCH …/bookings`, `GET …/bookings/fields`, `GET …/bookings/:id/history` (fork, #178, #196, #225) | `Api::V1::Accounts::BookingsController#index/#create/#update/#fields/#history` | `BookingPolicy` (feature `bookings`, conversation access), `Booking#change_status!` (status message to the customer, #185; only to `Booking::NEXT_STATUSES`, else 422, #191); a confirmed booking at the exact time and service of another confirmed booking in the account → 422 `error_code: booking_slot_taken` (#210) |
+| `GET/POST/PATCH …/bookings`, `GET …/bookings/fields`, `GET …/bookings/:id/history`, `POST …/bookings/:id/review` (fork, #178, #196, #225, #226) | `Api::V1::Accounts::BookingsController#index/#create/#update/#fields/#history/#review` | `BookingPolicy` (feature `bookings`, conversation access); `review` books (confirmed) and checks at `version`, `PATCH` edits at `version` or cancels with `status: cancelled` + `cancel_reason`, any other status 422 (#226, `Booking#review!/#cancel!/#edit!`, #185 status messages); an old `version` → 422 `error_code: booking_version_conflict`; `index` filter `review` = `unchecked`/`needs_check`; a confirmed booking at the exact time and service of another confirmed booking in the account → 422 `error_code: booking_slot_taken` (#210) |
 
 ## Response rendering
 

@@ -92,7 +92,7 @@ describe('BookingHistory', () => {
           'BOOKINGS.HISTORY.CREATED BOOKINGS.HISTORY.AI_AGENT_ACTOR Vynor',
         time: formatBookingTime('2026-11-20T08:30:00Z', 'en-GB'),
         lines: [
-          'BOOKINGS.FIELD_VALUE BOOKINGS.TABLE.STATUS BOOKINGS.STATUS.REQUESTED',
+          'BOOKINGS.FIELD_VALUE BOOKINGS.TABLE.STATUS BOOKINGS.HISTORY.STATUSES.REQUESTED',
           'BOOKINGS.FIELD_VALUE BOOKINGS.TABLE.SERVICE Ganti oli',
           `BOOKINGS.FIELD_VALUE BOOKINGS.TABLE.SCHEDULE ${formatBookingTime('2026-11-21T03:00:00.000Z', 'en-GB')}`,
           'BOOKINGS.FIELD_VALUE BOOKINGS.FORM.NOTES -',
@@ -114,10 +114,72 @@ describe('BookingHistory', () => {
         summary: 'BOOKINGS.HISTORY.UPDATED BOOKINGS.HISTORY.UNKNOWN_ACTOR',
         time: formatBookingTime('2026-11-20T10:00:00Z', 'en-GB'),
         lines: [
-          'BOOKINGS.HISTORY.FIELD_CHANGE BOOKINGS.TABLE.STATUS BOOKINGS.STATUS.REQUESTED BOOKINGS.STATUS.CANCELLED',
+          'BOOKINGS.HISTORY.FIELD_CHANGE BOOKINGS.TABLE.STATUS BOOKINGS.HISTORY.STATUSES.REQUESTED BOOKINGS.STATUS.CANCELLED',
         ],
         comment: 'BOOKINGS.HISTORY.REASON Customer sakit',
       },
+    ]);
+  });
+
+  it('names a check as such, without the checked version, and an edit that kept the booking checked as a change', async () => {
+    const user = { type: 'User', id: 5, name: 'Sari' };
+    const wrapper = await mountHistory([
+      {
+        ...entries[0],
+        changes: [
+          { field: 'status', from: null, to: null },
+          { field: 'service', from: null, to: 'Ganti oli' },
+          { field: 'reviewed_version', from: null, to: null },
+        ],
+      },
+      {
+        ...entries[1],
+        id: 4,
+        changes: [
+          { field: 'status', from: null, to: 'confirmed' },
+          { field: 'reviewed_version', from: null, to: 1 },
+        ],
+      },
+      {
+        ...entries[1],
+        id: 5,
+        changes: [
+          { field: 'service', from: 'Ganti oli', to: 'Tune up' },
+          { field: 'reviewed_version', from: 1, to: 2 },
+        ],
+      },
+      {
+        ...entries[1],
+        id: 6,
+        actor: user,
+        changes: [{ field: 'reviewed_version', from: 2, to: 3 }],
+      },
+    ]);
+
+    expect(
+      items(wrapper).map(({ summary, lines }) => ({ summary, lines }))
+    ).toEqual([
+      {
+        summary:
+          'BOOKINGS.HISTORY.CREATED BOOKINGS.HISTORY.AI_AGENT_ACTOR Vynor',
+        lines: [
+          'BOOKINGS.FIELD_VALUE BOOKINGS.TABLE.STATUS -',
+          'BOOKINGS.FIELD_VALUE BOOKINGS.TABLE.SERVICE Ganti oli',
+        ],
+      },
+      {
+        summary: 'BOOKINGS.HISTORY.REVIEWED Sari',
+        lines: [
+          'BOOKINGS.HISTORY.FIELD_CHANGE BOOKINGS.TABLE.STATUS - BOOKINGS.STATUS.CONFIRMED',
+        ],
+      },
+      {
+        summary: 'BOOKINGS.HISTORY.UPDATED Sari',
+        lines: [
+          'BOOKINGS.HISTORY.FIELD_CHANGE BOOKINGS.TABLE.SERVICE Ganti oli Tune up',
+        ],
+      },
+      { summary: 'BOOKINGS.HISTORY.REVIEWED Sari', lines: [] },
     ]);
   });
 
