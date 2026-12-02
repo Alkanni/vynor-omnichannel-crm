@@ -14,6 +14,7 @@ describe('#BookingsAPI', () => {
     const axiosMock = {
       get: vi.fn(() => Promise.resolve()),
       patch: vi.fn(() => Promise.resolve()),
+      post: vi.fn(() => Promise.resolve()),
     };
 
     beforeEach(() => {
@@ -44,12 +45,27 @@ describe('#BookingsAPI', () => {
       );
     });
 
-    it('#update sends the status of a booking', () => {
-      bookings.update(7, { status: 'confirmed' });
+    it('#update sends the cancellation of a booking with its version', () => {
+      const cancellation = {
+        status: 'cancelled',
+        cancel_reason: 'Pelanggan sakit',
+        version: 2,
+      };
+
+      bookings.update(7, cancellation);
 
       expect(axiosMock.patch).toHaveBeenCalledWith(
         '/api/v1/accounts/1/bookings/7',
-        { status: 'confirmed' }
+        cancellation
+      );
+    });
+
+    it('#review checks a booking at the version the user saw', () => {
+      bookings.review(7, 2);
+
+      expect(axiosMock.post).toHaveBeenCalledWith(
+        '/api/v1/accounts/1/bookings/7/review',
+        { version: 2 }
       );
     });
 

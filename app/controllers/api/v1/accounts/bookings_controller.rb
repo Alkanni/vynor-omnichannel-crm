@@ -1,35 +1,39 @@
-# The bookings staff see, confirm, record, and correct (#178, #196). A user reaches the bookings of the conversations they
-# can open (see BookingPolicy); a booking or conversation outside them is not found. index takes `status` (one or
-# several), `from` and `to` (ISO 8601 times; `to` excluded), `contact_id`, and `page`. create and fields need
-# `conversation_id`, the conversation's display id. create and update take the booking fields (`service`,
-# `customer_name`, `scheduled_at` as an ISO 8601 time, `notes`, and `details` as names and text); update with a `status`
-# changes only the status, to the booking's own (which changes nothing) or one of its next statuses (see
-# Booking::NEXT_STATUSES). history lists the booking's changes (see Booking#audits).
+# The bookings staff see, check, cancel, record, and correct (#178, #196, #226). A user reaches the bookings of the
+# conversations they can open (see BookingPolicy); a booking or conversation outside them is not found. index takes
+# `status` (one or several of confirmed, rescheduled, and cancelled), `review` (one of Booking::REVIEW_FILTERS), `from`
+# and `to` (ISO 8601 times; `to` excluded), `contact_id`, and `page`. create and fields need `conversation_id`, the
+# conversation's display id. create and update take the booking fields (`service`, `customer_name`, `scheduled_at` as an
+# ISO 8601 time, `notes`, and `details` as names and text). update with `status` cancelled cancels the booking with
+# `cancel_reason` instead, and no other status is taken: review books it. update and review need `version`, the
+# booking's version the user saw (see Booking#version). history lists the booking's changes (see Booking#audits).
 class Api::V1::Accounts::BookingsController < Api::V1::Accounts::BaseController
   RESULTS_PER_PAGE = 25
 
-  rescue_from CustomExceptions::Booking::SlotTaken, with: :render_error_response
+  rescue_from CustomExceptions::Booking::SlotTaken, CustomExceptions::Booking::VersionConflict, with: :render_error_response
 
   before_action :check_authorization
-  before_action :validate_filters, only: :index
-  before_action :fetch_booking, only: [:update, :history]
+  before_action :validate_filters, :validate_review, only: :index
+  before_action :fetch_booking, only: [:update, :review, :history]
   before_action :fetch_conversation, only: [:create, :fields]
+  before_action :validate_version, only: [:update, :review]
   before_action :validate_fields, only: [:create, :update]
 
   def index
-    bookings = policy_scope(Current.account.bookings).includes(:contact, :conversation, :ai_agent).order(:scheduled_at, :id)
+    bookings = policy_scope(Current.account.bookings).includes(:contact, :conversation, :ai_agent, :reviewed_by).order(:scheduled_at, :id)
     bookings = bookings.where(status: @statuses) if @statuses.any?
+    bookings = bookings.public_send(@review) if @review
     bookings = bookings.where(contact_id: params[:contact_id]) if params[:contact_id].present?
     bookings = bookings.where(scheduled_at: @from..) if @from
     bookings = bookings.where(scheduled_at: ...@to) if @to
     @bookings = bookings.page(params[:page] || 1).per(RESULTS_PER_PAGE)
   end
 
-  # A booking the staff recorded themselves is confirmed already, so the customer gets no status message.
+  # A booking the staff recorded themselves is booked and checked by them already, so the customer gets no status message.
   def create
     @booking = Booking.transaction do
       @conversation.bookings.create!(account: Current.account, contact: @conversation.contact, ai_agent: @conversation.inbox.ai_agent,
-                                     status: :confirmed, **@fields).tap { |booking| booking.record_creation!(Current.user) }
+                                     status: :confirmed, reviewed_version: 1, reviewed_at: Time.current, reviewed_by: Current.user,
+                                     **@fields).tap { |booking| booking.record_creation!(Current.user) }
     end
     render :update, status: :created
   end
@@ -43,12 +47,16 @@ class Api::V1::Accounts::BookingsController < Api::V1::Accounts::BaseController
 
   def update
     return edit_booking if params[:status].blank? && @fields.any?
-    return render_could_not_create_error('Invalid status') unless Booking.statuses.key?(params[:status])
-    unless params[:status] == @booking.status || @booking.next_statuses.include?(params[:status])
-      return render_could_not_create_error("A #{@booking.status} booking cannot become #{params[:status]}")
-    end
+    return render_could_not_create_error('Invalid status') unless params[:status] == 'cancelled'
 
-    @booking.change_status!(params[:status], Current.user)
+    cancel_booking
+  end
+
+  def review
+    return render_could_not_create_error('A cancelled booking cannot be checked') if @booking.cancelled?
+
+    @booking.review!(@version, Current.user)
+    render :update
   end
 
   # Oldest first.
@@ -59,9 +67,16 @@ class Api::V1::Accounts::BookingsController < Api::V1::Accounts::BaseController
   private
 
   def edit_booking
-    return render_could_not_create_error("A #{@booking.status} booking cannot be changed") if @booking.next_statuses.empty?
+    return render_could_not_create_error('A cancelled booking cannot be changed') if @booking.cancelled?
 
-    @booking.edit!(@fields, Current.user)
+    @booking.edit!(@fields, @version, Current.user)
+  end
+
+  def cancel_booking
+    reason = params[:cancel_reason]
+    return render_could_not_create_error('Invalid cancel reason') unless reason.is_a?(String) && reason.strip.present?
+
+    @booking.cancel!(reason.strip, @version, Current.user)
   end
 
   def fetch_booking
@@ -74,6 +89,11 @@ class Api::V1::Accounts::BookingsController < Api::V1::Accounts::BaseController
 
     @conversation = Conversations::PermissionFilterService.new(Current.account.conversations, Current.user, Current.account).perform
                                                           .find_by!(display_id: params[:conversation_id])
+  end
+
+  def validate_version
+    @version = params[:version]
+    render_could_not_create_error('Invalid version') unless @version.is_a?(Integer)
   end
 
   # The booking fields the request gives (see #valid_fields? and #normalized_fields).
@@ -100,6 +120,11 @@ class Api::V1::Accounts::BookingsController < Api::V1::Accounts::BaseController
     fields[:notes] = fields[:notes].presence if fields.key?(:notes)
     fields[:scheduled_at] = Time.iso8601(fields[:scheduled_at]) if fields[:scheduled_at].present?
     fields
+  end
+
+  def validate_review
+    @review = params[:review].presence
+    render_could_not_create_error('Invalid review') if @review && Booking::REVIEW_FILTERS.exclude?(@review)
   end
 
   def validate_filters

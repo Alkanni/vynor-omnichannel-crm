@@ -78,9 +78,9 @@ class AiAgents::ConversationSession
   end
   # rubocop:enable Metrics/ParameterLists
 
-  # The bookings the customer still has in this conversation.
+  # The bookings the customer still has in this conversation: those not checked yet, and the booked ones.
   def bookings
-    conversation.bookings.where(status: %i[requested confirmed]).order(:scheduled_at)
+    conversation.bookings.where(status: [nil, 'confirmed']).order(:scheduled_at)
   end
 
   # Rows the AI wrote to Google Sheets for this conversation, from the activity messages that record them.
@@ -161,9 +161,10 @@ class AiAgents::ConversationSession
 
   # A booking with the same service and time as one the customer still has is not requested again. The reply and the
   # Watcher may both ask for it, so the check and the insert run under the conversation's row lock, taken on a copy of
-  # the row so the record in hand is left as it is. A booking that replaces one the customer still has marks that one
-  # rescheduled, without a message to the customer; one the staff changed meanwhile is not replaced. The bookings'
-  # history names the AI agent for both (see Booking#audits).
+  # the row so the record in hand is left as it is. A booking that replaces one the customer still has cancels that one as
+  # replaced (see Booking#replace_with!), without a message to the customer, under that booking's row lock, so one the
+  # staff cancelled meanwhile is not replaced and a staff change meanwhile keeps its version. The bookings' history names
+  # the AI agent for both (see Booking#audits).
   def request_booking!(attributes)
     customer_name = Booking.ai_customer_name(attributes[:customer_name], conversation.contact)
     return reject_booking!(:missing_customer_name) unless customer_name
@@ -173,9 +174,9 @@ class AiAgents::ConversationSession
         Conversation.lock.find(conversation.id)
         next if holds_booking?(attributes)
 
-        replaced = reschedule!(attributes[:rescheduled_from_id])
-        conversation.bookings.create!(account: conversation.account, contact: conversation.contact, ai_agent: ai_agent,
-                                      **attributes, customer_name: customer_name, rescheduled_from_id: replaced&.id)
+        replaced = bookings.lock.find_by(id: attributes[:rescheduled_from_id]) if attributes[:rescheduled_from_id]
+        record_booking!(attributes.merge(customer_name: customer_name, rescheduled_from_id: replaced&.id))
+          .tap { |created| replaced&.replace_with!(created) }
       end
     end
     announce_booking!(booking) if booking
@@ -185,9 +186,8 @@ class AiAgents::ConversationSession
     bookings.any? { |held| held.scheduled_at == attributes[:scheduled_at] && held.service.casecmp?(attributes[:service]) }
   end
 
-  # Marks the booking a new one replaces as rescheduled, when the customer still has it, and returns it.
-  def reschedule!(id)
-    bookings.find_by(id: id)&.tap(&:rescheduled!) if id
+  def record_booking!(attributes)
+    conversation.bookings.create!(account: conversation.account, contact: conversation.contact, ai_agent: ai_agent, **attributes)
   end
 
   # The agent's booking label and an activity message tell the staff, who confirm the booking.

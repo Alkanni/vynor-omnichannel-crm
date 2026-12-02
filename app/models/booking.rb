@@ -8,7 +8,11 @@
 #  notes               :text
 #  scheduled_at        :datetime         not null
 #  service             :string           not null
-#  status              :integer          default("requested"), not null
+#  cancel_reason       :text
+#  reviewed_at         :datetime
+#  reviewed_version    :integer
+#  status              :integer
+#  version             :integer          default(1), not null
 #  created_at          :datetime         not null
 #  updated_at          :datetime         not null
 #  account_id          :bigint           not null
@@ -16,6 +20,7 @@
 #  contact_id          :bigint           not null
 #  conversation_id     :bigint           not null
 #  rescheduled_from_id :bigint
+#  reviewed_by_id      :bigint
 #
 # Indexes
 #
@@ -26,28 +31,41 @@
 #  index_bookings_on_conversation_id              (conversation_id)
 #  index_bookings_on_rescheduled_from_id          (rescheduled_from_id)
 #
-# A booking a customer asked for in a conversation. The AI agent records it as requested once the customer confirmed its
-# summary (see AiAgents::ActionSchema and AiAgents::ConversationSession#apply!); staff confirm it. details holds the
-# agent's own booking fields (AiAgent#booking_fields) as name => value. A booking the customer moved to another date,
-# time, or service is rescheduled, and the booking that replaces it points to it (rescheduled_from).
+# A booking a customer asked for in a conversation. The AI agent records it, without a status, once the customer confirmed
+# its summary (see AiAgents::ActionSchema and AiAgents::ConversationSession#apply!); staff check it (#review!), which
+# makes it confirmed (Booked), or cancel it with a reason (#cancel!). details holds the agent's own booking fields
+# (AiAgent#booking_fields) as name => value. A booking the customer moved to another date, time, or service is cancelled
+# as replaced, and the booking that replaces it points to it (rescheduled_from).
+#
+# version counts the booking's changes: each change of its fields (see #edit!) and its cancellation add one, while a check
+# does not. reviewed_version is the version a user last checked (reviewed_by, at reviewed_at), so a booking is checked
+# only while no change came after (see #review_condition). Staff send the version they saw with each change, and a booking
+# that changed since is refused (CustomExceptions::Booking::VersionConflict) instead of overwriting the other change.
 class Booking < ApplicationRecord
   belongs_to :account
   belongs_to :conversation
   belongs_to :contact
   belongs_to :ai_agent, optional: true
   belongs_to :rescheduled_from, class_name: 'Booking', optional: true
+  belongs_to :reviewed_by, class_name: 'User', optional: true
 
-  enum :status, { requested: 0, confirmed: 1, cancelled: 2, completed: 3, no_show: 4, rescheduled: 5 }
-  # The statuses staff may move a booking to from each status: a cancelled or rescheduled booking stays as it is, completed
-  # and no-show only correct each other, and none goes back to requested, which only a new booking has.
-  NEXT_STATUSES = {
-    'requested' => %w[confirmed cancelled completed no_show], 'confirmed' => %w[cancelled completed no_show],
-    'completed' => %w[no_show], 'no_show' => %w[completed], 'cancelled' => [], 'rescheduled' => []
-  }.freeze
+  # None for a new booking no one checked yet. rescheduled is a booking the AI moved, for staff to check again; its value,
+  # like the others', is the one it had before #226, which also had requested (0), completed (3), and no_show (4) (see
+  # RestructureBookingStatuses). The API and the agents' status messages (AiAgent::BOOKING_MESSAGES) use these names;
+  # the dashboard calls them Booked, Reschedule, and Cancel.
+  enum :status, { confirmed: 1, cancelled: 2, rescheduled: 5 }
+  # The statuses of a booking staff still handle: any but cancelled, which is final.
+  OPEN_STATUSES = [nil, 'confirmed', 'rescheduled'].freeze
+  # The review filters of the bookings API, each a scope below.
+  REVIEW_FILTERS = %w[unchecked needs_check].freeze
   # What the staff may change on a booking besides its status, in the order an edit's activity names them (see #edit!).
   EDITABLE_FIELDS = %w[service customer_name scheduled_at notes details].freeze
-  # What the booking's history keeps, in the order the API lists a change's fields (see #audits).
-  HISTORY_FIELDS = ['status', *EDITABLE_FIELDS].freeze
+  # What the booking's history keeps, in the order the API lists a change's fields (see #audits); a change of
+  # reviewed_version is a check, or an edit that kept the booking checked.
+  HISTORY_FIELDS = ['status', *EDITABLE_FIELDS, 'reviewed_version'].freeze
+  CANCEL_REASON_MAX_LENGTH = 1_000
+  # The reason of a booking the AI replaced (see #replace_with!), named after the booking that replaces it.
+  REPLACED_REASON = 'Replaced by booking #%<id>s'.freeze
 
   # Each create and change, with who made it: the signed-in user for the staff, whom the gem takes from the request
   # (Audited::Sweeper calls current_user, also set for an access token), and the AI agent for the AI (see
@@ -60,9 +78,14 @@ class Booking < ApplicationRecord
   validates :service, :customer_name, presence: true, length: { maximum: 255 }
   validates :scheduled_at, presence: true
   validates :notes, length: { maximum: 5_000 }
+  validates :cancel_reason, length: { maximum: CANCEL_REASON_MAX_LENGTH }
+
+  # The open bookings no one checked yet, and the open bookings whose latest version no one checked, which include them.
+  scope :unchecked, -> { where(status: OPEN_STATUSES, reviewed_version: nil) }
+  scope :needs_check, -> { where(status: OPEN_STATUSES).where('bookings.reviewed_version IS DISTINCT FROM bookings.version') }
 
   # A confirmed booking holds its slot, so one recorded, confirmed, or moved to another time or service must find the slot
-  # free (#210). Only staff save a booking that way: the AI records requested bookings, which hold no slot.
+  # free (#210). Only staff save a booking that way: the AI records bookings without a status, which hold no slot.
   before_save :take_slot!, if: :taking_slot?
 
   # The name a booking the AI asks for has: the one the model gave, else the contact's, since the model often leaves it
@@ -71,8 +94,12 @@ class Booking < ApplicationRecord
     name.presence || contact&.name.to_s.strip.presence
   end
 
-  def next_statuses
-    NEXT_STATUSES.fetch(status)
+  # Not applicable to a cancelled booking, else whether a user checked it never, at an earlier version, or at this one.
+  def review_condition
+    return 'not_applicable' if cancelled?
+    return 'unchecked' if reviewed_version.nil?
+
+    reviewed_version == version ? 'checked' : 'recheck_required'
   end
 
   # A booking the staff recorded themselves (see Api::V1::Accounts::BookingsController#create), announced in its
@@ -81,30 +108,60 @@ class Booking < ApplicationRecord
     create_activity!(I18n.t('bookings.activity.created', user: user.name, id: id, service: service, scheduled_at: local_time(scheduled_at)))
   end
 
-  # A staff change of the booking's fields, recorded in its conversation with who made it and each value before and after.
-  # It changes neither the status nor tells the customer. Values it already has change nothing.
-  def edit!(attributes, user)
-    assign_attributes(attributes)
-    changed = changes_to_save.slice(*EDITABLE_FIELDS)
-    return if changed.empty?
+  # A staff change of the booking's fields at expected_version, recorded in its conversation with who made it and each
+  # value before and after. It adds a version, and a checked booking stays checked, by that user, since they made the
+  # change; an unchecked one stays unchecked, so an edit never books it nor tells the customer. Values it already has
+  # change nothing. The controller refuses a cancelled booking.
+  def edit!(attributes, expected_version, user)
+    with_lock do
+      check_version!(expected_version)
+      assign_attributes(attributes)
+      changed = changes_to_save.slice(*EDITABLE_FIELDS)
+      next if changed.empty?
 
-    transaction do
+      checked = review_condition == 'checked'
+      self.version += 1
+      assign_attributes(reviewed_version: version, reviewed_at: Time.current, reviewed_by: user) if checked
       save!
       create_activity!(I18n.t('bookings.activity.edited', user: user.name, id: id, changes: describe_changes(changed)))
     end
   end
 
-  # A staff change of the status, recorded in the booking's conversation with who made it. Setting the status it already
-  # has changes nothing; the controller only lets through the status itself or one of #next_statuses. A status with a
-  # message from the booking's agent (see AiAgent::BOOKING_MESSAGES) also tells the customer.
-  def change_status!(new_status, user)
-    return if status == new_status
+  # A staff check of the booking at expected_version, its latest, which books it (confirmed), recorded in its
+  # conversation with who made it. Booking it tells the customer with the confirmed message of its agent, when it has one.
+  # A booking checked at that version already changes nothing, so a retry is safe. The controller refuses a cancelled
+  # booking; one cancelled meanwhile has another version.
+  def review!(expected_version, user)
+    with_lock do
+      check_version!(expected_version)
+      next if review_condition == 'checked'
 
-    transaction do
-      update!(status: new_status)
-      create_activity!(I18n.t('bookings.activity.status_changed', user: user.name, id: id, status: I18n.t("bookings.statuses.#{new_status}")))
+      newly_booked = !confirmed?
+      update!(status: :confirmed, reviewed_version: version, reviewed_at: Time.current, reviewed_by: user)
+      create_activity!(I18n.t('bookings.activity.reviewed', user: user.name, id: id, status: I18n.t('bookings.statuses.confirmed')))
+      send_status_message! if newly_booked
+    end
+  end
+
+  # A staff cancellation at expected_version, with the reason, which adds a version, recorded in the booking's
+  # conversation with who made it and why, and told the customer with the cancelled message of its agent, when it has
+  # one. A cancelled booking stays as it is, so a retry is safe.
+  def cancel!(reason, expected_version, user)
+    with_lock do
+      next if cancelled?
+
+      check_version!(expected_version)
+      update!(status: :cancelled, cancel_reason: reason, version: version + 1, audit_comment: reason)
+      create_activity!(I18n.t('bookings.activity.cancelled', user: user.name, id: id, reason: reason))
       send_status_message!
     end
+  end
+
+  # The AI moved the customer to replacement, a new booking (see AiAgents::ConversationSession#request_booking!), whose
+  # announcement names this one; the customer gets no message. The caller holds the row lock.
+  def replace_with!(replacement)
+    reason = format(REPLACED_REASON, id: replacement.id)
+    update!(status: :cancelled, cancel_reason: reason, version: version + 1, audit_comment: reason)
   end
 
   # A booking template of its agent (see AiAgent::BOOKING_TEMPLATES) with the variables of any message (see Liquidable) and
@@ -125,6 +182,10 @@ class Booking < ApplicationRecord
   end
 
   private
+
+  def check_version!(expected_version)
+    raise CustomExceptions::Booking::VersionConflict, self unless version == expected_version
+  end
 
   def taking_slot?
     confirmed? && (new_record? || will_save_change_to_status? || will_save_change_to_scheduled_at? || will_save_change_to_service?)

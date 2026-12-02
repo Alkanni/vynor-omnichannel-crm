@@ -1,7 +1,7 @@
 import { flushPromises, shallowMount } from '@vue/test-utils';
 import BookingsAPI from 'dashboard/api/bookings';
 import Button from 'dashboard/components-next/button/Button.vue';
-import BookingStatusMenu from '../BookingStatusMenu.vue';
+import BookingStatusActions from '../BookingStatusActions.vue';
 import ContactBookings from '../ContactBookings.vue';
 
 vi.mock('dashboard/api/bookings', () => ({
@@ -17,14 +17,16 @@ vi.mock('vue-i18n', async () => {
   };
 });
 
-const booking = (id, service, scheduledAt) => ({
+const booking = (id, service, scheduledAt, conversationId = 12) => ({
   id,
   service,
   scheduled_at: scheduledAt,
-  status: 'requested',
-  next_statuses: ['confirmed', 'cancelled', 'completed', 'no_show'],
+  status: null,
+  version: 1,
+  review_condition: 'unchecked',
   notes: null,
   details: {},
+  conversation: { id: conversationId + 100, display_id: conversationId },
 });
 const past = booking(1, 'Servis lama', '2020-01-10T03:00:00Z');
 const upcoming = booking(2, 'Cuci salon', '2100-01-10T03:00:00Z');
@@ -131,16 +133,47 @@ describe('ContactBookings', () => {
     expect(BookingsAPI.list).toHaveBeenCalledTimes(2);
   });
 
-  it('shows a booking as the status menu updated it', async () => {
+  it('shows a booking as its actions updated it, and loads the bookings again when one changed meanwhile', async () => {
     BookingsAPI.list.mockResolvedValue({ data: { payload: [upcoming] } });
     const wrapper = mountPanel();
     await flushPromises();
 
-    const menu = wrapper.findComponent(BookingStatusMenu);
-    menu.vm.$emit('updated', { ...upcoming, status: 'confirmed' });
+    const actions = wrapper.findComponent(BookingStatusActions);
+    actions.vm.$emit('updated', { ...upcoming, status: 'confirmed' });
     await wrapper.vm.$nextTick();
+    expect(actions.props('booking')).toMatchObject({
+      id: 2,
+      status: 'confirmed',
+    });
 
-    expect(menu.props('booking')).toMatchObject({ id: 2, status: 'confirmed' });
+    actions.vm.$emit('stale');
+    await flushPromises();
+    expect(BookingsAPI.list).toHaveBeenCalledTimes(2);
+  });
+
+  it('lets staff check only the bookings of the open conversation', async () => {
+    const elsewhere = booking(4, 'Spooring', '2100-02-10T03:00:00Z', 30);
+    BookingsAPI.list.mockResolvedValue({
+      data: { payload: [upcoming, elsewhere] },
+    });
+    const wrapper = mountPanel(5, { conversationId: '12' });
+    await flushPromises();
+
+    expect(
+      wrapper
+        .findAllComponents(BookingStatusActions)
+        .map(actions => actions.props('canReview'))
+    ).toEqual([true, false]);
+  });
+
+  it('lets staff check no booking without an open conversation', async () => {
+    BookingsAPI.list.mockResolvedValue({ data: { payload: [upcoming] } });
+    const wrapper = mountPanel();
+    await flushPromises();
+
+    expect(wrapper.findComponent(BookingStatusActions).props('canReview')).toBe(
+      false
+    );
   });
 
   it('adds a booking to the open conversation with the contact name', async () => {
@@ -176,7 +209,7 @@ describe('ContactBookings', () => {
     const cancelled = {
       ...booking(3, 'Spooring', '2100-02-10T03:00:00Z'),
       status: 'cancelled',
-      next_statuses: [],
+      review_condition: 'not_applicable',
     };
     BookingsAPI.list.mockResolvedValue({
       data: { payload: [upcoming, cancelled] },

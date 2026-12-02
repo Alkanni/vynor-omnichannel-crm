@@ -459,25 +459,24 @@ en:
       description: 'Sync your contacts and conversations with LeadSquared CRM. This integration automatically creates leads in LeadSquared when new contacts are added, and logs conversation activity to provide your sales team with complete context.'
   bookings:
     activity:
-      status_changed: '%{user} marked booking #%{id} as %{status}'
+      reviewed: '%{user} checked booking #%{id}, now %{status}'
+      cancelled: '%{user} cancelled booking #%{id}. Reason: %{reason}'
       created: '%{user} recorded booking #%{id}: %{service}, %{scheduled_at}'
       edited: '%{user} changed booking #%{id}: %{changes}'
       message_not_sent: "The %{status} message for booking #%{id} was not sent to the customer because the channel's reply window has closed"
     errors:
       slot_taken: 'Booking #%{id} is already confirmed for %{service} at %{scheduled_at}. Choose another time or service.'
+      version_conflict: 'Booking #%{id} has changed since you loaded it. Load it again and check the latest data.'
     statuses:
-      requested: Requested
-      confirmed: Confirmed
-      cancelled: Cancelled
-      completed: Completed
-      no_show: No-show
-      rescheduled: Rescheduled
+      confirmed: Booked
+      cancelled: Cancel
+      rescheduled: Reschedule
   ai_agents:
     duplicate_name: '%{name} (Copy)'
     bookings:
       requested: '%{agent} recorded booking request #%{id}: %{service}, %{scheduled_at}'
       rescheduled: '%{agent} recorded booking request #%{id}: %{service}, %{scheduled_at}, which replaces booking #%{previous}'
-      cancellation_requested: 'The customer asked %{agent} to cancel booking #%{id} (%{service}, %{scheduled_at}). Cancel it from its status if the request stands.'
+      cancellation_requested: 'The customer asked %{agent} to cancel booking #%{id} (%{service}, %{scheduled_at}). Cancel the booking if the request stands.'
       rejected: '%{agent} could not record the booking the customer asked for because %{reason}. Follow it up with the customer.'
       rejection_reasons:
         invalid_schedule: the date or time is missing or not valid

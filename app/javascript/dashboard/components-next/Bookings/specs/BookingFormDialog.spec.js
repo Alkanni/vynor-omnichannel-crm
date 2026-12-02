@@ -166,6 +166,7 @@ describe('BookingFormDialog', () => {
     wrapper.vm.open({
       current: {
         id: 4,
+        version: 3,
         service: 'Servis berkala',
         customer_name: 'Andi',
         scheduled_at: scheduledAt,
@@ -204,10 +205,46 @@ describe('BookingFormDialog', () => {
       scheduled_at: scheduledAt,
       notes: '',
       details: { Mobil: 'Innova', Warna: 'Hitam' },
+      version: 3,
     });
     expect(closeDialog).not.toHaveBeenCalled();
     expect(wrapper.emitted('saved')).toBeUndefined();
     expect(useAlert).toHaveBeenCalledWith('BOOKINGS.FORM.SAVE_ERROR');
+    expect(wrapper.findComponent(Banner).exists()).toBe(false);
+  });
+
+  it('closes and asks the page to load the bookings again when the booking changed since it was loaded', async () => {
+    BookingsAPI.fields.mockResolvedValue({
+      data: { fields: [], services: [] },
+    });
+    BookingsAPI.update.mockRejectedValue({
+      response: {
+        status: 422,
+        data: { message: 'Changed', error_code: 'booking_version_conflict' },
+      },
+    });
+    const wrapper = mountForm();
+    wrapper.vm.open({
+      current: {
+        id: 4,
+        version: 1,
+        service: 'Servis berkala',
+        customer_name: 'Andi',
+        scheduled_at: new Date(2026, 10, 23, 9, 30).toISOString(),
+        notes: null,
+        details: {},
+        conversation: { id: 30, display_id: 7 },
+      },
+    });
+    await flushPromises();
+
+    confirm(wrapper);
+    await flushPromises();
+
+    expect(useAlert).toHaveBeenCalledWith('BOOKINGS.VERSION_CONFLICT');
+    expect(wrapper.emitted('stale')).toHaveLength(1);
+    expect(wrapper.emitted('saved')).toBeUndefined();
+    expect(closeDialog).toHaveBeenCalled();
     expect(wrapper.findComponent(Banner).exists()).toBe(false);
   });
 

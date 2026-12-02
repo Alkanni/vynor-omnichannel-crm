@@ -1,20 +1,26 @@
 {
   "BOOKINGS": {
     "HEADER": "Bookings",
-    "DESCRIPTION": "Bookings from conversations, recorded by AI agents or your team. Confirm or correct them here or from the conversation.",
+    "DESCRIPTION": "Bookings from conversations, recorded by AI agents or your team. Open a booking's conversation, then mark it as checked to book it, here or from the conversation.",
     "DISABLED": "Bookings are not turned on for this account. An administrator can turn them on in the account features.",
     "FILTERS": {
       "ALL": "All",
+      "NOT_CHECKED": "Not checked",
+      "NEEDS_CHECK": "Needs check",
       "FROM": "From",
       "TO": "To"
     },
     "STATUS": {
-      "REQUESTED": "Requested",
-      "CONFIRMED": "Confirmed",
-      "CANCELLED": "Cancelled",
-      "COMPLETED": "Completed",
-      "NO_SHOW": "No-show",
-      "RESCHEDULED": "Rescheduled"
+      "CONFIRMED": "Booked",
+      "RESCHEDULED": "Reschedule",
+      "CANCELLED": "Cancel"
+    },
+    "REVIEW": {
+      "UNCHECKED": "Not checked",
+      "CHECKED": "Checked",
+      "RECHECK_REQUIRED": "Needs recheck",
+      "MARK_CHECKED": "Mark as checked",
+      "SUCCESS": "Booking checked"
     },
     "TABLE": {
       "SCHEDULE": "Schedule",
@@ -27,14 +33,14 @@
     "EMPTY": "No bookings match these filters.",
     "PANEL_EMPTY": "This contact has no bookings.",
     "LOAD_ERROR": "Could not load the bookings. Please try again.",
-    "UPDATE_SUCCESS": "Booking status updated",
-    "UPDATE_ERROR": "Could not update the booking status. Please try again.",
+    "UPDATE_ERROR": "Could not update the booking. Please try again.",
+    "VERSION_CONFLICT": "This booking has changed since it was loaded. The latest data is shown now; check it again.",
     "FORM": {
       "ADD": "Add booking",
       "EDIT": "Edit booking",
       "NEW_TITLE": "New booking",
       "EDIT_TITLE": "Edit booking",
-      "DESCRIPTION": "A booking you record here is confirmed right away. Changes are noted in the conversation and are not sent to the customer.",
+      "DESCRIPTION": "A booking you record here is booked and checked right away. Changes are noted in the conversation and are not sent to the customer.",
       "SERVICE": "Service",
       "CHOOSE_SERVICE": "Choose a service",
       "NO_CHOICE": "Not chosen",
@@ -49,10 +55,13 @@
       "FIELDS_ERROR": "Could not load the booking fields. Please try again."
     },
     "CANCEL_DIALOG": {
+      "OPEN": "Cancel booking",
       "TITLE": "Cancel this booking?",
-      "DESCRIPTION": "A cancelled booking cannot be changed again. If the booking's AI agent has a cancellation message, the customer gets it right away.",
+      "DESCRIPTION": "A cancelled booking cannot be changed again. The reason is noted in the conversation. If the booking's AI agent has a cancellation message, the customer gets it right away.",
+      "REASON": "Reason",
       "KEEP": "Keep booking",
-      "CONFIRM": "Cancel booking"
+      "CONFIRM": "Cancel booking",
+      "SUCCESS": "Booking cancelled"
     },
     "DETAIL": {
       "VIEW": "View details",
@@ -60,7 +69,10 @@
       "CONTACT": "Contact",
       "PHONE_NUMBER": "Phone number",
       "AI_AGENT": "AI agent",
-      "RECORDED_AT": "Recorded"
+      "RECORDED_AT": "Recorded",
+      "CHECKED_BY": "Checked by",
+      "CHECKED_AT": "Checked",
+      "CANCEL_REASON": "Cancellation reason"
     },
     "HISTORY": {
       "TITLE": "History",
@@ -69,10 +81,16 @@
       "EMPTY": "This booking was recorded before booking history existed, so it has no history yet. Its next changes will appear here.",
       "CREATED": "{actor} recorded the booking",
       "UPDATED": "{actor} changed the booking",
+      "REVIEWED": "{actor} checked the booking",
       "AI_AGENT_ACTOR": "{name} (AI agent)",
       "UNKNOWN_ACTOR": "Unknown",
       "FIELD_CHANGE": "{field}: {from} → {to}",
-      "REASON": "Reason: {reason}"
+      "REASON": "Reason: {reason}",
+      "STATUSES": {
+        "REQUESTED": "Requested",
+        "COMPLETED": "Completed",
+        "NO_SHOW": "No-show"
+      }
     },
     "FIELD_VALUE": "{field}: {value}",
     "RESCHEDULED_FROM": "Replaces booking #{id}"

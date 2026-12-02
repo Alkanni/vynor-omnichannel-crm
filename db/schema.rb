@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_01_000000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_02_000000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_stat_statements"
@@ -542,7 +542,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_000000) do
     t.bigint "conversation_id", null: false
     t.bigint "contact_id", null: false
     t.bigint "ai_agent_id"
-    t.integer "status", default: 0, null: false
+    t.integer "status"
     t.datetime "scheduled_at", null: false
     t.string "service", null: false
     t.string "customer_name", null: false
@@ -551,6 +551,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_000000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.bigint "rescheduled_from_id"
+    t.integer "version", default: 1, null: false
+    t.integer "reviewed_version"
+    t.datetime "reviewed_at"
+    t.bigint "reviewed_by_id"
+    t.text "cancel_reason"
     t.index ["account_id", "scheduled_at"], name: "index_bookings_on_account_id_and_scheduled_at"
     t.index ["account_id", "status"], name: "index_bookings_on_account_id_and_status"
     t.index ["ai_agent_id"], name: "index_bookings_on_ai_agent_id"

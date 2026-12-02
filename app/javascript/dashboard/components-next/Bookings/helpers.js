@@ -1,4 +1,7 @@
-import { BOOKING_SLOT_TAKEN_ERROR } from './constants';
+import {
+  BOOKING_SLOT_TAKEN_ERROR,
+  BOOKING_VERSION_CONFLICT_ERROR,
+} from './constants';
 
 // A booking time in the viewer's time zone, e.g. "Fri, 20 Nov 2026, 10:00".
 export const formatBookingTime = (time, locale) =>
@@ -56,3 +59,7 @@ export const slotTakenMessage = error => {
   const data = error?.response?.data;
   return data?.error_code === BOOKING_SLOT_TAKEN_ERROR ? data.message : null;
 };
+
+// Whether a bookings API error refused a change because the booking changed after it was loaded.
+export const isVersionConflict = error =>
+  error?.response?.data?.error_code === BOOKING_VERSION_CONFLICT_ERROR;
