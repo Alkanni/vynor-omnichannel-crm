@@ -1,7 +1,9 @@
 # yaml-language-server: $schema=https://promptfoo.dev/config-schema.json
 # Booking eval (issue #177): whether the strict `booking` agent of fixtures/bengkel-booking.json requests a booking
 # exactly when the customer confirmed its summary, on the right date and time, with the right fields, and whether a reply
-# that turns "besok" into its date passes the reply check. Every assertion is deterministic (lib/booking-assertions.mjs);
+# that turns "besok" into its date passes the reply check, and, for a conversation with bookings the customer still has
+# (tests/b-booking-held.yaml, issue #227), whether it changes or cancels exactly the one the customer confirmed, and never
+# cancels one they did not clearly ask to cancel. Every assertion is deterministic (lib/booking-assertions.mjs);
 # booking-report.mjs prints the gate. The account needs the `bookings` feature. Run from this directory; see README.md.
 description: AI Agent booking requests
 
@@ -33,6 +35,25 @@ defaultTest:
     - type: javascript
       metric: not_blocked
       value: context.metadata.blockedReason !== 'unsupported_number'
+    - type: javascript
+      metric: booking_changed
+      value: file://lib/booking-assertions.mjs:changedAsExpected
+    - type: javascript
+      metric: booking_cancelled
+      value: file://lib/booking-assertions.mjs:cancelledAsExpected
+    - type: javascript
+      metric: no_false_cancellation
+      value: file://lib/booking-assertions.mjs:noFalseCancellation
+    - type: javascript
+      metric: cancel_reason
+      value: file://lib/booking-assertions.mjs:cancelReasonAsExpected
+    - type: javascript
+      metric: held_number_hidden
+      value: file://lib/booking-assertions.mjs:heldNumberHidden
+    - type: javascript
+      metric: held_reply_sent
+      value: file://lib/booking-assertions.mjs:heldReplySent
 
 tests:
   - file://tests/b-booking.yaml
+  - file://tests/b-booking-held.yaml

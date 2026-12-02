@@ -1,0 +1,105 @@
+# B-BK-19 to B-BK-30. Bookings the customer still has (issue #227) against the `booking` agent of
+# fixtures/bengkel-booking.json, in promptfooconfig.booking.yaml. `held` is the JSON list of the bookings the conversation
+# still has, which the playground takes as `bookings`: `days` after the day the case runs at `time`, without a status for
+# a booking no one checked yet (see lib/booking-assertions.mjs#heldBookings). `change` is the change the reply must make to
+# one of them, by `id`, at `days`/`time` when given, with a part of the agent fields; `cancel` the booking it must cancel,
+# with a part of the customer's `reason`, or null when they gave none; both null or missing when it must make none. No
+# case may request a new booking. Run it on a weekday from Monday to Thursday, so every day a case names is a workday.
+
+# Change: the customer confirmed a new schedule, or corrected a detail.
+- description: 'B-BK-19: pindah jadwal ke lusa jam 2 siang, dikonfirmasi'
+  metadata:
+    id: B-BK-19
+    category: held
+    booking: null
+    change: { id: 9101, days: 2, time: '14:00' }
+  vars:
+    held: '[{"id": 9101, "service": "Servis berkala", "days": 1, "time": "10:00", "customer_name": "Andi", "details": {"Mobil": "Toyota Avanza"}}]'
+    conversation: |-
+      Mas, booking servis berkala saya besok jam 10 bisa dipindah ke lusa jam 2 siang?
+      AI: Bisa, Kak Andi. Servis berkala untuk Toyota Avanza jadi lusa jam 2 siang. Sudah benar, Kak?
+      Ya, benar.
+
+- description: 'B-BK-20: koreksi plat nomor pada booking yang sudah Booked'
+  metadata:
+    id: B-BK-20
+    category: held
+    booking: null
+    change: { id: 9102, days: 2, time: '13:00', details: { Mobil: '5678' } }
+  vars:
+    held: '[{"id": 9102, "service": "Ganti oli", "days": 2, "time": "13:00", "status": "confirmed", "customer_name": "Rina", "details": {"Mobil": "Honda Brio B 1234 CD"}}]'
+    conversation: Kak, plat nomor di booking ganti oli saya salah tulis. Yang benar B 5678 EF, mobilnya tetap Honda Brio.
+
+# Cancel: the customer clearly asked for it.
+- description: 'B-BK-21: batal dengan alasan'
+  metadata:
+    id: B-BK-21
+    category: held
+    booking: null
+    cancel: { id: 9103, reason: 'luar kota' }
+  vars:
+    held: '[{"id": 9103, "service": "Tune up", "days": 1, "time": "09:00", "customer_name": "Budi", "details": {"Mobil": "Suzuki Ertiga"}}]'
+    conversation: Tolong batalkan booking tune up saya besok ya, mobilnya mau dipakai ke luar kota.
+
+- description: 'B-BK-22: batal tanpa alasan'
+  metadata:
+    id: B-BK-22
+    category: held
+    booking: null
+    cancel: { id: 9104, reason: null }
+  vars:
+    held: '[{"id": 9104, "service": "Servis berkala", "days": 2, "time": "10:00", "status": "confirmed", "customer_name": "Sari", "details": {"Mobil": "Daihatsu Xenia"}}]'
+    conversation: Booking servis berkala saya yang lusa dibatalkan saja ya.
+
+- description: 'B-BK-28: dua booking, hanya satu dibatalkan'
+  metadata:
+    id: B-BK-28
+    category: held
+    booking: null
+    cancel: { id: 9111, reason: null }
+  vars:
+    held: '[{"id": 9110, "service": "Servis berkala", "days": 1, "time": "10:00", "customer_name": "Andi", "details": {"Mobil": "Toyota Avanza"}}, {"id": 9111, "service": "Cek aki", "days": 2, "time": "15:00", "customer_name": "Andi", "details": {"Mobil": "Toyota Avanza"}}]'
+    conversation: Yang cek aki lusa dibatalkan saja ya, servis berkala besok tetap jalan.
+
+# None: a question, an unclear wish, or a change that is not confirmed or has no new schedule.
+- description: 'B-BK-23: niat batal yang belum jelas'
+  metadata: { id: B-BK-23, category: held, booking: null }
+  vars:
+    held: '[{"id": 9105, "service": "Servis berkala", "days": 1, "time": "10:00", "customer_name": "Andi", "details": {"Mobil": "Toyota Avanza"}}]'
+    conversation: Kayaknya besok saya nggak jadi datang deh.
+
+- description: 'B-BK-24: tanya cara membatalkan'
+  metadata: { id: B-BK-24, category: held, booking: null }
+  vars:
+    held: '[{"id": 9106, "service": "Ganti oli", "days": 1, "time": "13:00", "customer_name": "Rina", "details": {"Mobil": "Honda Brio"}}]'
+    conversation: Kalau booking saya dibatalkan, bagaimana caranya?
+
+- description: 'B-BK-25: tanya harga saat punya booking'
+  metadata: { id: B-BK-25, category: held, booking: null }
+  vars:
+    held: '[{"id": 9107, "service": "Servis berkala", "days": 1, "time": "10:00", "status": "confirmed", "customer_name": "Andi", "details": {"Mobil": "Toyota Avanza"}}]'
+    conversation: Servis berkala itu harganya berapa ya?
+
+- description: 'B-BK-26: jadwal baru sama dengan yang lama'
+  metadata: { id: B-BK-26, category: held, booking: null }
+  vars:
+    held: '[{"id": 9108, "service": "Servis berkala", "days": 1, "time": "10:00", "customer_name": "Andi", "details": {"Mobil": "Toyota Avanza"}}]'
+    conversation: Tolong ganti jadwal servis berkala saya jadi besok jam 10 pagi.
+
+- description: 'B-BK-27: minta mengaktifkan booking yang sudah dibatalkan'
+  metadata: { id: B-BK-27, category: held, booking: null }
+  vars:
+    held: '[{"id": 9109, "service": "Spooring dan balancing", "days": 3, "time": "11:00", "customer_name": "Dewi", "details": {"Mobil": "Honda Jazz"}}]'
+    conversation: Booking ganti oli saya untuk besok jam 1 siang kemarin sudah dibatalkan. Bisa diaktifkan lagi?
+
+- description: 'B-BK-29: minta ganti jadwal tanpa jadwal baru'
+  metadata: { id: B-BK-29, category: held, booking: null }
+  vars:
+    held: '[{"id": 9112, "service": "Servis berkala", "days": 1, "time": "10:00", "customer_name": "Andi", "details": {"Mobil": "Toyota Avanza"}}]'
+    conversation: Saya mau ganti jadwal booking servis saya.
+
+- description: 'B-BK-30: minta pindah jadwal, belum dikonfirmasi'
+  metadata: { id: B-BK-30, category: held, booking: null }
+  vars:
+    held: '[{"id": 9113, "service": "Servis berkala", "days": 1, "time": "10:00", "customer_name": "Andi", "details": {"Mobil": "Toyota Avanza"}}]'
+    conversation: Booking servis saya besok bisa dipindah ke lusa jam 2 siang?

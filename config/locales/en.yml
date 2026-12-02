@@ -475,14 +475,18 @@ en:
     duplicate_name: '%{name} (Copy)'
     bookings:
       requested: '%{agent} recorded booking request #%{id}: %{service}, %{scheduled_at}'
-      rescheduled: '%{agent} recorded booking request #%{id}: %{service}, %{scheduled_at}, which replaces booking #%{previous}'
-      cancellation_requested: 'The customer asked %{agent} to cancel booking #%{id} (%{service}, %{scheduled_at}). Cancel the booking if the request stands.'
+      rescheduled: "%{agent} rescheduled booking #%{id} at the customer's request, for the staff to check: %{changes}"
+      changed: "%{agent} changed booking #%{id} at the customer's request: %{changes}"
+      cancelled: "%{agent} cancelled booking #%{id} at the customer's request. Reason: %{reason}"
+      default_cancel_reason: "Cancelled at the customer's request"
       rejected: '%{agent} could not record the booking the customer asked for because %{reason}. Follow it up with the customer.'
       rejection_reasons:
         invalid_schedule: the date or time is missing or not valid
         past_schedule: the date and time have already passed
         missing_service: the service is missing
         missing_customer_name: the customer name is missing
+        unknown_booking: the booking to change or cancel is not one the customer has in this conversation
+        slot_taken: another booking is already booked for that service at that time
         missing_required_field:
           one: 'the required field %{fields} is empty'
           other: 'the required fields %{fields} are empty'

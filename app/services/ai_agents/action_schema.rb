@@ -1,7 +1,8 @@
 # The conversation actions an AI agent may take, as structured output fields next to its reply: "handoff" when
 # Agent Transfer Conditions are set, "labels" (limited to the allowed labels) when labels are allowed, and a Google
 # Sheets row ("write_sheet_row" + "sheet_row") when the agent's sheet integration is ready to write, and a booking request
-# ("create_booking" + "booking") when the agent records bookings (see AiAgent#booking?). A reply of an agent with a booking
+# ("create_booking" + "booking") when the agent records bookings (see AiAgent#booking?), which may also change or cancel a
+# booking the customer still has (see AiAgents::HeldBookings). A reply of an agent with a booking
 # summary template may also show the customer the summary of a booking ("show_booking_summary", see AiAgents::BookingSummary).
 class AiAgents::ActionSchema
   HANDOFF_INSTRUCTIONS = <<~TEXT.freeze
@@ -30,21 +31,18 @@ class AiAgents::ActionSchema
     request that the staff will confirm. Before the summary, ask for the customer's name when the conversation does not
     give it.
   TEXT
-  # Only for a conversation that still has bookings, which are what a booking can replace or a customer can cancel.
-  HELD_BOOKING_INSTRUCTIONS = <<~TEXT.freeze
-    The bookings listed below have a number such as #12, which you never mention to the customer. When a new booking
-    replaces one of them, put that number without # in "replaces_booking" of "booking", so the staff need not match them,
-    and leave it empty otherwise. When the customer confirms they want to cancel one of them, put its number in
-    "cancel_booking" and tell them the staff will process the cancellation; leave "cancel_booking" empty otherwise.
-  TEXT
+  # The field of "booking" that names a booking the customer still has, which the booking then changes (see
+  # AiAgents::HeldBookings).
   REPLACES_FIELD = 'replaces_booking'.freeze
+  NO_BOOKING = { booking: nil, booking_change: nil, booking_rejection: nil }.freeze
   CALENDAR_DAYS = 14
   CALENDAR_NAMES = ['today', 'tomorrow', 'the day after tomorrow'].freeze
   BOOKING_TIME = /\A([01]?\d|2[0-3]):([0-5]\d)\z/
 
   # written_rows: the sheet rows (value lists) already written for the conversation, so they are not written again.
   # bookings: the bookings the customer still has in the conversation (see AiAgents::ConversationSession#bookings), so they
-  # are not requested again. reply: whether the schema is a reply's, the only one that may show a booking summary.
+  # are not requested again, and may be changed or cancelled. reply: whether the schema is a reply's, the only one that may
+  # show a booking summary.
   pattr_initialize [:ai_agent!, :written_rows, :bookings, :reply]
 
   def any?
@@ -80,24 +78,30 @@ class AiAgents::ActionSchema
 
     values = content['booking']
     time = scheduled_at(values['date'].to_s.strip, values['time'].to_s.strip)&.strftime('%H:%M') if values.is_a?(Hash)
-    [calendar, ai_agent.booking_conditions, *held_booking_lines, time].compact.join("\n")
+    [calendar, ai_agent.booking_conditions, *held_bookings.lines, time].compact.join("\n")
   end
 
   # Labels outside the allowed list are dropped here, whatever the model returned. The sheet row follows the
-  # sheet's header order, with blanks for empty header cells. A booking the model asked for is either the attributes of a
-  # Booking or the reason it cannot be one (see #booking_request), and booking_cancellation is the id of a booking the
-  # customer asked to cancel, among the bookings they still have.
+  # sheet's header order, with blanks for empty header cells. A booking the model asked for is the attributes of a new
+  # Booking, the change of one the customer still has, or the reason it cannot be either (see #booking_request), and
+  # booking_cancellation is a booking the customer asked to cancel, among those they still have, with their reason (see
+  # AiAgents::HeldBookings#cancellation). A rejection of the booking comes before one of the cancellation.
   def parse(content)
+    request = booking_request(content)
+    cancellation = ai_agent.booking? ? held_bookings.cancellation(content) : {}
     { handoff: handoff? && content['handoff'] == true, labels: Array(content['labels']) & allowed_labels, sheet_row: sheet_row(content),
-      **booking_request(content), booking_cancellation: (held_booking_id(content['cancel_booking']) if ai_agent.booking?) }
+      **request, booking_rejection: request[:booking_rejection] || cancellation[:booking_rejection],
+      booking_cancellation: cancellation[:booking_cancellation] }
   end
 
-  # The booking a reply shows the customer as its summary, or the reason it cannot be one, as for a booking request; both
-  # nil when the reply shows none, or records the booking already.
+  # The booking a reply shows the customer as its summary, a booking the customer still has as it would be after a change,
+  # or the reason it cannot be one, as for a booking request; both nil when the reply shows none, or records the booking
+  # already.
   def summary_request(content)
-    return booking_request(content, AiAgents::BookingSummary::FIELD) if summary? && content['create_booking'] != true
+    return { booking: nil, booking_rejection: nil } unless summary? && content['create_booking'] != true
 
-    { booking: nil, booking_rejection: nil }
+    request = booking_request(content, AiAgents::BookingSummary::FIELD)
+    { booking: request[:booking] || request[:booking_change]&.except(:id), booking_rejection: request[:booking_rejection] }
   end
 
   private
@@ -151,12 +155,14 @@ class AiAgents::ActionSchema
     sheet_columns.map { |column| column.present? ? row[column].to_s.strip : '' } if row.is_a?(Hash)
   end
 
-  # A booking replaces or cancels only one the conversation still has, so the fields for that come with held bookings.
+  # A booking changes or cancels only one the conversation still has, so the fields for that come with held bookings.
   def booking_keys
-    (held_bookings? ? AiAgent::BOOKING_CORE_FIELDS : AiAgent::BOOKING_CORE_FIELDS - [REPLACES_FIELD]) + booking_fields.names
+    (held_bookings.any? ? AiAgent::BOOKING_CORE_FIELDS : AiAgent::BOOKING_CORE_FIELDS - [REPLACES_FIELD]) + booking_fields.names
   end
 
   def booking_fields = AiAgent::BookingFields.new(ai_agent)
+
+  def held_bookings = @held_bookings ||= AiAgents::HeldBookings.new(ai_agent: ai_agent, bookings: bookings)
 
   def booking_properties
     fields = booking_keys.index_with { { type: 'string' } }.merge(booking_fields.properties)
@@ -164,31 +170,46 @@ class AiAgents::ActionSchema
       create_booking: { type: 'boolean' },
       booking: { type: 'object', properties: fields, required: booking_keys, additionalProperties: false }
     }
-    held_bookings? ? properties.merge(cancel_booking: { type: 'string' }) : properties
-  end
-
-  def held_bookings?
-    bookings.to_a.any?
+    held_bookings.any? ? properties.merge(AiAgents::HeldBookings::PROPERTIES) : properties
   end
 
   # The booking the model asked for (with "create_booking", or the flag given), with a blank name when it gave none, since
-  # the conversation's contact fills that in (see Booking.ai_customer_name), or the reason it cannot be a booking: no date
-  # and time that parse, a time that has passed, no service, or an empty required field, which booking_missing_fields
-  # names. Both are nil when the model asked for none. rescheduled_from_id is the booking it replaces, kept only when that
-  # is one the customer still has. A value outside the options of a field or of the services is kept as written.
+  # the conversation's contact fills that in (see Booking.ai_customer_name). It is booking_change, with the id, when it
+  # names a booking the customer still has in "replaces_booking", which it then changes (see
+  # Booking#change_for_customer!). Otherwise booking_rejection says why it cannot be either: a number of none of those
+  # bookings, or the reasons of #booking_rejection. All are nil when the model asked for none. A value outside the options
+  # of a field or of the services is kept as written.
   def booking_request(content, flag = 'create_booking')
-    return { booking: nil, booking_rejection: nil } unless ai_agent.booking? && content[flag] == true
+    return NO_BOOKING unless ai_agent.booking? && content[flag] == true
 
     values = booking_values(content['booking'])
+    held = changed_booking(values)
+    return NO_BOOKING.merge(booking_rejection: :unknown_booking) if held == false
+
     scheduled_at = scheduled_at(values['date'], values['time'])
-    return { booking: nil, booking_rejection: :invalid_schedule } unless scheduled_at
-    return { booking: nil, booking_rejection: :past_schedule } if scheduled_at <= Time.current
-    return { booking: nil, booking_rejection: :missing_service } if values['service'].empty?
+    rejection = booking_rejection(values, scheduled_at)
+    return NO_BOOKING.merge(rejection) if rejection
+
+    attributes = booking_attributes(values, scheduled_at)
+    held ? NO_BOOKING.merge(booking_change: attributes.merge(id: held.id)) : NO_BOOKING.merge(booking: attributes)
+  end
+
+  # Why the values cannot be a booking: no date and time that parse, a time that has passed, no service, or an empty
+  # required field, which booking_missing_fields names; nil when they can.
+  def booking_rejection(values, scheduled_at)
+    return { booking_rejection: :invalid_schedule } unless scheduled_at
+    return { booking_rejection: :past_schedule } if scheduled_at <= Time.current
+    return { booking_rejection: :missing_service } if values['service'].empty?
 
     missing = booking_fields.missing(values)
-    return { booking: nil, booking_rejection: :missing_required_field, booking_missing_fields: missing } if missing.any?
+    { booking_rejection: :missing_required_field, booking_missing_fields: missing } if missing.any?
+  end
 
-    { booking: booking_attributes(values, scheduled_at), booking_rejection: nil }
+  # The booking the customer still has that the values change, by the number in "replaces_booking": nil when they name
+  # none, false when the number is none of those bookings.
+  def changed_booking(values)
+    number = held_bookings.number(values[REPLACES_FIELD])
+    number && (held_bookings.find(number) || false)
   end
 
   # The stripped value of each booking field, empty for one the model left out.
@@ -196,13 +217,7 @@ class AiAgents::ActionSchema
 
   def booking_attributes(values, scheduled_at)
     { service: values['service'], customer_name: values['customer_name'], scheduled_at: scheduled_at, notes: values['notes'].presence,
-      details: values.slice(*booking_fields.names), rescheduled_from_id: held_booking_id(values[REPLACES_FIELD]) }
-  end
-
-  # The id of a booking the customer still has, from the number the model wrote ("12" or "#12"), else nil.
-  def held_booking_id(number)
-    number = number.to_s.strip.delete_prefix('#')
-    bookings.to_a.find { |booking| booking.id.to_s == number }&.id
+      details: values.slice(*booking_fields.names) }
   end
 
   def scheduled_at(date, time)
@@ -236,17 +251,8 @@ class AiAgents::ActionSchema
   def booking_instructions
     return unless ai_agent.booking?
 
-    "#{BOOKING_INSTRUCTIONS}#{booking_fields.instructions}#{HELD_BOOKING_INSTRUCTIONS if held_bookings?}" \
+    "#{BOOKING_INSTRUCTIONS}#{booking_fields.instructions}#{AiAgents::HeldBookings::INSTRUCTIONS if held_bookings.any?}" \
       "#{AiAgents::BookingSummary::INSTRUCTIONS if summary?}Condition:\n#{ai_agent.booking_conditions}\n" \
-      "Bookings already in this conversation:\n#{held_booking_lines.join("\n").presence || 'none'}"
-  end
-
-  # A booking no one checked yet has no status since #226, and is still named requested, as before, so the prompt stays
-  # the same until the AI handles the new statuses (#227).
-  def held_booking_lines
-    bookings.to_a.map do |booking|
-      "##{booking.id} #{booking.service}, #{booking.scheduled_at.in_time_zone(ai_agent.timezone).strftime('%Y-%m-%d %H:%M')}, " \
-        "#{booking.status || 'requested'}"
-    end
+      "Bookings already in this conversation:\n#{held_bookings.lines.join("\n").presence || 'none'}"
   end
 end

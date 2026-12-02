@@ -64,10 +64,12 @@ RSpec.describe AiAgents::ActionSchema do
         expect(properties[:create_booking]).to eq(type: 'boolean')
         expect(properties[:booking]).to eq(type: 'object', properties: fields.index_with { { type: 'string' } }, required: fields,
                                            additionalProperties: false)
-        expect(properties[:cancel_booking]).to eq(type: 'string')
-        expect(schema.instructions).to include(described_class::BOOKING_INSTRUCTIONS, described_class::HELD_BOOKING_INSTRUCTIONS,
+        expect(properties.slice(:cancel_booking, :cancel_reason)).to eq(AiAgents::HeldBookings::PROPERTIES)
+        expect([*properties.keys, *properties[:booking][:properties].keys].map(&:to_s)).not_to include('status')
+        expect(schema.instructions).to include(described_class::BOOKING_INSTRUCTIONS, AiAgents::HeldBookings::INSTRUCTIONS,
                                                'Saat customer ingin datang ke bengkel.',
-                                               "Bookings already in this conversation:\n##{held.id} Cuci salon, 2026-11-20 10:00, requested")
+                                               "Bookings already in this conversation:\n##{held.id} Cuci salon, 2026-11-20 10:00, requested; " \
+                                               'customer_name: Budi')
         travel_to(Time.utc(2026, 11, 19, 3, 0)) do
           expect(schema.calendar).to start_with('Calendar: Thursday 2026-11-19 (today), Friday 2026-11-20 (tomorrow), ' \
                                                 'Saturday 2026-11-21 (the day after tomorrow), Sunday 2026-11-22,')
@@ -77,8 +79,8 @@ RSpec.describe AiAgents::ActionSchema do
 
       it 'gives plain text fields the instructions that field names had, without the required fields or the services' do
         expect(schema.instructions).to eq(
-          "#{described_class::BOOKING_INSTRUCTIONS}#{described_class::HELD_BOOKING_INSTRUCTIONS}Condition:\nSaat customer ingin datang ke bengkel." \
-          "\nBookings already in this conversation:\n##{held.id} Cuci salon, 2026-11-20 10:00, requested"
+          "#{described_class::BOOKING_INSTRUCTIONS}#{AiAgents::HeldBookings::INSTRUCTIONS}Condition:\nSaat customer ingin datang ke bengkel." \
+          "\nBookings already in this conversation:\n##{held.id} Cuci salon, 2026-11-20 10:00, requested; customer_name: Budi"
         )
       end
 
@@ -108,7 +110,7 @@ RSpec.describe AiAgents::ActionSchema do
         it 'asks for the required fields before the summary, right after the booking instructions' do
           required = format(AiAgent::BookingFields::REQUIRED_INSTRUCTIONS, names: '"Plat nomor", "Tipe kendaraan"')
 
-          expect(schema.instructions).to include("#{described_class::BOOKING_INSTRUCTIONS}#{required}#{described_class::HELD_BOOKING_INSTRUCTIONS}")
+          expect(schema.instructions).to include("#{described_class::BOOKING_INSTRUCTIONS}#{required}#{AiAgents::HeldBookings::INSTRUCTIONS}")
           expect(required.squish).to include('before the summary, ask the customer for each of them')
 
           ai_agent.update!(booking_fields: fields.map { |field| field.merge('required' => false) })
@@ -132,7 +134,8 @@ RSpec.describe AiAgents::ActionSchema do
 
       it 'gives the reply check the calendar, the condition, the bookings held, and the time the reply fills in the booking' do
         travel_to(Time.utc(2026, 11, 19, 3, 0)) do
-          known = "#{schema.calendar}\nSaat customer ingin datang ke bengkel.\n##{held.id} Cuci salon, 2026-11-20 10:00, requested"
+          known = "#{schema.calendar}\nSaat customer ingin datang ke bengkel.\n" \
+                  "##{held.id} Cuci salon, 2026-11-20 10:00, requested; customer_name: Budi"
 
           expect(schema.known_text('booking' => booking)).to eq("#{known}\n09:30")
           expect(schema.known_text('booking' => booking.merge('time' => 'pagi'))).to eq(known)
@@ -140,39 +143,70 @@ RSpec.describe AiAgents::ActionSchema do
       end
 
       it 'returns the booking at its time in the agent time zone, with the agent fields as details' do
-        expect(schema.parse('create_booking' => true, 'booking' => booking)).to include(
+        expect(schema.parse('create_booking' => true, 'booking' => booking)).to eq(
+          handoff: false, labels: [], sheet_row: nil,
           booking: { service: 'Cuci salon', customer_name: 'Budi', scheduled_at: Time.utc(2026, 11, 21, 2, 30), notes: nil,
-                     details: { 'Plat nomor' => 'B 1234 CD' }, rescheduled_from_id: nil },
-          booking_rejection: nil, booking_cancellation: nil
+                     details: { 'Plat nomor' => 'B 1234 CD' } },
+          booking_change: nil, booking_rejection: nil, booking_cancellation: nil
         )
       end
 
-      it 'links a booking to the one it replaces, only when the customer still has that one' do
-        [held.id.to_s, "##{held.id}"].each do |number|
-          expect(schema.parse('create_booking' => true, 'booking' => booking.merge('replaces_booking' => number))[:booking])
-            .to include(rescheduled_from_id: held.id), number
-        end
-        other = create(:booking, account: ai_agent.account)
-        [other.id.to_s, '999999', 'besok'].each do |number|
-          expect(schema.parse('create_booking' => true, 'booking' => booking.merge('replaces_booking' => number))[:booking])
-            .to include(rescheduled_from_id: nil), number
+      it 'returns the change of a booking the customer still has, by its number, with the values after the change' do
+        [held.id.to_s, " ##{held.id} "].each do |number|
+          expect(schema.parse('create_booking' => true, 'booking' => booking.merge('replaces_booking' => number))).to include(
+            booking: nil, booking_rejection: nil,
+            booking_change: { id: held.id, service: 'Cuci salon', customer_name: 'Budi', scheduled_at: Time.utc(2026, 11, 21, 2, 30), notes: nil,
+                              details: { 'Plat nomor' => 'B 1234 CD' } }
+          ), number
         end
       end
 
-      it 'returns the booking the customer asked to cancel, among the ones they still have' do
-        expect(schema.parse('create_booking' => false, 'cancel_booking' => held.id.to_s)).to include(booking: nil, booking_cancellation: held.id)
-        expect(schema.parse('create_booking' => false, 'cancel_booking' => '')).to include(booking_cancellation: nil)
-        expect(schema.parse('create_booking' => false, 'cancel_booking' => create(:booking).id.to_s)).to include(booking_cancellation: nil)
+      it 'checks a change as a booking, and refuses one of a booking the customer does not have' do
+        change = booking.merge('replaces_booking' => held.id.to_s)
+        expect(schema.parse('create_booking' => true, 'booking' => change.merge('date' => '2026-11-18')))
+          .to include(booking: nil, booking_change: nil, booking_rejection: :past_schedule)
+        expect(schema.parse('create_booking' => true, 'booking' => change.merge('service' => '')))
+          .to include(booking: nil, booking_change: nil, booking_rejection: :missing_service)
+
+        [create(:booking, account: ai_agent.account).id.to_s, '999999'].each do |number|
+          expect(schema.parse('create_booking' => true, 'booking' => change.merge('replaces_booking' => number, 'date' => '')))
+            .to include(booking: nil, booking_change: nil, booking_rejection: :unknown_booking), number
+        end
       end
 
-      it 'asks for the booking to replace or cancel only when the conversation still has one' do
+      it 'reads a booking whose replaces_booking is no number as a new booking' do
+        ['besok', '-', ''].each do |value|
+          expect(schema.parse('create_booking' => true, 'booking' => booking.merge('replaces_booking' => value)))
+            .to include(booking: hash_including(service: 'Cuci salon'), booking_change: nil, booking_rejection: nil), value
+        end
+      end
+
+      it 'returns the booking the customer asked to cancel, among the ones they still have, with the reason they gave' do
+        expect(schema.parse('create_booking' => false, 'cancel_booking' => "##{held.id}", 'cancel_reason' => ' Ada urusan keluarga '))
+          .to include(booking: nil, booking_rejection: nil, booking_cancellation: { id: held.id, reason: 'Ada urusan keluarga' })
+        expect(schema.parse('cancel_booking' => held.id.to_s, 'cancel_reason' => '')).to include(booking_cancellation: { id: held.id, reason: nil })
+        expect(schema.parse('cancel_booking' => '', 'cancel_reason' => 'Ada urusan')).to include(booking_cancellation: nil, booking_rejection: nil)
+        expect(schema.parse('cancel_booking' => 'tidak')).to include(booking_cancellation: nil, booking_rejection: nil)
+        expect(schema.parse('cancel_booking' => create(:booking).id.to_s))
+          .to include(booking_cancellation: nil, booking_rejection: :unknown_booking)
+      end
+
+      it 'gives the rejection of a booking before the one of a cancellation' do
+        expect(schema.parse('create_booking' => true, 'booking' => booking.merge('service' => ''), 'cancel_booking' => '999999'))
+          .to include(booking_rejection: :missing_service, booking_cancellation: nil)
+      end
+
+      it 'asks for the booking to change or cancel only when the conversation still has one' do
         schema = described_class.new(ai_agent: ai_agent, bookings: [])
         properties = schema.json_schema('ai_agent_reply')[:schema][:properties]
 
         expect(properties[:booking][:required]).to eq(%w[customer_name service date time notes] + ['Plat nomor'])
-        expect(properties).not_to have_key(:cancel_booking)
-        expect(schema.instructions).not_to include(described_class::HELD_BOOKING_INSTRUCTIONS)
-        expect(described_class::HELD_BOOKING_INSTRUCTIONS.squish).to include('which you never mention to the customer')
+        expect(properties.keys).to eq(%i[create_booking booking])
+        expect(schema.instructions).not_to include(AiAgents::HeldBookings::INSTRUCTIONS)
+        expect(AiAgents::HeldBookings::INSTRUCTIONS.squish).to include('which you never mention to the customer')
+        content = { 'create_booking' => true, 'booking' => booking.merge('replaces_booking' => held.id.to_s), 'cancel_booking' => held.id.to_s }
+        expect(schema.parse(content))
+          .to include(booking: hash_including(service: 'Cuci salon'), booking_change: nil, booking_cancellation: nil)
       end
 
       it 'returns neither a booking nor a rejection unless a booking is asked for' do
@@ -269,7 +303,7 @@ RSpec.describe AiAgents::ActionSchema do
         it 'asks a reply whether it shows the summary, after the booking instructions and before the condition' do
           expect(reply_schema.json_schema('ai_agent_reply')[:schema][:properties][:show_booking_summary]).to eq(type: 'boolean')
           expect(reply_schema.instructions).to include(
-            "#{described_class::HELD_BOOKING_INSTRUCTIONS}#{AiAgents::BookingSummary::INSTRUCTIONS}Condition:\nSaat customer ingin datang"
+            "#{AiAgents::HeldBookings::INSTRUCTIONS}#{AiAgents::BookingSummary::INSTRUCTIONS}Condition:\nSaat customer ingin datang"
           )
         end
 
@@ -282,9 +316,13 @@ RSpec.describe AiAgents::ActionSchema do
         it 'returns the booking the reply shows, as for a booking request' do
           expect(reply_schema.summary_request('show_booking_summary' => true, 'booking' => booking)).to eq(
             booking: { service: 'Cuci salon', customer_name: 'Budi', scheduled_at: Time.utc(2026, 11, 21, 2, 30), notes: nil,
-                       details: { 'Plat nomor' => 'B 1234 CD' }, rescheduled_from_id: nil },
+                       details: { 'Plat nomor' => 'B 1234 CD' } },
             booking_rejection: nil
           )
+          expect(reply_schema.summary_request('show_booking_summary' => true, 'booking' => booking.merge('replaces_booking' => held.id.to_s)))
+            .to match(booking: hash_including(scheduled_at: Time.utc(2026, 11, 21, 2, 30)), booking_rejection: nil)
+          expect(reply_schema.summary_request('show_booking_summary' => true, 'booking' => booking.merge('replaces_booking' => '999999')))
+            .to eq(booking: nil, booking_rejection: :unknown_booking)
           expect(reply_schema.summary_request('show_booking_summary' => true, 'booking' => booking.merge('date' => 'besok')))
             .to eq(booking: nil, booking_rejection: :invalid_schedule)
           expect(reply_schema.summary_request('show_booking_summary' => true, 'booking' => booking.merge('service' => '')))

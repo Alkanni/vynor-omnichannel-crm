@@ -1,6 +1,9 @@
 // Promptfoo provider that sends a dataset conversation to the AI Agent playground of the app under test.
 // Each line of `conversation` is one message; lines starting with "AI:" are earlier agent replies.
-// The reply text is the output; handoff, labels, the booking a live reply would request, the booking summary it ends with
+// The JSON `held` var of a case gives the bookings the conversation still has (issue #227, see
+// lib/booking-assertions.mjs#heldBookings), which the playground takes as `bookings`.
+// The reply text is the output; handoff, labels, the booking a live reply would request, change, or cancel, the booking
+// summary it ends with
 // and its bubbles (an agent with a booking summary template, issue #206), the scope check (with the web
 // query of an agent with web search), what became of web search with each web result as the reply model got it, the reply
 // check, retrieval with the content and links of its chunks, the one promotion of the prompt with its placement (offer or
@@ -11,6 +14,7 @@ import { readFileSync } from 'node:fs';
 import { AGENTS_FILE, appApi } from './lib/app-api.mjs';
 import { toMessages } from './lib/conversation.mjs';
 import { links } from './lib/links.mjs';
+import { heldBookings } from './lib/booking-assertions.mjs';
 
 // The playground of an app before #215 has no `promotion`; its retrieval has the one promotion of the prompt, in the
 // knowledge, so runs of main compare with runs of a branch.
@@ -45,7 +49,10 @@ export default class AiAgentPlaygroundProvider {
     try {
       const reply = await appApi(`/ai_agents/${agentId}/playground`, {
         method: 'POST',
-        body: { messages: toMessages(vars.conversation) },
+        body: {
+          messages: toMessages(vars.conversation),
+          ...(vars.held && { bookings: heldBookings(JSON.parse(vars.held)) }),
+        },
       });
       const { input, output } = reply.tokens;
       return {
@@ -58,6 +65,8 @@ export default class AiAgentPlaygroundProvider {
           handoff: reply.handoff,
           labels: reply.labels,
           booking: reply.booking,
+          bookingChange: reply.booking_change,
+          bookingCancellation: reply.booking_cancellation,
           bookingRejection: reply.booking_rejection,
           bookingSummary: reply.booking_summary,
           bookingSummaryRejection: reply.booking_summary_rejection,

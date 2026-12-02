@@ -103,16 +103,6 @@ RSpec.describe Booking do
     end
   end
 
-  it 'cancels a booking the AI replaced, naming the booking that replaces it, without telling anyone' do
-    replacement = create(:booking, account: booking.account, conversation: booking.conversation)
-
-    booking.replace_with!(replacement)
-
-    expect(booking.reload).to have_attributes(status: 'cancelled', cancel_reason: "Replaced by booking ##{replacement.id}", version: 2)
-    expect(booking.audits.last.comment).to eq("Replaced by booking ##{replacement.id}")
-    expect(booking.conversation.messages).to be_empty
-  end
-
   describe 'a staff edit' do
     let(:user) { create(:user, account: booking.account, name: 'Sari') }
 

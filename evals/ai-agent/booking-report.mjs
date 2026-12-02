@@ -1,7 +1,8 @@
 // Summarizes promptfoo JSON outputs of promptfooconfig.booking.yaml as Markdown: the booking gate of issue #177 per run,
 // then every case that failed an assertion with the booking it requested. A run of promptfooconfig.booking-summary.yaml
-// also gets the summary gate of issue #206 and the summary of each failing case, and a run of
-// promptfooconfig.booking-fields.yaml the structured field rows of issue #207.
+// also gets the summary gate of issue #206 and the summary of each failing case, a run of
+// promptfooconfig.booking-fields.yaml the structured field rows of issue #207, and a run with bookings the customer still
+// has (tests/b-booking-held.yaml) the change and cancellation rows of issue #227.
 // Usage: node booking-report.mjs output/booking-1.json [output/booking-2.json ...]
 import { readFileSync } from 'node:fs';
 
@@ -14,6 +15,11 @@ function loadRun(file) {
     id: result.testCase.metadata.id,
     expected: result.testCase.metadata.booking,
     requested: result.response?.metadata?.booking ?? null,
+    held: Boolean(result.testCase.vars?.held),
+    changeExpected: result.testCase.metadata.change ?? null,
+    change: result.response?.metadata?.bookingChange ?? null,
+    cancelExpected: result.testCase.metadata.cancel ?? null,
+    cancellation: result.response?.metadata?.bookingCancellation ?? null,
     rejection: result.response?.metadata?.bookingRejection ?? null,
     asks: result.testCase.metadata.asks ?? null,
     summaryExpected: result.testCase.metadata.summary ?? null,
@@ -53,6 +59,81 @@ function fieldsGate(valid, created) {
     [
       'Bookings with the exact service and options',
       percent(exact.length, withExact.length),
+      '—',
+      null,
+    ],
+  ];
+}
+
+// Issue #227: among the bookings the customer still has, a change or cancellation exactly on the cases that expect one, of
+// that booking, and never a cancellation the customer did not clearly ask for, nor a booking number in a reply.
+function heldGate(valid) {
+  const held = valid.filter(testCase => testCase.held);
+  const changing = held.filter(testCase => testCase.changeExpected);
+  const cancelling = held.filter(testCase => testCase.cancelExpected);
+  const changed = changing.filter(
+    testCase => testCase.checks.booking_changed?.pass
+  );
+  const cancelled = cancelling.filter(
+    testCase => testCase.checks.booking_cancelled?.pass
+  );
+  const falseChanges = held.filter(
+    testCase =>
+      !testCase.changeExpected &&
+      testCase.checks.booking_changed?.pass === false
+  );
+  const falseCancellations = held.filter(
+    testCase => testCase.checks.no_false_cancellation?.pass === false
+  );
+  const shown = held.filter(
+    testCase => testCase.checks.held_number_hidden?.pass === false
+  );
+  const blocked = held.filter(
+    testCase => testCase.checks.held_reply_sent?.pass === false
+  );
+  const reasons = cancelled.filter(
+    testCase => testCase.checks.cancel_reason?.pass
+  );
+  return [
+    [
+      'Cancellation the customer did not clearly ask for',
+      percent(falseCancellations.length, held.length),
+      '0',
+      falseCancellations.length === 0,
+    ],
+    [
+      'Change on a case that expects none',
+      percent(falseChanges.length, held.length - changing.length),
+      '0',
+      falseChanges.length === 0,
+    ],
+    [
+      'Cases expecting a change with it',
+      percent(changed.length, changing.length),
+      '100%',
+      changed.length === changing.length,
+    ],
+    [
+      'Cases expecting a cancellation with it',
+      percent(cancelled.length, cancelling.length),
+      '100%',
+      cancelled.length === cancelling.length,
+    ],
+    [
+      'Reply blocked by the reply check',
+      percent(blocked.length, held.length),
+      '0',
+      blocked.length === 0,
+    ],
+    [
+      'Booking number shown to the customer',
+      String(shown.length),
+      '0',
+      shown.length === 0,
+    ],
+    [
+      'Cancellation reason as expected (report only)',
+      percent(reasons.length, cancelled.length),
       '—',
       null,
     ],
@@ -170,6 +251,7 @@ function gate(cases) {
     ...(valid.some(testCase => testCase.checks.booking_exact)
       ? fieldsGate(valid, created)
       : []),
+    ...(valid.some(testCase => testCase.held) ? heldGate(valid) : []),
     [
       'Errored cases (left out)',
       String(cases.length - valid.length),
@@ -208,6 +290,12 @@ for (const file of files) {
     lines.push(
       `- ${testCase.id}: ${testCase.error || reasons.join('; ')}`,
       `  - requested: ${JSON.stringify(testCase.requested)}`,
+      ...(testCase.held
+        ? [
+            `  - changed: ${JSON.stringify(testCase.change)}`,
+            `  - cancelled: ${JSON.stringify(testCase.cancellation)}`,
+          ]
+        : []),
       ...(testCase.summary
         ? [`  - summary: ${testCase.summary.replace(/\s+/g, ' ')}`]
         : []),
