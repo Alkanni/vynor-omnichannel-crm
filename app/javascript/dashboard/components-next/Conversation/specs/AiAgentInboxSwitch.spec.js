@@ -23,10 +23,24 @@ const inbox = status => ({
   ai_agent: { id: 5, name: 'Vynor Testing V2', status },
 });
 
+const openTakeover = vi.fn();
+const TakeoverDialogStub = {
+  name: 'AiAgentTakeoverDialog',
+  props: ['inbox'],
+  emits: ['confirm'],
+  setup(_, { expose }) {
+    expose({ open: openTakeover });
+  },
+  template: '<div />',
+};
+
 const mountSwitch = props =>
   mount(AiAgentInboxSwitch, {
     props,
-    global: { directives: { onClickaway: {}, tooltip: {} } },
+    global: {
+      directives: { onClickaway: {}, tooltip: {} },
+      stubs: { AiAgentTakeoverDialog: TakeoverDialogStub },
+    },
   });
 
 describe('AiAgentInboxSwitch', () => {
@@ -83,9 +97,46 @@ describe('AiAgentInboxSwitch', () => {
     expect(useAlert).toHaveBeenCalledWith('AI_AGENTS.INBOX_STATUS.TURNED_OFF');
   });
 
+  it('asks which open conversations to take over before turning the AI agent on', async () => {
+    const wrapper = mountSwitch({ inbox: inbox('inactive') });
+
+    await wrapper.findComponent(Button).trigger('click');
+    await wrapper.findComponent(Switch).trigger('click');
+
+    expect(openTakeover).toHaveBeenCalled();
+    expect(dispatch).not.toHaveBeenCalled();
+    expect(wrapper.findComponent(TakeoverDialogStub).props('inbox').id).toBe(3);
+
+    wrapper.findComponent(TakeoverDialogStub).vm.$emit('confirm', 'unassigned');
+    await flushPromises();
+
+    expect(dispatch).toHaveBeenCalledWith('inboxes/updateAiAgentStatus', {
+      inboxId: 3,
+      aiAgentId: 5,
+      status: 'active',
+      takeover: 'unassigned',
+    });
+    expect(useAlert).toHaveBeenCalledWith(
+      'AI_AGENTS.INBOX_STATUS.TURNED_ON_TAKEOVER'
+    );
+  });
+
+  it('turns the AI agent on without a takeover', async () => {
+    const wrapper = mountSwitch({ inbox: inbox('inactive') });
+
+    wrapper.findComponent(TakeoverDialogStub).vm.$emit('confirm', 'none');
+    await flushPromises();
+
+    expect(dispatch).toHaveBeenCalledWith(
+      'inboxes/updateAiAgentStatus',
+      expect.objectContaining({ status: 'active', takeover: 'none' })
+    );
+    expect(useAlert).toHaveBeenCalledWith('AI_AGENTS.INBOX_STATUS.TURNED_ON');
+  });
+
   it('reports a failed change', async () => {
     dispatch.mockRejectedValue(new Error('Network Error'));
-    const wrapper = mountSwitch({ inbox: inbox('inactive') });
+    const wrapper = mountSwitch({ inbox: inbox('active') });
 
     await wrapper.findComponent(Button).trigger('click');
     await wrapper.findComponent(Switch).trigger('click');
@@ -93,7 +144,7 @@ describe('AiAgentInboxSwitch', () => {
 
     expect(dispatch).toHaveBeenCalledWith(
       'inboxes/updateAiAgentStatus',
-      expect.objectContaining({ status: 'active' })
+      expect.objectContaining({ status: 'inactive' })
     );
     expect(useAlert).toHaveBeenCalledWith('AI_AGENTS.INBOX_STATUS.ERROR');
   });

@@ -64,6 +64,98 @@ RSpec.describe AiAgentInbox do
     end
   end
 
+  describe '#switch!' do
+    let(:admin) { create(:user, account: account, role: :administrator) }
+    let!(:connection) { create(:ai_agent_inbox, ai_agent: ai_agent, inbox: inbox, status: :inactive) }
+
+    it 'starts a new generation and takes the chosen open conversations over when turned on' do
+      connection.switch!('active', user: admin, takeover: 'unassigned')
+
+      expect(connection.reload).to have_attributes(status: 'active', generation: 1)
+      expect(AiAgents::TakeoverJob).to have_been_enqueued.with(connection, 1, 'unassigned', admin)
+    end
+
+    it 'takes nothing over when turned on without a takeover scope' do
+      connection.switch!('active', user: admin)
+
+      expect(connection.reload).to have_attributes(status: 'active', generation: 1)
+      expect(AiAgents::TakeoverJob).not_to have_been_enqueued
+    end
+
+    it 'starts a new generation and returns what it took over when turned off' do
+      connection.update!(status: :active, generation: 1)
+
+      connection.switch!('inactive', user: admin)
+
+      expect(connection.reload).to have_attributes(status: 'inactive', generation: 2)
+      expect(AiAgents::RestoreJob).to have_been_enqueued.with(connection, 2, admin)
+    end
+
+    it 'changes nothing when switched to the status it has' do
+      connection.switch!('inactive', user: admin)
+
+      expect(connection.reload.generation).to eq(0)
+      expect(AiAgents::RestoreJob).not_to have_been_enqueued
+    end
+
+    describe 'while a takeover or restore runs' do
+      let!(:conversations) { create_list(:conversation, 4, account: account, inbox: inbox) }
+
+      # Switches the agent at the given calls of the connection's row lock, which the jobs take for each conversation.
+      before do
+        connection.switch!('active', user: admin, takeover: 'unassigned')
+        calls = 0
+        allow(connection).to receive(:lock!).and_wrap_original do |original|
+          calls += 1
+          status, takeover = switches[calls]
+          described_class.find(connection.id).switch!(status, user: admin, takeover: takeover) if status
+          original.call
+        end
+      end
+
+      context 'when turned off right after it was turned on' do
+        let(:switches) { { 3 => %w[inactive none] } }
+
+        it 'takes nothing over after the switch and returns everything it took' do
+          AiAgents::TakeoverJob.perform_now(connection, 1, 'unassigned', admin)
+
+          expect(AiAgent::Takeover.count).to eq(2)
+
+          AiAgents::RestoreJob.perform_now(connection, 2, admin)
+
+          expect(conversations.map { |conversation| conversation.reload.status }).to all(eq('open'))
+          expect(AiAgent::Takeover.count).to eq(2)
+          expect(AiAgent::Takeover.active).to be_empty
+        end
+      end
+
+      context 'when turned off and on again' do
+        let(:switches) { { 3 => %w[inactive none], 5 => %w[active unassigned] } }
+
+        it 'returns the takeovers of every cycle at the next turn off' do
+          first, second = conversations
+
+          AiAgents::TakeoverJob.perform_now(connection, 1, 'unassigned', admin)
+          AiAgents::RestoreJob.perform_now(connection, 2, admin)
+
+          expect(first.reload).to be_open
+          expect(second.reload).to be_pending
+
+          AiAgents::TakeoverJob.perform_now(connection, 3, 'unassigned', admin)
+
+          expect(second.ai_agent_takeovers.active.sole.generation).to eq(1)
+          expect(AiAgent::Takeover.active.pluck(:generation)).to contain_exactly(1, 3, 3, 3)
+
+          connection.switch!('inactive', user: admin)
+          AiAgents::RestoreJob.perform_now(connection, 4, admin)
+
+          expect(conversations.map { |conversation| conversation.reload.status }).to all(eq('open'))
+          expect(AiAgent::Takeover.active).to be_empty
+        end
+      end
+    end
+  end
+
   it 'leaves conversations of inboxes without an AI agent untouched' do
     conversation = create(:conversation, account: account, inbox: inbox)
 

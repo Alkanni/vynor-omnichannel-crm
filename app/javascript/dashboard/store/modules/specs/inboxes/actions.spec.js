@@ -159,6 +159,20 @@ describe('#actions', () => {
       ]);
     });
 
+    it('sends the takeover scope when turning the AI agent on', async () => {
+      axios.patch.mockResolvedValue({ data: inboxList[0] });
+
+      await actions.updateAiAgentStatus(
+        { commit },
+        { inboxId: 1, aiAgentId: 5, status: 'active', takeover: 'all' }
+      );
+
+      expect(axios.patch).toHaveBeenCalledWith(
+        '/api/v1/ai_agents/5/inboxes/1',
+        { status: 'active', takeover: 'all' }
+      );
+    });
+
     it('commits nothing if the API fails', async () => {
       commit.mockClear();
       axios.patch.mockRejectedValue({ message: 'Incorrect header' });

@@ -1,6 +1,7 @@
 import { describe, it, beforeEach, afterEach, expect, vi } from 'vitest';
 import ActionCableConnector from '../actionCable';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
+import { emitter } from 'shared/helpers/mitt';
 
 vi.mock('shared/helpers/mitt', () => ({
   emitter: {
@@ -47,6 +48,29 @@ describe('ActionCableConnector - Copilot Tests', () => {
     vi.clearAllTimers();
     vi.useRealTimers();
   });
+  describe('AI agent inbox switch event', () => {
+    it('shows the outcome of a takeover or restore as an alert', () => {
+      actionCable.onReceived({
+        event: 'ai_agent.inbox_switch_completed',
+        data: { account_id: 1, inbox_id: 3, message: 'AI takeover finished' },
+      });
+
+      expect(emitter.emit).toHaveBeenCalledWith('newToastMessage', {
+        message: 'AI takeover finished',
+        action: null,
+      });
+    });
+
+    it('ignores the outcome for another account', () => {
+      actionCable.onReceived({
+        event: 'ai_agent.inbox_switch_completed',
+        data: { account_id: 2, inbox_id: 3, message: 'AI takeover finished' },
+      });
+
+      expect(emitter.emit).not.toHaveBeenCalled();
+    });
+  });
+
   describe('copilot event handlers', () => {
     it('should register the copilot.message.created event handler', () => {
       expect(Object.keys(actionCable.events)).toContain(

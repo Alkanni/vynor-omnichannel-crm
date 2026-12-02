@@ -116,6 +116,17 @@ RSpec.describe AiAgents::ReplyJob do
     expect(traces).to be_empty
   end
 
+  it 'does not answer a conversation it took over once the agent is turned off for the inbox' do
+    create(:ai_agent_takeover, conversation: conversation)
+    message = create(:message, **message_attributes, content: 'Halo')
+    AiAgentInbox.find_by!(inbox: inbox).inactive!
+
+    described_class.perform_now(message)
+
+    expect(ai_replies).to be_empty
+    expect(conversation.reload).to be_pending
+  end
+
   it 'does not answer conversations that are no longer pending' do
     message = create(:message, **message_attributes, content: 'Halo')
     conversation.open!

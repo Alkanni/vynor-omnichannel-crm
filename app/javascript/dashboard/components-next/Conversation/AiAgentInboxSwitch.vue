@@ -4,11 +4,13 @@ import { useI18n } from 'vue-i18n';
 import { useAdmin } from 'dashboard/composables/useAdmin';
 import { useAiAgentInboxStatus } from 'dashboard/composables/useAiAgentInboxStatus';
 
+import AiAgentTakeoverDialog from './AiAgentTakeoverDialog.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Switch from 'dashboard/components-next/switch/Switch.vue';
 
-// Turns the AI agent on or off for the inbox the conversation list shows; for administrators only. The panel is
-// placed against the nearest positioned ancestor (the header's actions), so it stays inside the narrow list column.
+// Turns the AI agent on or off for the inbox the conversation list shows; for administrators only. Turning it on asks
+// first which open conversations it takes over (see AiAgentTakeoverDialog). The panel is placed against the nearest
+// positioned ancestor (the header's actions), so it stays inside the narrow list column.
 const props = defineProps({
   inbox: { type: Object, required: true },
 });
@@ -20,9 +22,10 @@ const { aiAgent, isActive, isUpdating, setActive } = useAiAgentInboxStatus(
 );
 
 const showPanel = ref(false);
+const takeoverDialog = ref(null);
 const enabled = computed({
   get: () => isActive.value,
-  set: setActive,
+  set: active => (active ? takeoverDialog.value.open() : setActive(false)),
 });
 const statusLabel = computed(() =>
   isActive.value
@@ -66,5 +69,10 @@ const statusLabel = computed(() =>
         {{ t('AI_AGENTS.INBOX_STATUS.OFF_DESCRIPTION') }}
       </p>
     </div>
+    <AiAgentTakeoverDialog
+      ref="takeoverDialog"
+      :inbox="inbox"
+      @confirm="takeover => setActive(true, takeover)"
+    />
   </div>
 </template>

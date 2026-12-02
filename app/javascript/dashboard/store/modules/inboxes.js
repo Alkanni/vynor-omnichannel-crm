@@ -263,12 +263,17 @@ export const actions = {
       throwErrorMessage(error);
     }
   },
-  // Turns the inbox's AI agent on or off; the answer is the inbox with its new ai_agent.status.
-  updateAiAgentStatus: async ({ commit }, { inboxId, aiAgentId, status }) => {
+  // Turns the inbox's AI agent on or off, on taking the open conversations of the takeover scope over; the answer is the
+  // inbox with its new ai_agent.status.
+  updateAiAgentStatus: async (
+    { commit },
+    { inboxId, aiAgentId, status, takeover }
+  ) => {
     const response = await AiAgentsAPI.updateInboxStatus(
       aiAgentId,
       inboxId,
-      status
+      status,
+      takeover
     );
     commit(types.default.EDIT_INBOXES, response.data);
   },

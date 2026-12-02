@@ -22,8 +22,16 @@ class AiAgentsAPI extends ApiClient {
     return axios.post(`${this.url}/${id}/playground`, { messages });
   }
 
-  updateInboxStatus(id, inboxId, status) {
-    return axios.patch(`${this.url}/${id}/inboxes/${inboxId}`, { status });
+  // takeover: which open conversations turning the agent on takes over (none, unassigned, or all).
+  updateInboxStatus(id, inboxId, status, takeover) {
+    return axios.patch(`${this.url}/${id}/inboxes/${inboxId}`, {
+      status,
+      takeover,
+    });
+  }
+
+  getOpenConversations(id, inboxId) {
+    return axios.get(`${this.url}/${id}/inboxes/${inboxId}/open_conversations`);
   }
 }
 
