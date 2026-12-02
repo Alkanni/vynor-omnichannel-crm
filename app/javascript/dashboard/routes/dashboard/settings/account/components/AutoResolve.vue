@@ -10,7 +10,15 @@ import Switch from 'next/switch/Switch.vue';
 import NextButton from 'dashboard/components-next/button/Button.vue';
 import DurationInput from 'next/input/DurationInput.vue';
 import SingleSelect from 'dashboard/components-next/filter/inputs/SingleSelect.vue';
+import Select from 'dashboard/components-next/select/Select.vue';
+import Input from 'dashboard/components-next/input/Input.vue';
+import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
 import { DURATION_UNITS } from 'dashboard/components-next/input/constants';
+import { timeZoneOptions } from 'dashboard/routes/dashboard/settings/inbox/helpers/businessHour';
+
+const AUTO_RESOLVE_MODES = { INACTIVITY: 'inactivity', DAILY: 'daily' };
+const DEFAULT_TIMEZONE = 'Asia/Jakarta';
+const DEFAULT_DAILY_INACTIVITY_MINUTES = 30;
 
 const { t } = useI18n();
 const duration = ref(0);
@@ -20,6 +28,22 @@ const labelToApply = ref({});
 const ignoreWaiting = ref(false);
 const isEnabled = ref(false);
 const isSubmitting = ref(false);
+const mode = ref(AUTO_RESOLVE_MODES.INACTIVITY);
+const scheduleTime = ref('');
+const timezone = ref(DEFAULT_TIMEZONE);
+
+const isDaily = computed(() => mode.value === AUTO_RESOLVE_MODES.DAILY);
+const timezoneOptions = timeZoneOptions();
+const modeOptions = computed(() => [
+  {
+    value: AUTO_RESOLVE_MODES.INACTIVITY,
+    label: t('GENERAL_SETTINGS.FORM.AUTO_RESOLVE.MODE.INACTIVITY'),
+  },
+  {
+    value: AUTO_RESOLVE_MODES.DAILY,
+    label: t('GENERAL_SETTINGS.FORM.AUTO_RESOLVE.MODE.DAILY'),
+  },
+]);
 
 const { currentAccount, updateAccount } = useAccount();
 
@@ -50,9 +74,15 @@ watch(
       auto_resolve_message,
       auto_resolve_ignore_waiting,
       auto_resolve_label,
+      auto_resolve_mode,
+      auto_resolve_time,
+      auto_resolve_timezone,
     } = currentAccount.value?.settings || {};
 
     duration.value = auto_resolve_after;
+    mode.value = auto_resolve_mode || AUTO_RESOLVE_MODES.INACTIVITY;
+    scheduleTime.value = auto_resolve_time || '';
+    timezone.value = auto_resolve_timezone || DEFAULT_TIMEZONE;
     message.value = auto_resolve_message;
     ignoreWaiting.value = auto_resolve_ignore_waiting;
     // find the correct label option from the list
@@ -80,6 +110,13 @@ watch(
   { deep: true, immediate: true }
 );
 
+watch(mode, value => {
+  if (value !== AUTO_RESOLVE_MODES.DAILY || duration.value) return;
+
+  duration.value = DEFAULT_DAILY_INACTIVITY_MINUTES;
+  unit.value = DURATION_UNITS.MINUTES;
+});
+
 const updateAccountSettings = async settings => {
   try {
     isSubmitting.value = true;
@@ -97,12 +134,21 @@ const handleSubmit = async () => {
     useAlert(t('GENERAL_SETTINGS.FORM.AUTO_RESOLVE.DURATION.ERROR'));
     return Promise.resolve();
   }
+  if (isDaily.value && !scheduleTime.value) {
+    useAlert(t('GENERAL_SETTINGS.FORM.AUTO_RESOLVE.DAILY.TIME.ERROR'));
+    return Promise.resolve();
+  }
 
   return updateAccountSettings({
     auto_resolve_after: duration.value,
     auto_resolve_message: message.value,
     auto_resolve_ignore_waiting: ignoreWaiting.value,
     auto_resolve_label: selectedLabelName.value,
+    auto_resolve_mode: mode.value,
+    ...(isDaily.value && {
+      auto_resolve_time: scheduleTime.value,
+      auto_resolve_timezone: timezone.value,
+    }),
   });
 };
 
@@ -143,9 +189,51 @@ const toggleAutoResolve = async () => {
 
     <div v-if="isEnabled" class="px-5 py-4">
       <form class="grid gap-5" @submit.prevent="handleSubmit">
+        <WithLabel :label="t('GENERAL_SETTINGS.FORM.AUTO_RESOLVE.MODE.LABEL')">
+          <Select
+            v-model="mode"
+            :options="modeOptions"
+            :aria-label="t('GENERAL_SETTINGS.FORM.AUTO_RESOLVE.MODE.LABEL')"
+          />
+        </WithLabel>
+        <template v-if="isDaily">
+          <WithLabel
+            name="auto-resolve-time"
+            :label="t('GENERAL_SETTINGS.FORM.AUTO_RESOLVE.DAILY.TIME.LABEL')"
+            :help-message="
+              t('GENERAL_SETTINGS.FORM.AUTO_RESOLVE.DAILY.TIME.HELP')
+            "
+          >
+            <div class="gap-2 w-full grid grid-cols-[1fr_2fr]">
+              <Input
+                id="auto-resolve-time"
+                v-model="scheduleTime"
+                type="time"
+              />
+              <ComboBox
+                v-model="timezone"
+                :options="timezoneOptions"
+                :search-placeholder="
+                  t(
+                    'GENERAL_SETTINGS.FORM.AUTO_RESOLVE.DAILY.TIMEZONE.SEARCH_PLACEHOLDER'
+                  )
+                "
+                :display-label="timezone"
+              />
+            </div>
+          </WithLabel>
+        </template>
         <WithLabel
-          :label="t('GENERAL_SETTINGS.FORM.AUTO_RESOLVE.DURATION.LABEL')"
-          :help-message="t('GENERAL_SETTINGS.FORM.AUTO_RESOLVE.DURATION.HELP')"
+          :label="
+            isDaily
+              ? t('GENERAL_SETTINGS.FORM.AUTO_RESOLVE.DAILY.INACTIVITY.LABEL')
+              : t('GENERAL_SETTINGS.FORM.AUTO_RESOLVE.DURATION.LABEL')
+          "
+          :help-message="
+            isDaily
+              ? t('GENERAL_SETTINGS.FORM.AUTO_RESOLVE.DAILY.INACTIVITY.HELP')
+              : t('GENERAL_SETTINGS.FORM.AUTO_RESOLVE.DURATION.HELP')
+          "
         >
           <div class="gap-2 w-full grid grid-cols-[3fr_1fr]">
             <!-- allow 10 mins to 999 days -->

@@ -298,6 +298,43 @@ RSpec.describe Account do
       end
     end
 
+    context 'when auto_resolve_mode is daily' do
+      let(:daily) { { auto_resolve_after: 30, auto_resolve_mode: 'daily', auto_resolve_time: '18:00', auto_resolve_timezone: 'Asia/Jakarta' } }
+
+      it 'allows a valid schedule' do
+        account.settings = daily
+        expect(account).to be_valid
+
+        account.settings = daily.merge(auto_resolve_time: '00:00', auto_resolve_last_completed_on: '2026-12-01')
+        expect(account).to be_valid
+      end
+
+      it 'rejects an invalid time' do
+        %w[25:00 18.00 8:00].each do |time|
+          account.settings = daily.merge(auto_resolve_time: time)
+          expect(account).to be_invalid
+          expect(account.errors[:auto_resolve_time]).to eq(['must be a 24-hour time in HH:mm format'])
+        end
+      end
+
+      it 'rejects an unknown timezone' do
+        account.settings = daily.merge(auto_resolve_timezone: 'Mars/Olympus')
+        expect(account).to be_invalid
+        expect(account.errors[:auto_resolve_timezone]).to eq(['is not a valid timezone'])
+      end
+
+      it 'requires the time and the timezone' do
+        account.settings = daily.except(:auto_resolve_time, :auto_resolve_timezone)
+        expect(account).to be_invalid
+        expect(account.errors.attribute_names).to contain_exactly(:auto_resolve_time, :auto_resolve_timezone)
+      end
+
+      it 'rejects an unknown mode' do
+        account.settings = daily.merge(auto_resolve_mode: 'hourly')
+        expect(account).to be_invalid
+      end
+    end
+
     context 'when auto_resolve_message' do
       it 'allows string values' do
         account.settings = { auto_resolve_message: 'This conversation has been resolved automatically.' }

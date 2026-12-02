@@ -71,7 +71,9 @@ module ActivityMessageHandler
   end
 
   def auto_resolve_message_key(minutes)
-    if minutes >= 1440 && (minutes % 1440).zero?
+    if account.auto_resolve_daily?
+      { key: 'auto_resolved_daily', time: account.auto_resolve_time }
+    elsif minutes >= 1440 && (minutes % 1440).zero?
       { key: 'auto_resolved_days', count: minutes / 1440 }
     elsif minutes >= 60 && (minutes % 60).zero?
       { key: 'auto_resolved_hours', count: minutes / 60 }
@@ -87,7 +89,7 @@ module ActivityMessageHandler
       I18n.t('conversations.activity.status.contact_resolved', contact_name: Current.contact.name.capitalize)
     elsif resolved?
       message_data = auto_resolve_message_key(auto_resolve_after || 0)
-      I18n.t("conversations.activity.status.#{message_data[:key]}", count: message_data[:count])
+      I18n.t("conversations.activity.status.#{message_data[:key]}", **message_data.except(:key))
     end
   end
 

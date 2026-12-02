@@ -352,6 +352,35 @@ RSpec.describe 'Accounts API', type: :request do
         expect(account.reload.custom_attributes['onboarding_step']).to be_nil
       end
 
+      it 'saves a daily auto-resolve schedule but not the completed date' do
+        patch "/api/v1/accounts/#{account.id}",
+              params: { auto_resolve_after: 30, auto_resolve_mode: 'daily', auto_resolve_time: '18:00',
+                        auto_resolve_timezone: 'Asia/Jakarta', auto_resolve_last_completed_on: '2099-01-01' },
+              headers: admin.create_new_auth_token,
+              as: :json
+
+        expect(response).to have_http_status(:success)
+        expect(account.reload.settings).to include('auto_resolve_mode' => 'daily', 'auto_resolve_time' => '18:00',
+                                                   'auto_resolve_timezone' => 'Asia/Jakarta')
+        expect(account.settings).not_to have_key('auto_resolve_last_completed_on')
+      end
+
+      it 'rejects an invalid daily auto-resolve schedule' do
+        daily = { auto_resolve_after: 30, auto_resolve_mode: 'daily' }
+        [{ auto_resolve_time: '25:00', auto_resolve_timezone: 'Asia/Jakarta' },
+         { auto_resolve_time: '18.00', auto_resolve_timezone: 'Asia/Jakarta' },
+         { auto_resolve_time: '18:00', auto_resolve_timezone: 'Mars/Olympus' },
+         {}].each do |schedule|
+          patch "/api/v1/accounts/#{account.id}",
+                params: daily.merge(schedule),
+                headers: admin.create_new_auth_token,
+                as: :json
+
+          expect(response).to have_http_status(:unprocessable_entity)
+        end
+        expect(account.reload.settings).not_to have_key('auto_resolve_mode')
+      end
+
       it 'Throws error 422' do
         params[:name] = 'test' * 999
 

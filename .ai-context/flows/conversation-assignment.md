@@ -43,3 +43,7 @@ flowchart TD
 ## Auto-resolve
 
 `Account::ConversationsResolutionSchedulerJob` (EE-prepended) and `accounts.settings.auto_resolve_after` (`Account.with_auto_resolve` scope, `app/models/account.rb:113`); scheduled via `TriggerScheduledItemsJob` (every 5 min). Snoozed conversations are reopened by scheduled items (INFERRED).
+
+`Conversations::ResolutionJob` has two modes, set by `settings.auto_resolve_mode` (issue #221; a missing key means `inactivity`):
+- `inactivity`: resolves up to `Limits::BULK_ACTIONS_LIMIT` `open` conversations with `last_activity_at` older than `auto_resolve_after` minutes per tick.
+- `daily`: `auto_resolve_time` (`HH:mm`) in `auto_resolve_timezone` (IANA), validated in `AccountAutoResolveSchedule`. From the first tick at or after that local time, it resolves every `open` conversation with `last_activity_at` before the fixed cutoff (scheduled time − `auto_resolve_after`). Each conversation is row-locked and re-checked against the same scope before the message, label, and resolve, which makes overlapping runs and messages arriving mid-run safe. `auto_resolve_last_completed_on` (local date, job-only, not API-permitted) is written only after an empty sweep, so later ticks of the same date retry the remainder. A passed date is never resumed. The activity message names the schedule time (`auto_resolved_daily`).
