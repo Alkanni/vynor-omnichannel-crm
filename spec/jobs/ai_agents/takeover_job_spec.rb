@@ -88,6 +88,21 @@ RSpec.describe AiAgents::TakeoverJob do
     expect(AiAgent::Takeover.count).to eq(3)
   end
 
+  it 'takes the conversations over in id order, whatever order the database stores them in' do
+    # Inserted from the highest id down while the agent was off, so they stay open and sit in the table in the opposite
+    # order of their ids.
+    connection.update!(status: :inactive)
+    top = Conversation.maximum(:id) + 10
+    [top + 2, top + 1, top].each { |id| create(:conversation, id: id, account: account, inbox: inbox) }
+    connection.update!(status: :active)
+    open_ids = inbox.conversations.open.order(:id).ids
+
+    described_class.perform_now(connection, 1, 'all', admin)
+
+    expect(open_ids.size).to eq(6)
+    expect(AiAgent::Takeover.order(:id).pluck(:conversation_id)).to eq(open_ids)
+  end
+
   it 'stops as soon as the AI agent is switched again' do
     calls = 0
     allow(connection).to receive(:lock!).and_wrap_original do |original|
