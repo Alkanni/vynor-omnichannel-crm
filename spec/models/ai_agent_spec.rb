@@ -366,9 +366,10 @@ RSpec.describe AiAgent do
       copy = ai_agent.duplicate!
 
       expect(copy.knowledge_sources.pluck(:source_type, :title)).to match_array(ai_agent.knowledge_sources.pluck(:source_type, :title))
-      expect(copy.product_options.order(:id).pluck(:kind, :name)).to eq([%w[brand Shell], %w[price_unit Liter], %w[category Oli]])
+      # The copies are made in the order the database returns the records, which is not fixed.
+      expect(copy.product_options.pluck(:kind, :name)).to contain_exactly(%w[brand Shell], %w[price_unit Liter], %w[category Oli])
       fields = %i[sku product_type name description price price_type stock bonus]
-      expect(copy.products.order(:id).pluck(*fields)).to eq(ai_agent.products.order(:id).pluck(*fields))
+      expect(copy.products.pluck(*fields)).to match_array(ai_agent.products.pluck(*fields))
       options = copy.product_options.index_by(&:name)
       expect(copy.products.find_by!(sku: 'BAL-1')).to have_attributes(brand: options['Shell'], category: nil, price_unit: options['Liter'])
       copied_image = copy.products.find_by!(sku: 'BAL-1').image
