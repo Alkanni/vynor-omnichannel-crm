@@ -147,6 +147,34 @@ RSpec.describe AiAgents::KnowledgeRetriever do
     end
   end
 
+  describe 'products' do
+    let(:messages) { [{ role: :user, content: 'harga roti sobek' }] }
+    let(:product) do
+      create(:ai_agent_product, ai_agent: ai_agent, name: 'Roti Sobek', price: 25_000, stock: 12, description: nil,
+                                brand: create(:ai_agent_product_option, ai_agent: ai_agent, kind: 'brand', name: 'Vynor'))
+    end
+
+    it 'sends a product as it is now, whatever its chunk holds, without changing the chunk' do
+      chunk = create_chunk("Product: Roti Sobek\nPrice: IDR 20000.00\nStock: 12", chunkable: product)
+      product.update!(price: 27_000)
+      product.brand.update!(name: 'Vynor Bakery')
+
+      hits = described_class.new(ai_agent: ai_agent, messages: messages).perform.hits
+
+      expect(hits.map { |hit| [hit.chunk.id, hit.chunk.content] })
+        .to eq([[chunk.id, "Product: Roti Sobek\nBrand: Vynor Bakery\nPrice: IDR 27000.00\nStock: 12"]])
+      expect(chunk.reload.content).to eq("Product: Roti Sobek\nPrice: IDR 20000.00\nStock: 12")
+    end
+
+    it 'leaves out the chunk of a deleted product before it is removed' do
+      create_chunk('Product: Roti Sobek', chunkable: product)
+      match = create_chunk('Roti sobek dibuat setiap pagi')
+      product.destroy!
+
+      expect(described_class.new(ai_agent: ai_agent, messages: messages).perform.hits.map(&:chunk)).to eq([match])
+    end
+  end
+
   describe 'promotions' do
     let(:messages) { [{ role: :user, content: 'promo diskon oli mesin' }] }
 

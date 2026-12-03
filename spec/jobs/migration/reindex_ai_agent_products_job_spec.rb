@@ -3,7 +3,7 @@ require 'rails_helper'
 RSpec.describe Migration::ReindexAiAgentProductsJob do
   let(:ai_agent) { create(:ai_agent) }
   let(:text_agent) { create(:ai_agent) }
-  let(:product) { create(:ai_agent_product, ai_agent: ai_agent, name: 'Paket Detailing', price: 750_000, weight: nil, stock: 3, description: nil) }
+  let(:product) { create(:ai_agent_product, ai_agent: ai_agent, name: 'Paket Detailing', price: 750_000, stock: 3, description: nil) }
   let(:text) { create(:ai_agent_knowledge_source, ai_agent: text_agent) }
 
   before do

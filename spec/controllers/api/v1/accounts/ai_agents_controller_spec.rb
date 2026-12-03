@@ -895,6 +895,22 @@ RSpec.describe 'AI Agents API', type: :request do
       expect(log.steps.first['output']['hits'].pluck('content')).to eq(['Jam buka toko: Senin sampai Sabtu', 'Alamat toko: Jalan Merdeka 10'])
     end
 
+    it 'returns and logs the content of a product as it is now, whatever its indexed chunk holds' do
+      create(:installation_config, name: 'AI_AGENT_REQUEST_LOG_ENABLED', value: 'true')
+      ai_agent.knowledge_chunks.delete_all
+      product = create(:ai_agent_product, ai_agent: ai_agent, name: 'Roti Sobek', price: 25_000, stock: 12, description: nil)
+      chunk = ai_agent.knowledge_chunks.create!(account: account, chunkable: product, chunkable_updated_at: product.updated_at,
+                                                content: "Product: Roti Sobek\nPrice: IDR 25000.00\nStock: 12")
+      product.update!(price: 27_000, stock: 0)
+
+      post url, params: { query: 'Harga roti sobek?' }, headers: admin.create_new_auth_token, as: :json
+
+      current = "Product: Roti Sobek\nPrice: IDR 27000.00\nStock: 0 (out of stock)"
+      expect(response.parsed_body['chunks'].sole).to include('content' => current, 'source' => include('type' => 'product'))
+      expect(AiAgent::RequestLog.sole.steps.first['output']['hits'].pluck('content')).to eq([current])
+      expect(chunk.reload.content).to eq("Product: Roti Sobek\nPrice: IDR 25000.00\nStock: 12")
+    end
+
     it 'rejects a blank, non-text, or too long web query' do
       create(:installation_config, name: 'AI_AGENT_WEB_SEARCH_API_KEY', value: 'exa-key')
       ['', '   ', ['jam buka'], 5, 'a' * 201].each do |web_query|

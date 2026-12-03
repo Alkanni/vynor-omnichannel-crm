@@ -39,36 +39,31 @@
       "name": "Oli Mesin 5W-30 4 Liter",
       "description": "Oli mesin sintetis 5W-30 kemasan 4 liter untuk mobil bensin.",
       "price": 420000,
-      "stock": 10,
-      "weight": 3800
+      "stock": 10
     },
     {
       "name": "Aki Kering 45Ah",
       "description": "Aki kering bebas perawatan 45Ah untuk mobil bensin 1.300-1.500 cc.",
       "price": 850000,
-      "stock": 4,
-      "weight": 11000
+      "stock": 4
     },
     {
       "name": "Kampas Rem Depan Avanza",
       "description": "Kampas rem depan untuk Toyota Avanza dan Daihatsu Xenia.",
       "price": 320000,
-      "stock": 6,
-      "weight": 900
+      "stock": 6
     },
     {
       "name": "Wiper Blade Bosch 20 Inci",
       "description": "Wiper blade frameless 20 inci untuk kaca depan.",
       "price": 95000,
-      "stock": 12,
-      "weight": 300
+      "stock": 12
     },
     {
       "name": "Filter Udara Avanza",
       "description": "Filter udara mesin untuk Toyota Avanza dan Daihatsu Xenia.",
       "price": 85000,
-      "stock": 8,
-      "weight": 250
+      "stock": 8
     }
   ],
   "promotions": [

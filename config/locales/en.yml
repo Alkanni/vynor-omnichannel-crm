@@ -473,6 +473,8 @@ en:
       rescheduled: Reschedule
   ai_agents:
     duplicate_name: '%{name} (Copy)'
+    product_options:
+      in_use: '%{name} is used by products, so it cannot be deleted. Pick another option for those products first.'
     bookings:
       requested: '%{agent} recorded booking request #%{id}: %{service}, %{scheduled_at}'
       rescheduled: "%{agent} rescheduled booking #%{id} at the customer's request, for the staff to check: %{changes}"

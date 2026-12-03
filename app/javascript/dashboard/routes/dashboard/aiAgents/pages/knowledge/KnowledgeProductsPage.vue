@@ -9,6 +9,7 @@ import Button from 'dashboard/components-next/button/Button.vue';
 import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import Input from 'dashboard/components-next/input/Input.vue';
+import PaginationFooter from 'dashboard/components-next/pagination/PaginationFooter.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import ConfirmDeleteDialog from '../../components/ConfirmDeleteDialog.vue';
 import ProductFormDialog from '../../components/ProductFormDialog.vue';
@@ -23,12 +24,16 @@ const props = defineProps({
 const emit = defineEmits(['knowledgeChanged']);
 
 const SEARCH_DEBOUNCE_MS = 300;
+// The page size of the products API.
+const PRODUCTS_PER_PAGE = 25;
 
 const { t, locale } = useI18n();
 
 const products = ref([]);
 const currency = ref('');
 const searchQuery = ref('');
+const currentPage = ref(1);
+const totalCount = ref(0);
 const selectedIds = ref([]);
 const isLoading = ref(true);
 const isDeleting = ref(false);
@@ -64,21 +69,46 @@ const deleteDialogDescription = computed(() =>
 );
 
 const formatNumber = value => new Intl.NumberFormat(locale.value).format(value);
-const formatPrice = value =>
-  new Intl.NumberFormat(locale.value, {
+const formatPrice = product => {
+  if (product.price_type === 'contact_for_price') {
+    return t('AI_AGENTS.KNOWLEDGE.PRODUCT.PRICE_CONTACT');
+  }
+
+  let price = new Intl.NumberFormat(locale.value, {
     style: 'currency',
     currency: currency.value,
-  }).format(value);
+  }).format(product.price);
+  if (product.price_unit) {
+    price = t('AI_AGENTS.KNOWLEDGE.PRODUCT.PRICE_PER_UNIT', {
+      price,
+      unit: product.price_unit.name,
+    });
+  }
+  if (product.price_type === 'starting_from') {
+    return t('AI_AGENTS.KNOWLEDGE.PRODUCT.PRICE_STARTING_FROM', { price });
+  }
+  if (product.price_type === 'negotiable') {
+    return t('AI_AGENTS.KNOWLEDGE.PRODUCT.PRICE_NEGOTIABLE', { price });
+  }
+  return price;
+};
 
 const fetchProducts = async () => {
   isLoading.value = true;
   try {
-    const { data } = await AiAgentKnowledgeAPI.getProducts(
-      props.agent.id,
-      searchQuery.value.trim()
-    );
+    const { data } = await AiAgentKnowledgeAPI.getProducts(props.agent.id, {
+      query: searchQuery.value.trim(),
+      page: currentPage.value,
+    });
     products.value = data.payload;
     currency.value = data.currency;
+    totalCount.value = data.meta.count;
+    // Deleting the last products of the last page leaves it empty.
+    if (!data.payload.length && currentPage.value > 1) {
+      currentPage.value -= 1;
+      await fetchProducts();
+      return;
+    }
     const ids = new Set(data.payload.map(product => product.id));
     selectedIds.value = selectedIds.value.filter(id => ids.has(id));
   } catch {
@@ -87,7 +117,15 @@ const fetchProducts = async () => {
     isLoading.value = false;
   }
 };
-const debouncedFetch = debounce(fetchProducts, SEARCH_DEBOUNCE_MS);
+const debouncedFetch = debounce(() => {
+  currentPage.value = 1;
+  fetchProducts();
+}, SEARCH_DEBOUNCE_MS);
+
+const changePage = page => {
+  currentPage.value = page;
+  fetchProducts();
+};
 
 const toggleAll = checked => {
   selectedIds.value = checked ? products.value.map(product => product.id) : [];
@@ -135,7 +173,14 @@ const onProductSaved = async () => {
 };
 
 watch(searchQuery, debouncedFetch);
-watch(() => props.agent.id, fetchProducts, { immediate: true });
+watch(
+  () => props.agent.id,
+  () => {
+    currentPage.value = 1;
+    fetchProducts();
+  },
+  { immediate: true }
+);
 </script>
 
 <template>
@@ -240,28 +285,31 @@ watch(() => props.agent.id, fetchProducts, { immediate: true });
             <span class="truncate text-heading-3 text-n-slate-12">
               {{ product.name }}
             </span>
+            <span
+              data-testid="product-identity"
+              class="flex flex-wrap gap-x-3 text-body-main text-n-slate-11"
+            >
+              <span>
+                {{ t('AI_AGENTS.KNOWLEDGE.PRODUCT.SKU') }}
+                <span class="text-n-slate-12">{{ product.sku }}</span>
+              </span>
+              <span v-if="product.brand">
+                {{ t('AI_AGENTS.KNOWLEDGE.PRODUCT.BRAND') }}
+                <span class="text-n-slate-12">{{ product.brand.name }}</span>
+              </span>
+              <span v-if="product.category">
+                {{ t('AI_AGENTS.KNOWLEDGE.PRODUCT.CATEGORY') }}
+                <span class="text-n-slate-12">{{ product.category.name }}</span>
+              </span>
+            </span>
             <span class="truncate text-body-main text-n-slate-11">
               {{ product.description }}
             </span>
           </span>
         </button>
         <dl
-          class="grid grid-cols-3 gap-4 text-body-main tabular-nums sm:w-[26rem]"
+          class="grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-4 text-body-main tabular-nums sm:w-[28rem]"
         >
-          <div class="flex gap-1">
-            <template v-if="product.weight !== null">
-              <dt class="text-n-slate-10">
-                {{ t('AI_AGENTS.KNOWLEDGE.PRODUCT.WEIGHT') }}
-              </dt>
-              <dd class="text-n-slate-12">
-                {{
-                  t('AI_AGENTS.KNOWLEDGE.PRODUCT.WEIGHT_VALUE', {
-                    weight: formatNumber(product.weight),
-                  })
-                }}
-              </dd>
-            </template>
-          </div>
           <div class="flex gap-1">
             <template v-if="product.stock !== null">
               <dt class="text-n-slate-10">
@@ -273,12 +321,10 @@ watch(() => props.agent.id, fetchProducts, { immediate: true });
             </template>
           </div>
           <div class="flex gap-1">
-            <template v-if="product.price !== null">
-              <dt class="text-n-slate-10">
-                {{ t('AI_AGENTS.KNOWLEDGE.PRODUCT.PRICE') }}
-              </dt>
-              <dd class="text-n-slate-12">{{ formatPrice(product.price) }}</dd>
-            </template>
+            <dt class="shrink-0 text-n-slate-10">
+              {{ t('AI_AGENTS.KNOWLEDGE.PRODUCT.PRICE') }}
+            </dt>
+            <dd class="text-n-slate-12">{{ formatPrice(product) }}</dd>
           </div>
         </dl>
         <Button
@@ -296,12 +342,20 @@ watch(() => props.agent.id, fetchProducts, { immediate: true });
         />
       </li>
     </ul>
+    <PaginationFooter
+      v-if="totalCount > PRODUCTS_PER_PAGE"
+      :current-page="currentPage"
+      :total-items="totalCount"
+      :items-per-page="PRODUCTS_PER_PAGE"
+      @update:current-page="changePage"
+    />
 
     <ProductFormDialog
       ref="formDialogRef"
       :agent-id="agent.id"
       :currency="currency"
       @saved="onProductSaved"
+      @options-changed="fetchProducts"
     />
     <ConfirmDeleteDialog
       ref="deleteDialogRef"

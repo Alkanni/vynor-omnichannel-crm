@@ -6,7 +6,6 @@ FactoryBot.define do
     sequence(:name) { |n| "Product #{n}" }
     description { 'Tune up throttle body' }
     price { 285_000 }
-    weight { 1 }
     stock { 100 }
   end
 end

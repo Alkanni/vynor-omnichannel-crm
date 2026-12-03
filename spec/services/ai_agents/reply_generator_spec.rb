@@ -249,6 +249,28 @@ RSpec.describe AiAgents::ReplyGenerator do
         expect(reply.trace.attributes).to include(scope_decision: 'IN_SCOPE', reply_decision: 'answer', cited_ranks: [1], blocked_reason: nil)
       end
 
+      context 'when the price of a product changed after its chunk was indexed' do
+        let(:messages) { [{ role: :user, content: 'Harga Roti Sobek?' }] }
+        let(:reply_content) { { decision: 'answer', sources: [1], messages: ['Roti Sobek harganya Rp27.000.'] }.to_json }
+
+        before do
+          ai_agent.knowledge_chunks.delete_all
+          product = create(:ai_agent_product, ai_agent: ai_agent, name: 'Roti Sobek', price: 25_000, stock: 12, description: nil)
+          ai_agent.knowledge_chunks.create!(account: ai_agent.account, chunkable: product, chunkable_updated_at: product.updated_at,
+                                            content: "Product: Roti Sobek\nPrice: IDR 25000.00\nStock: 12", embedding: opening_hours,
+                                            embedding_model: 'text-embedding-3-small')
+          product.update!(price: 27_000)
+        end
+
+        it 'sends the model the price the product has now and checks the reply against it' do
+          expect(reply.messages).to eq(['Roti Sobek harganya Rp27.000.'])
+          expect(reply.trace.attributes).to include(reply_decision: 'answer', cited_ranks: [1], blocked_reason: nil)
+          prompt = chat_requests.sole['messages'].first['content']
+          expect(prompt).to include("[1] Product: Roti Sobek\nPrice: IDR 27000.00\nStock: 12")
+          expect(prompt).not_to include('25000')
+        end
+      end
+
       context 'when the answer writes the [rank] of the knowledge it cites' do
         let(:reply_content) { { decision: 'answer', sources: [1], messages: ['Kami buka setiap hari pukul 07.30 - 18.00. [1]'] }.to_json }
         let(:reply) { travel_to(Time.utc(2026, 10, 22, 3, 0)) { described_class.new(ai_agent: ai_agent, messages: messages).perform } }

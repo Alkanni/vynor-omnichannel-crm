@@ -54,22 +54,19 @@
       "name": "Oli Mesin 5W-30 4 Liter",
       "description": "Oli mesin sintetis 5W-30 kemasan 4 liter untuk mobil bensin.",
       "price": 420000,
-      "stock": 10,
-      "weight": 3800
+      "stock": 10
     },
     {
       "name": "Aki Kering 45Ah",
       "description": "Aki kering bebas perawatan 45Ah untuk mobil bensin 1.300-1.500 cc.",
       "price": 850000,
-      "stock": 4,
-      "weight": 11000
+      "stock": 4
     },
     {
       "name": "Kampas Rem Depan Avanza",
       "description": "Kampas rem depan untuk Toyota Avanza dan Daihatsu Xenia.",
       "price": 320000,
-      "stock": 6,
-      "weight": 900
+      "stock": 6
     }
   ],
   "agents": {

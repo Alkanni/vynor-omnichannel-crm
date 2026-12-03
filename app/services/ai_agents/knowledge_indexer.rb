@@ -21,17 +21,41 @@ class AiAgents::KnowledgeIndexer
     AiAgents::TextChunker.split(record.content).map { |chunk| chunk.with(text: "#{record.title}\n\n#{chunk.text}") }
   end
 
-  # A blank price, weight, or stock is left out, so the model never reads it as 0.
+  # The text the model reads about a product, also rendered from the product when a reply finds its chunk (see
+  # AiAgents::KnowledgeRetriever). Blank fields are left out, except stock, whose blank means it is not recorded; the SKU
+  # is internal and stays out.
   def self.product_text(product)
     [
       "Product: #{product.name}",
-      ("Price: #{AiAgent::Product.currency} #{format('%.2f', product.price)}" if product.price),
-      ("Weight: #{product.weight} grams" if product.weight),
-      ("Stock: #{product.stock}" if product.stock),
+      ("Brand: #{product.brand.name}" if product.brand),
+      ("Category: #{product.category.name}" if product.category),
+      product_price(product),
+      "Stock: #{product_stock(product)}",
+      ("Bonus: #{product.bonus}" if product.bonus.present?),
       ("Description: #{product.description}" if product.description.present?)
     ].compact.join("\n")
   end
   private_class_method :product_text
+
+  def self.product_price(product)
+    return 'Price: not listed, the customer must confirm it with the staff' if product.contact_for_price?
+
+    price = "#{AiAgent::Product.currency} #{format('%.2f', product.price)}"
+    price += " per #{product.price_unit.name}" if product.price_unit
+    case product.price_type
+    when 'starting_from' then "Price: starting from #{price}"
+    when 'negotiable' then "Price: #{price}, negotiable"
+    else "Price: #{price}"
+    end
+  end
+  private_class_method :product_price
+
+  def self.product_stock(product)
+    return 'not recorded' if product.stock.nil?
+
+    product.stock.zero? ? '0 (out of stock)' : product.stock.to_s
+  end
+  private_class_method :product_stock
 
   # The dates are written like the current date in the prompt (see AiAgents::ReplyGenerator), so the reply check finds
   # their numbers in the chunk.
