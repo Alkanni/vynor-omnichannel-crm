@@ -34,8 +34,9 @@
 # A booking a customer asked for in a conversation. The AI agent records it, without a status, once the customer confirmed
 # its summary (see AiAgents::ActionSchema and AiAgents::ConversationSession#apply!); staff check it (#review!), which
 # makes it confirmed (Booked), or cancel it with a reason (#cancel!). details holds the agent's own booking fields
-# (AiAgent#booking_fields) as name => value. A booking the customer moved to another date, time, or service is cancelled
-# as replaced, and the booking that replaces it points to it (rescheduled_from).
+# (AiAgent#booking_fields) as name => value. The AI agent changes or cancels a booking the customer still has at their
+# request (#change_for_customer!, #cancel_for_customer!). rescheduled_from links a booking the AI recorded before #227 to
+# the one it replaced, which the AI no longer does.
 #
 # version counts the booking's changes: each change of its fields (see #edit!) and its cancellation add one, while a check
 # does not. reviewed_version is the version a user last checked (reviewed_by, at reviewed_at), so a booking is checked
@@ -64,8 +65,6 @@ class Booking < ApplicationRecord
   # reviewed_version is a check, or an edit that kept the booking checked.
   HISTORY_FIELDS = ['status', *EDITABLE_FIELDS, 'reviewed_version'].freeze
   CANCEL_REASON_MAX_LENGTH = 1_000
-  # The reason of a booking the AI replaced (see #replace_with!), named after the booking that replaces it.
-  REPLACED_REASON = 'Replaced by booking #%<id>s'.freeze
 
   # Each create and change, with who made it: the signed-in user for the staff, whom the gem takes from the request
   # (Audited::Sweeper calls current_user, also set for an access token), and the AI agent for the AI (see
@@ -157,11 +156,29 @@ class Booking < ApplicationRecord
     end
   end
 
-  # The AI moved the customer to replacement, a new booking (see AiAgents::ConversationSession#request_booking!), whose
-  # announcement names this one; the customer gets no message. The caller holds the row lock.
-  def replace_with!(replacement)
-    reason = format(REPLACED_REASON, id: replacement.id)
+  # A change the AI agent made at the customer's request (see AiAgents::ConversationSession#apply!), recorded in the
+  # conversation with each value before and after, as a staff edit is. Values left blank keep the booking's, as do the
+  # agent fields left out, and values it already has change nothing. A new date or time makes it rescheduled, for the
+  # staff to check; any change adds a version, so a checked booking needs checking again, while the status of another
+  # change stays. The caller holds the row lock. Returns the activity message, nil when nothing changed.
+  def change_for_customer!(attributes, ai_agent)
+    assign_attributes(attributes.except(:details).compact_blank.merge(details: details.merge(attributes[:details].to_h.compact_blank)))
+    changed = changes_to_save.slice(*EDITABLE_FIELDS)
+    return if changed.empty?
+
+    rescheduled = changed.key?('scheduled_at')
+    update!(status: rescheduled ? :rescheduled : status, version: version + 1)
+    key = rescheduled ? 'rescheduled' : 'changed'
+    create_activity!(I18n.t("ai_agents.bookings.#{key}", agent: ai_agent.name, id: id, changes: describe_changes(changed)))
+  end
+
+  # The AI agent cancelled the booking at the customer's request (see AiAgents::ConversationSession#apply!), for the reason
+  # they gave, else a default one, recorded in its conversation. The agent's reply told the customer, so no status message
+  # goes out. The caller holds the row lock. Returns the activity message.
+  def cancel_for_customer!(reason, ai_agent)
+    reason ||= I18n.t('ai_agents.bookings.default_cancel_reason')
     update!(status: :cancelled, cancel_reason: reason, version: version + 1, audit_comment: reason)
+    create_activity!(I18n.t('ai_agents.bookings.cancelled', agent: ai_agent.name, id: id, reason: reason))
   end
 
   # A booking template of its agent (see AiAgent::BOOKING_TEMPLATES) with the variables of any message (see Liquidable) and

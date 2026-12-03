@@ -174,77 +174,148 @@ RSpec.describe AiAgents::ConversationSession do
       end
     end
 
-    context 'when the customer reschedules a booking they have' do
+    context 'when the customer changes a booking they have' do
       let!(:held) do
-        create(:booking, account: account, conversation: conversation, status: :confirmed, scheduled_at: Time.utc(2026, 11, 19, 3, 0))
+        create(:booking, account: account, conversation: conversation, ai_agent: ai_agent, status: :confirmed, reviewed_version: 1,
+                         scheduled_at: Time.utc(2026, 11, 19, 3, 0), details: { 'Plat nomor' => 'B 1234 CD' })
       end
+      let(:moved) { booking.merge(id: held.id) }
+      let(:change_arguments) { { handoff: false, labels: [], reason: :transfer_conditions, booking_change: moved } }
 
-      before do
-        ai_agent.update!(booking_confirmed_message: 'Booking dikonfirmasi.', booking_cancelled_message: 'Booking dibatalkan.')
-        held.update!(ai_agent: ai_agent)
-      end
+      before { ai_agent.update!(booking_confirmed_message: 'Booking dikonfirmasi.', booking_cancelled_message: 'Booking dibatalkan.') }
 
-      it 'records the new booking in its place and cancels the earlier one as replaced by it, without a message to the customer' do
-        session.apply!(**arguments, booking: booking.merge(rescheduled_from_id: held.id))
+      it 'moves the booking itself to the new time as rescheduled, for the staff to check again' do
+        expect { session.apply!(**change_arguments) }.not_to change(Booking, :count)
 
-        replacement = conversation.bookings.where(status: nil).sole
-        expect(replacement.rescheduled_from).to eq(held)
-        expect(held.reload).to have_attributes(status: 'cancelled', cancel_reason: "Replaced by booking ##{replacement.id}", version: 2)
-        expect([held.audits.last, replacement.audits.sole]).to match(
-          [have_attributes(user: ai_agent, audited_changes: { 'status' => %w[confirmed cancelled] }, comment: held.cancel_reason),
-           have_attributes(action: 'create', user: ai_agent)]
-        )
-        expect(session.bookings).to eq([replacement])
+        expect(held.reload).to have_attributes(status: 'rescheduled', scheduled_at: Time.utc(2026, 11, 20, 3, 0), version: 2, reviewed_version: 1,
+                                               review_condition: 'recheck_required', rescheduled_from_id: nil)
+        # The history keeps the times as JSON in the time zone of the change.
+        times = [Time.utc(2026, 11, 19, 3, 0), Time.utc(2026, 11, 20, 3, 0)].map { |time| time.in_time_zone.as_json }
+        expect(held.audits.last)
+          .to have_attributes(user: ai_agent, audited_changes: { 'status' => %w[confirmed rescheduled], 'scheduled_at' => times })
         expect(conversation.messages.outgoing).to be_empty
         expect(conversation.messages.activity.pluck(:content))
-          .to include("#{ai_agent.name} recorded booking request ##{replacement.id}: Cuci salon, 2026-11-20 10:00 WIB, " \
-                      "which replaces booking ##{held.id}")
+          .to eq(["#{ai_agent.name} rescheduled booking ##{held.id} at the customer's request, for the staff to check: " \
+                  'Scheduled at: 2026-11-19 10:00 WIB → 2026-11-20 10:00 WIB'])
         expect(conversation.reload.label_list).to eq(['booking'])
+        expect(session.bookings).to eq([held])
       end
 
-      it 'records the new booking without a link when the staff changed the earlier one meanwhile' do
-        held.cancelled!
+      it 'records each move' do
+        session.apply!(**change_arguments)
+        session.apply!(**change_arguments, booking_change: moved.merge(scheduled_at: Time.utc(2026, 11, 21, 3, 0)))
 
-        session.apply!(**arguments, booking: booking.merge(rescheduled_from_id: held.id))
+        expect(held.reload).to have_attributes(status: 'rescheduled', scheduled_at: Time.utc(2026, 11, 21, 3, 0), version: 3)
+        expect(held.audits.where(user: ai_agent).count).to eq(2)
+      end
 
-        expect(conversation.bookings.where(status: nil).sole.rescheduled_from).to be_nil
-        expect(held.reload).to have_attributes(status: 'cancelled', cancel_reason: nil)
+      it 'keeps a booking no one checked yet unchecked, and never books it' do
+        held.update!(status: nil, reviewed_version: nil)
+
+        session.apply!(**change_arguments)
+
+        expect(held.reload).to have_attributes(status: 'rescheduled', review_condition: 'unchecked', reviewed_version: nil, reviewed_at: nil,
+                                               reviewed_by_id: nil)
+      end
+
+      it 'changes nothing when the values are the ones the booking has' do
+        same = moved.merge(scheduled_at: held.scheduled_at, customer_name: '')
+
+        expect { session.apply!(**change_arguments, booking_change: same) }.not_to(change { held.reload.attributes })
+        expect(held.audits.count).to eq(1)
+        expect(conversation.messages.activity).to be_empty
+        expect(conversation.reload.label_list).to be_empty
+      end
+
+      it 'corrects other details without moving the booking, keeping blank values, so a checked booking needs checking again' do
+        held.update!(notes: 'Bawa STNK')
+        correction = moved.merge(scheduled_at: held.scheduled_at, customer_name: '', notes: nil, details: { 'Plat nomor' => 'B 9999 XY' })
+
+        session.apply!(**change_arguments, booking_change: correction)
+
+        expect(held.reload).to have_attributes(status: 'confirmed', version: 2, review_condition: 'recheck_required', customer_name: 'Budi',
+                                               notes: 'Bawa STNK', details: { 'Plat nomor' => 'B 9999 XY' })
+        expect(conversation.messages.activity.pluck(:content))
+          .to eq(["#{ai_agent.name} changed booking ##{held.id} at the customer's request: Details: Plat nomor B 1234 CD → Plat nomor B 9999 XY"])
+        expect(conversation.messages.outgoing).to be_empty
+      end
+
+      it 'tells the staff instead when the new service of a booked booking is booked at that time already' do
+        create(:booking, account: account, status: :confirmed, service: 'Poles body', scheduled_at: held.scheduled_at)
+
+        session.apply!(**change_arguments, booking_change: moved.merge(service: 'Poles body', scheduled_at: held.scheduled_at))
+
+        expect(held.reload).to have_attributes(service: 'Cuci salon', version: 1)
+        expect(conversation.messages.activity.sole.content).to include('because another booking is already booked for that service at that time')
+      end
+
+      it 'changes the booking once when the reply and the Watcher both ask for it' do
+        2.times { session.apply!(**change_arguments) }
+
+        expect(held.reload.version).to eq(2)
+        expect(held.audits.count).to eq(2)
+        expect(conversation.messages.activity.count).to eq(1)
+      end
+
+      it 'leaves a booking the staff cancelled meanwhile as it is' do
+        held.update!(status: :cancelled, cancel_reason: 'Bengkel tutup')
+
+        session.apply!(**change_arguments)
+
+        expect(held.reload).to have_attributes(status: 'cancelled', scheduled_at: Time.utc(2026, 11, 19, 3, 0), version: 1)
+        expect(conversation.messages.activity).to be_empty
       end
     end
 
-    context 'when the customer asks to cancel a booking they have' do
-      let!(:held) { create(:booking, account: account, conversation: conversation, status: :confirmed) }
-      let(:cancellations) { conversation.messages.activity.where("additional_attributes ->> 'ai_agent_booking_cancellation' IS NOT NULL") }
-      let(:cancellation) { { handoff: false, labels: [], reason: :transfer_conditions, booking_cancellation: held.id } }
+    context 'when the customer cancels a booking they have' do
+      let!(:held) { create(:booking, account: account, conversation: conversation, ai_agent: ai_agent, status: :confirmed, reviewed_version: 1) }
+      let(:cancellation) { { handoff: false, labels: [], reason: :transfer_conditions, booking_cancellation: { id: held.id, reason: 'Ada urusan' } } }
 
-      it 'tells the staff once per customer message, with the booking label, and keeps the booking' do
-        create(:message, **message_attributes, content: 'Batalkan booking saya ya')
+      before { ai_agent.update!(booking_cancelled_message: 'Booking dibatalkan.') }
+
+      it 'cancels it with their reason once, when the reply and the Watcher both ask, without the cancelled message' do
+        create(:message, **message_attributes, content: 'Batalkan booking saya ya, ada urusan')
 
         2.times { session.apply!(**cancellation) }
 
-        expect(cancellations.sole.content).to start_with("The customer asked #{ai_agent.name} to cancel booking ##{held.id} (Cuci salon,")
-        expect(held.reload).to be_confirmed
+        expect(held.reload).to have_attributes(status: 'cancelled', cancel_reason: 'Ada urusan', version: 2, review_condition: 'not_applicable')
+        expect(held.audits.last).to have_attributes(user: ai_agent, audited_changes: { 'status' => %w[confirmed cancelled] }, comment: 'Ada urusan')
+        expect(held.audits.count).to eq(2)
+        expect(conversation.messages.activity.pluck(:content))
+          .to eq(["#{ai_agent.name} cancelled booking ##{held.id} at the customer's request. Reason: Ada urusan"])
+        expect(conversation.messages.outgoing).to be_empty
         expect(conversation.reload.label_list).to eq(['booking'])
+        expect(session.bookings).to be_empty
       end
 
-      it 'notes nothing for a booking the customer no longer has' do
-        held.cancelled!
+      it 'gives a cancellation without a reason the default one' do
+        session.apply!(**cancellation, booking_cancellation: { id: held.id, reason: nil })
 
-        session.apply!(**cancellation)
-
-        expect(cancellations).to be_empty
+        expect(held.reload.cancel_reason).to eq("Cancelled at the customer's request")
       end
+    end
+
+    it 'tells the staff once per customer message when a change or cancellation names a booking the customer does not have' do
+      create(:message, **message_attributes, content: 'Batalkan booking saya')
+
+      2.times { session.apply!(handoff: false, labels: [], reason: :transfer_conditions, booking_rejection: :unknown_booking) }
+
+      expect(conversation.messages.activity.sole.content).to eq(
+        "#{ai_agent.name} could not record the booking the customer asked for because the booking to change or cancel is not one the " \
+        'customer has in this conversation. Follow it up with the customer.'
+      )
     end
   end
 
   describe '#bookings' do
-    it 'lists the unchecked and booked bookings of the conversation, soonest first' do
-      later = create(:booking, account: account, conversation: conversation, scheduled_at: 2.days.from_now)
+    it 'lists the bookings of the conversation that are not cancelled, soonest first' do
+      later = create(:booking, account: account, conversation: conversation, scheduled_at: 3.days.from_now)
       sooner = create(:booking, account: account, conversation: conversation, status: :confirmed, scheduled_at: 1.day.from_now)
-      %i[cancelled rescheduled].each { |status| create(:booking, account: account, conversation: conversation, status: status) }
+      moved = create(:booking, account: account, conversation: conversation, status: :rescheduled, scheduled_at: 2.days.from_now)
+      create(:booking, account: account, conversation: conversation, status: :cancelled)
       create(:booking, account: account)
 
-      expect(session.bookings).to eq([sooner, later])
+      expect(session.bookings).to eq([sooner, moved, later])
     end
   end
 

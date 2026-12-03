@@ -53,23 +53,25 @@ RSpec.describe AiAgents::WatchJob do
     end
   end
 
-  context 'when the Watcher finds the cancellation request the reply already noted' do
-    let(:held) { create(:booking, account: account, conversation: conversation, status: :confirmed) }
+  context 'when the Watcher asks for the cancellation the reply already made' do
+    let(:held) { create(:booking, account: account, conversation: conversation, ai_agent: ai_agent, status: :confirmed) }
+    let(:cancellation) { { id: held.id, reason: 'Ada urusan' } }
     let(:result) do
-      AiAgents::Watcher::Result.new(actions: { handoff: false, labels: [], sheet_row: nil, booking: nil, booking_cancellation: held.id },
+      AiAgents::Watcher::Result.new(actions: { handoff: false, labels: [], sheet_row: nil, booking: nil, booking_cancellation: cancellation },
                                     input_tokens: 300, output_tokens: 8, cached_input_tokens: nil)
     end
 
-    it 'does not tell the staff again' do
+    it 'cancels the booking once, with one activity and one entry in its history' do
       ai_agent.update!(booking_enabled: true, booking_conditions: 'Saat customer ingin booking.',
                        booking_label_id: create(:label, account: account, title: 'booking').id)
       AiAgents::ConversationSession.new(conversation: conversation, ai_agent: ai_agent)
-                                   .apply!(handoff: false, labels: [], booking_cancellation: held.id, reason: :transfer_conditions)
+                                   .apply!(handoff: false, labels: [], booking_cancellation: cancellation, reason: :transfer_conditions)
 
       described_class.perform_now(conversation, reply_trace)
 
-      expect(conversation.messages.activity.where("additional_attributes ->> 'ai_agent_booking_cancellation' IS NOT NULL").count).to eq(1)
-      expect(held.reload).to be_confirmed
+      expect(held.reload).to have_attributes(status: 'cancelled', cancel_reason: 'Ada urusan', version: 2)
+      expect(held.audits.where(action: 'update').count).to eq(1)
+      expect(conversation.messages.activity.where("content LIKE '%cancelled booking%'").count).to eq(1)
     end
   end
 
@@ -108,7 +110,7 @@ RSpec.describe AiAgents::WatchJob do
     log = AiAgent::RequestLog.sole
     expect(log).to have_attributes(source: 'watcher', status: 'ok', ai_agent_id: ai_agent.id, conversation_id: conversation.id,
                                    message_id: reply_trace.message_id, reply_trace_id: reply_trace.id,
-                                   output: { 'handoff' => true, 'labels' => [], 'sheet_row' => nil, 'booking' => nil,
+                                   output: { 'handoff' => true, 'labels' => [], 'sheet_row' => nil, 'booking' => nil, 'booking_change' => nil,
                                              'booking_rejection' => nil, 'booking_cancellation' => nil })
     expect(log.input['messages']).to eq([{ 'role' => 'user', 'content' => 'Pelayanannya buruk sekali', 'attachments' => [] }])
     expect(log.steps.sole).to include('step' => 'watcher', 'model' => ai_agent.model, 'output' => { 'handoff' => true },

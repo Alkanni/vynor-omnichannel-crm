@@ -408,6 +408,42 @@ RSpec.describe 'AI Agents API', type: :request do
                                                     'scheduled_at' => '2026-11-20T03:00:00.000Z', 'details' => { 'Plat nomor' => 'B 1' })
     end
 
+    it 'gives the reply the bookings the conversation still has, unsaved, and returns what a live reply would change or cancel' do
+      held = { id: 501, service: 'Cuci salon', scheduled_at: '2026-11-20T03:00:00Z', status: 'confirmed', customer_name: 'Budi',
+               details: { 'Plat nomor' => 'B 1' } }
+      trace = AiAgents::ReplyGenerator::Trace.new(scope: nil, retrieval: nil, web_search: nil, validation: nil, invalid_outputs: [],
+                                                  input_tokens: nil, output_tokens: nil, cached_input_tokens: nil, latency_ms: 10)
+      reply = AiAgents::ReplyGenerator::Reply.new(messages: ['Sudah kami batalkan, Kak.'], handoff: false, labels: [], trace: trace,
+                                                  booking_cancellation: { id: 501, reason: 'Ada urusan' })
+      allow(AiAgents::ReplyGenerator).to receive(:new).and_return(instance_double(AiAgents::ReplyGenerator, perform: reply))
+
+      post url, params: { messages: messages, bookings: [held, { id: 502, service: 'Ganti oli', scheduled_at: '2026-11-21T03:00:00+07:00',
+                                                                 status: nil }] },
+                headers: admin.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:success)
+      expect(response.parsed_body).to include('booking_change' => nil, 'booking_cancellation' => { 'id' => 501, 'reason' => 'Ada urusan' })
+      expected = [have_attributes(id: 501, service: 'Cuci salon', status: 'confirmed', customer_name: 'Budi', new_record?: true,
+                                  scheduled_at: Time.utc(2026, 11, 20, 3, 0), details: { 'Plat nomor' => 'B 1' }),
+                  have_attributes(id: 502, status: nil, scheduled_at: Time.utc(2026, 11, 20, 20, 0))]
+      expect(AiAgents::ReplyGenerator).to have_received(:new).with(hash_including(bookings: match(expected)))
+      expect(Booking.count).to eq(0)
+    end
+
+    it 'refuses bookings that are not those a conversation may still have' do
+      held = { id: 501, service: 'Cuci salon', scheduled_at: '2026-11-20T03:00:00Z', status: nil }
+      [{ bookings: {} }, { bookings: Array.new(6) { |index| held.merge(id: index + 1) } }, { bookings: [held.merge(id: '501')] },
+       { bookings: [held.merge(id: 0)] }, { bookings: [held.merge(service: ' ')] }, { bookings: [held.merge(scheduled_at: 'besok')] },
+       { bookings: [held.merge(status: 'cancelled')] }, { bookings: [held.merge(status: 'requested')] },
+       { bookings: [held.merge(customer_name: 1)] }, { bookings: [held.merge(details: { 'Plat nomor' => 1 })] },
+       { bookings: [held.merge(details: 'B 1')] }].each do |params|
+        post url, params: { messages: messages, **params }, headers: admin.create_new_auth_token, as: :json
+
+        expect(response).to have_http_status(:unprocessable_entity), params.inspect
+        expect(response.parsed_body['error']).to eq('Invalid bookings')
+      end
+    end
+
     it 'returns the booking summary a live reply would end with, or why it shows none' do
       trace = AiAgents::ReplyGenerator::Trace.new(scope: nil, retrieval: nil, web_search: nil, validation: nil, invalid_outputs: [],
                                                   input_tokens: nil, output_tokens: nil, cached_input_tokens: nil, latency_ms: 10)
@@ -450,7 +486,8 @@ RSpec.describe 'AI Agents API', type: :request do
       expect(response).to have_http_status(:success)
       expect(response.parsed_body).to eq(
         'messages' => ['Kami buka 07.30 - 18.00.'], 'handoff' => true, 'labels' => ['booking'], 'sheet_row' => nil, 'booking' => nil,
-        'booking_rejection' => nil, 'booking_missing_fields' => nil, 'booking_summary' => nil, 'booking_summary_rejection' => nil,
+        'booking_rejection' => nil, 'booking_missing_fields' => nil, 'booking_change' => nil, 'booking_cancellation' => nil,
+        'booking_summary' => nil, 'booking_summary_rejection' => nil,
         'model' => ai_agent.model, 'scope' => nil,
         'validation' => nil, 'web' => nil, 'promotion' => nil,
         'retrieval' => {
@@ -467,7 +504,8 @@ RSpec.describe 'AI Agents API', type: :request do
         'tokens' => { 'input' => 120, 'output' => 30, 'cached_input' => 64 }, 'latency_ms' => 850
       )
       expect(AiAgents::ReplyGenerator).to have_received(:new)
-        .with(ai_agent: ai_agent, messages: [{ role: :assistant, content: 'Halo Kak' }, { role: :user, content: 'Jam buka?' }], deadline_ms: 14_000)
+        .with(ai_agent: ai_agent, messages: [{ role: :assistant, content: 'Halo Kak' }, { role: :user, content: 'Jam buka?' }], bookings: [],
+              deadline_ms: 14_000)
       expect(AiAgent::ReplyTrace.count).to eq(0)
     end
 
@@ -671,9 +709,9 @@ RSpec.describe 'AI Agents API', type: :request do
       log = AiAgent::RequestLog.sole
       expect(log).to have_attributes(source: 'playground', status: 'ok', ai_agent_id: ai_agent.id, conversation_id: nil, message_id: nil,
                                      reply_trace_id: nil, output: { 'messages' => ['Buka 08.00, Kak.'], 'handoff' => false, 'labels' => [],
-                                                                    'sheet_row' => nil, 'booking' => nil, 'booking_rejection' => nil,
-                                                                    'booking_missing_fields' => nil, 'booking_cancellation' => nil,
-                                                                    'booking_summary_rejection' => nil })
+                                                                    'sheet_row' => nil, 'booking' => nil, 'booking_change' => nil,
+                                                                    'booking_rejection' => nil, 'booking_missing_fields' => nil,
+                                                                    'booking_cancellation' => nil, 'booking_summary_rejection' => nil })
       expect(log.input['messages']).to eq(messages.map(&:stringify_keys))
       expect(log.steps.sole).to include('step' => 'reply', 'output' => { 'messages' => ['Buka 08.00, Kak.'] })
     end

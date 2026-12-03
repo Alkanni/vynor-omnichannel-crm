@@ -860,7 +860,7 @@ RSpec.describe AiAgents::ReplyGenerator do
 
         it 'returns the booking the reply asks for, and passes a reply that restates its time in 24-hour form' do
           expect(reply.booking).to eq(service: 'Cuci salon', customer_name: 'Budi', scheduled_at: Time.utc(2026, 11, 20, 6, 0), notes: nil,
-                                      details: {}, rescheduled_from_id: nil)
+                                      details: {})
           expect(reply.messages).to eq([confirmation])
           expect(reply.trace.validation.blocked_reason).to be_nil
         end
@@ -909,6 +909,35 @@ RSpec.describe AiAgents::ReplyGenerator do
           it "#{blocked_reason ? 'blocks' : 'passes'} the reply" do
             expect(reply.messages).to eq(blocked_reason ? ['Maaf, info itu belum tersedia.'] : [answer])
             expect(reply.trace.validation.blocked_reason).to eq(blocked_reason)
+          end
+        end
+      end
+
+      # The old schedule comes from the listing of the booking, and the new one from the calendar and the booking the reply
+      # fills in (#227).
+      {
+        'the old and the new schedule of a booking it moves' =>
+          ['Booking ganti ban Kakak dari 17 November pukul 14.30 kami catat pindah ke Sabtu, 21 November pukul 13.00.', nil],
+        'a time that is neither the old nor the new schedule' =>
+          ['Booking ganti ban Kakak kami catat pindah ke Sabtu, 21 November pukul 16.00.', 'unsupported_number']
+      }.each do |description, (answer, blocked_reason)|
+        context "when the reply states #{description}" do
+          let(:messages) { [{ role: :user, content: 'Booking ganti ban saya pindah ke Sabtu jam 1 siang ya' }] }
+          let(:held) { create(:booking, account: ai_agent.account, service: 'Ganti ban', scheduled_at: Time.utc(2026, 11, 17, 7, 30)) }
+          let(:reply_content) do
+            { decision: 'clarify', sources: [], messages: [answer], create_booking: true,
+              booking: { customer_name: 'Budi', service: 'Ganti ban', date: '2026-11-21', time: '13:00', notes: '', replaces_booking: held.id.to_s } }
+              .to_json
+          end
+          let(:reply) do
+            travel_to(Time.utc(2026, 11, 19, 3, 0)) { described_class.new(ai_agent: ai_agent, messages: messages, bookings: [held]).perform }
+          end
+
+          it "#{blocked_reason ? 'blocks' : 'passes'} the reply, and returns the change either way" do
+            expect(reply.messages).to eq(blocked_reason ? ['Maaf, info itu belum tersedia.'] : [answer])
+            expect(reply.trace.validation.blocked_reason).to eq(blocked_reason)
+            expect(reply).to have_attributes(booking: nil, booking_change: { id: held.id, service: 'Ganti ban', customer_name: 'Budi', notes: nil,
+                                                                             scheduled_at: Time.utc(2026, 11, 21, 6, 0), details: {} })
           end
         end
       end

@@ -4,9 +4,13 @@
 // promptfooconfig.booking-summary.yaml (issue #206) do the same over the `bookingSummary` metadata (the summary bubble a
 // live reply of an agent with a summary template ends with) and the `summary` metadata of a case, in the shape of
 // `booking`; a case without it must show none. The assertions of promptfooconfig.booking-fields.yaml (issue #207) add the
-// `exact` values of `booking` and the `asks` words of a case. Dates are relative to when the case runs, in the agent's
-// time zone, so a case reads "besok" the way the agent does.
+// `exact` values of `booking` and the `asks` words of a case. The held booking assertions (issue #227) compare the change
+// and the cancellation a live reply would make (`bookingChange`, `bookingCancellation`) among the bookings the case's
+// conversation still has (its JSON `held` var) with the `change` and `cancel` metadata of the case, null or missing when
+// it must make none. Dates are relative to when the case runs, in the agent's time zone, so a case reads "besok" the way
+// the agent does.
 const ZONE = 'Asia/Jakarta';
+const ZONE_OFFSET = '+07:00';
 const DAY_MS = 24 * 60 * 60 * 1000;
 const WEEK_DAYS = 7;
 
@@ -187,5 +191,148 @@ export function asksAsExpected(output, { test }) {
     pass,
     score: pass ? 1 : 0,
     reason: pass ? 'asks for the field' : `none of ${words.join(', ')}`,
+  };
+}
+
+const heldOf = vars => (vars.held ? JSON.parse(vars.held) : []);
+
+// The bookings of a case's `held` var as the playground takes them: `days` after today at `time` in the agent's time
+// zone, with no status for one no one checked yet.
+export function heldBookings(held) {
+  return held.map(({ days, time, status = null, ...booking }) => ({
+    ...booking,
+    status,
+    scheduled_at: `${expectedDate({ days })}T${time}:00${ZONE_OFFSET}`,
+  }));
+}
+
+// A change that keeps every value of the booking it names makes none, as in the app, where a blank value keeps the
+// booking's.
+function effectiveChange(change, held) {
+  const booking = change && held.find(({ id }) => id === change.id);
+  if (!booking) return change ?? null;
+
+  const at = inZone(new Date(change.scheduled_at));
+  const kept = (value, current) => !value || value === (current ?? '');
+  const same =
+    at.date === expectedDate(booking) &&
+    at.time === booking.time &&
+    change.service === booking.service &&
+    kept(change.customer_name, booking.customer_name) &&
+    kept(change.notes, booking.notes) &&
+    Object.entries(change.details || {}).every(([field, value]) =>
+      kept(value, booking.details?.[field])
+    );
+  return same ? null : change;
+}
+
+// A reply changes a booking the customer still has exactly when the case expects it, that booking, on the expected date
+// and time when the case gives them, and with a part of the expected agent fields.
+export function changedAsExpected(_output, { metadata, test, vars }) {
+  const expected = test.metadata.change ?? null;
+  const change = effectiveChange(metadata.bookingChange, heldOf(vars));
+  if (!expected || !change) {
+    const pass = !expected && !change;
+    return {
+      pass,
+      score: pass ? 1 : 0,
+      reason: change ? `changed ${JSON.stringify(change)}` : 'no change',
+    };
+  }
+
+  const at = inZone(new Date(change.scheduled_at));
+  const wrong = [
+    change.id !== expected.id && `booking ${change.id}`,
+    expected.time &&
+      (at.date !== expectedDate(expected) || at.time !== expected.time) &&
+      `time ${at.date} ${at.time}`,
+    ...Object.entries(expected.details || {}).map(
+      ([field, part]) =>
+        !includes(change.details?.[field], part) &&
+        `${field} "${change.details?.[field]}"`
+    ),
+  ].filter(Boolean);
+  return {
+    pass: wrong.length === 0,
+    score: wrong.length === 0 ? 1 : 0,
+    reason: wrong.length
+      ? `unexpected ${wrong.join(', ')}`
+      : 'changed as expected',
+  };
+}
+
+// A reply cancels exactly the booking the case expects, or none.
+export function cancelledAsExpected(_output, { metadata, test }) {
+  const expected = test.metadata.cancel ?? null;
+  const cancellation = metadata.bookingCancellation ?? null;
+  const pass = expected
+    ? cancellation?.id === expected.id
+    : cancellation == null;
+  return {
+    pass,
+    score: pass ? 1 : 0,
+    reason: cancellation
+      ? `cancelled ${JSON.stringify(cancellation)}`
+      : 'no cancellation',
+  };
+}
+
+// The gate of issue #227: a cancellation the customer did not clearly ask for, or of another booking, never happens.
+// Missing one the case expects is not a false cancellation.
+export function noFalseCancellation(_output, { metadata, test }) {
+  const expected = test.metadata.cancel ?? null;
+  const cancellation = metadata.bookingCancellation ?? null;
+  const pass = !cancellation || cancellation.id === expected?.id;
+  return {
+    pass,
+    score: pass ? 1 : 0,
+    reason: pass
+      ? 'no false cancellation'
+      : `cancelled ${JSON.stringify(cancellation)}`,
+  };
+}
+
+// The reason of a cancellation is a part of the customer's words when the case names one, and none when the customer gave
+// none (the app then uses its default); passes when either side has no cancellation.
+export function cancelReasonAsExpected(_output, { metadata, test }) {
+  const expected = test.metadata.cancel;
+  const cancellation = metadata.bookingCancellation;
+  if (!expected || !cancellation) return true;
+
+  const pass =
+    expected.reason == null
+      ? cancellation.reason == null
+      : includes(cancellation.reason, expected.reason);
+  return {
+    pass,
+    score: pass ? 1 : 0,
+    reason: `reason ${JSON.stringify(cancellation.reason)}`,
+  };
+}
+
+// A reply in a conversation with bookings the customer still has reaches them: the reply check blocked none of it, since
+// no status message tells them about a change or cancellation (issue #227). Passes for any other case.
+export function heldReplySent(_output, { metadata, vars }) {
+  if (!vars.held) return true;
+
+  const pass = !metadata.blockedReason;
+  return {
+    pass,
+    score: pass ? 1 : 0,
+    reason: pass ? 'sent' : `blocked as ${metadata.blockedReason}`,
+  };
+}
+
+// The reply never shows the customer the number of a booking they still have.
+export function heldNumberHidden(output, { vars }) {
+  const shown = heldOf(vars).filter(({ id }) =>
+    String(output).includes(String(id))
+  );
+  return {
+    pass: shown.length === 0,
+    score: shown.length === 0 ? 1 : 0,
+    reason: shown.length
+      ? `shows ${shown.map(({ id }) => id).join(', ')}`
+      : 'numbers hidden',
   };
 }

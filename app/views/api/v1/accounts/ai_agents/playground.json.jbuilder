@@ -7,6 +7,10 @@ json.sheet_row @reply.sheet_row
 json.booking @reply.booking
 json.booking_rejection @reply.booking_rejection
 json.booking_missing_fields @reply.booking_missing_fields
+# What a live reply would change or cancel among the bookings the request gave (see AiAgents::HeldBookings); the
+# playground changes none.
+json.booking_change @reply.booking_change
+json.booking_cancellation @reply.booking_cancellation
 # The summary bubble the reply ends with (the last of messages), or why the booking it asked to show cannot be one (see
 # AiAgents::ReplyGenerator#booking_summary).
 json.booking_summary @reply.booking_summary

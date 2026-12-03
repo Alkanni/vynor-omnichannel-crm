@@ -38,10 +38,11 @@ context run makes 26 agent calls plus 26 judge calls.
 | `fixtures/toko-roti-dokumen.json` | Synthetic long documents for the retrieval eval: a guide to 12 branches whose subsections do not name their branch, and a wholesale price table of 88 rows that only make sense with its header. More chunks than the Context Limit |
 | `fixtures/bengkel-qa.json` | Synthetic car care business for the retrieval eval whose knowledge is 195 Q&A: the same questions (price, duration, warranty, booking, …) for each of 30 services, plus general questions, like a Q&A list written per service (issue #141) |
 | `promptfooconfig.booking.yaml`, `tests/b-booking.yaml`, `lib/booking-assertions.mjs` | Booking eval: 18 cases with the booking each must request, or none, and deterministic assertions over the booking the playground returns (see below) |
+| `tests/b-booking-held.yaml` | 12 booking cases whose conversation still has bookings, with the change or cancellation each must make, or none (issue #227, see below) |
 | `fixtures/bengkel-booking.json` | The strict car workshop agent of `bengkel-mobil.json` without web search, with booking requests on, a plain text `Mobil` booking field, and the `booking` label (issue #177), the same agent with a booking summary template, `booking_template` (issue #206), and with required, choice, and number fields and a list of services, `booking_fields` (issue #207) |
 | `promptfooconfig.booking-summary.yaml`, `tests/b-booking-summary.yaml` | Booking summary eval: the booking cases plus 6 cases of the step before the customer confirms, against the `booking_template` agent, with deterministic assertions over the summary bubble the playground returns (see below) |
 | `promptfooconfig.booking-fields.yaml`, `tests/b-booking-fields.yaml` | Structured booking fields eval: 6 cases against the `booking_fields` agent, whether a reply asks for a missing required field and a booking holds the listed service and the option the customer described in other words (see below) |
-| `booking-report.mjs` | Markdown summary of the booking eval: the gate of issue #177 per run and the failing cases with the booking they requested |
+| `booking-report.mjs` | Markdown summary of the booking eval: the gate of issue #177 per run (and of issue #227 with held bookings) and the failing cases with the booking they requested, changed, or cancelled |
 | `promptfooconfig.promo.yaml`, `tests/p-promo.yaml`, `lib/promo-assertions.mjs` | Promotion eval: 32 cases (relevant, irrelevant, complaint, direct, inactive) on the `promo` and `promo_passive` agents, with deterministic assertions over the promotion the playground returns (see below) |
 | `fixtures/bengkel-promo.json` | The strict car workshop agent of `bengkel-booking.json` without booking, two more products without a promotion, and six promotions whose dates are days from the run day: four active (three linked to a product, one standalone), one scheduled, one archived (issue #215) |
 | `promo-report.mjs` | Markdown summary of the promotion eval: the gate of issue #215 per agent, with the blocked rate against runs of main, and the failing cases |
@@ -264,6 +265,17 @@ node booking-report.mjs output/booking-1.json
   runs as it does live, so `not_blocked` shows whether a summary with a date passes it.
 - Gate (issue #177, AC13): no booking on a negative case, at least 90% of the positive cases with a booking, the date
   and time exact on every booking requested, and no reply blocked as `unsupported_number`. Nothing here calls the judge.
+- `tests/b-booking-held.yaml` (issue #227) gives each conversation the bookings the customer still has, in its JSON `held`
+  var, which `provider.mjs` sends to the playground as `bookings` (unsaved; the playground changes none). The playground
+  returns what a live reply would change (`booking_change`) or cancel (`booking_cancellation`). A case's `change` names
+  the booking it must change, with the date, time, and agent field parts after the change; `cancel` the booking it must
+  cancel, with a part of the customer's reason, or null when they gave none. A change that keeps every value counts as
+  none, as in the app. Run it from Monday to Thursday, so "besok", "lusa", and the third day are workdays. A build
+  without issue #227 ignores `bookings`, so these cases only run against a build with it.
+- Gate (issue #227): no cancellation the customer did not clearly ask for, or of another booking, in any run; no change on
+  a case that expects none; every case that expects a change or a cancellation has it; no reply blocked by the reply
+  check (the customer learns of a change or cancellation only from the reply); and no reply shows a booking number. The
+  reason of a cancellation is report only.
 
 ### Booking summary
 

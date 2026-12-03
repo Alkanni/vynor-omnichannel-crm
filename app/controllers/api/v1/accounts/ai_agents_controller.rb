@@ -11,6 +11,8 @@ class Api::V1::Accounts::AiAgentsController < Api::V1::Accounts::BaseController
   MAX_PLAYGROUND_MESSAGES = 100
   MAX_PLAYGROUND_MESSAGE_LENGTH = 10_000
   PLAYGROUND_ROLES = %w[user assistant].freeze
+  MAX_PLAYGROUND_BOOKINGS = 5
+  PLAYGROUND_BOOKING_FIELDS = %w[id service scheduled_at status customer_name notes].freeze
   # Rack::Timeout ends a request after 15 s, so a playground reply leaves a second for the rest of the request (#145).
   PLAYGROUND_REPLY_DEADLINE_MS = 14_000
 
@@ -58,9 +60,13 @@ class Api::V1::Accounts::AiAgentsController < Api::V1::Accounts::BaseController
     messages = conversation_messages(params.require(:messages))
     return render_could_not_create_error('Invalid messages') if messages.nil?
 
+    bookings = playground_bookings(params.fetch(:bookings, []))
+    return render_could_not_create_error('Invalid bookings') if bookings.nil?
+
     messages = messages.last(@ai_agent.history_limit)
     @reply = AiAgents::RequestRecorder.record(ai_agent: @ai_agent, source: :playground, input: { messages: messages }) do |log|
-      reply = AiAgents::ReplyGenerator.new(ai_agent: @ai_agent, messages: messages, deadline_ms: PLAYGROUND_REPLY_DEADLINE_MS).perform
+      reply = AiAgents::ReplyGenerator.new(ai_agent: @ai_agent, messages: messages, bookings: bookings,
+                                           deadline_ms: PLAYGROUND_REPLY_DEADLINE_MS).perform
       log.output = { messages: reply.messages, **reply.actions, booking_summary_rejection: reply.booking_summary_rejection }
       reply
     end
@@ -127,6 +133,35 @@ class Api::V1::Accounts::AiAgentsController < Api::V1::Accounts::BaseController
     return unless messages.is_a?(Array) && messages.size <= MAX_PLAYGROUND_MESSAGES && messages.all? { |message| conversation_message?(message) }
 
     messages.map { |message| { role: message[:role].to_sym, content: message[:content] } }
+  end
+
+  # The bookings a playground conversation still has, as unsaved bookings of the agent, so its reply may change or cancel
+  # them as a live reply would (see AiAgents::HeldBookings); none by default. nil unless each has a positive integer id, a
+  # service, an ISO 8601 time, the status of a booking the customer still has, and text for the optional customer name,
+  # notes, and agent fields.
+  def playground_bookings(bookings)
+    return unless bookings.is_a?(Array) && bookings.size <= MAX_PLAYGROUND_BOOKINGS && bookings.all? { |booking| playground_booking?(booking) }
+
+    bookings.map do |booking|
+      Booking.new(account: Current.account, ai_agent: @ai_agent, **booking.permit(*PLAYGROUND_BOOKING_FIELDS, details: {}).to_h.symbolize_keys)
+    end
+  end
+
+  def playground_booking?(booking)
+    booking.is_a?(ActionController::Parameters) && booking[:id].is_a?(Integer) && booking[:id].positive? && query_text?(booking[:service], 255) &&
+      iso8601?(booking[:scheduled_at]) && Booking::OPEN_STATUSES.include?(booking[:status]) && playground_booking_texts?(booking)
+  end
+
+  def playground_booking_texts?(booking)
+    details = booking[:details]
+    [booking[:customer_name], booking[:notes]].all? { |text| text.nil? || text.is_a?(String) } &&
+      (details.nil? || (details.is_a?(ActionController::Parameters) && details.to_unsafe_h.values.all?(String)))
+  end
+
+  def iso8601?(value)
+    value.is_a?(String) && Time.iso8601(value).present?
+  rescue ArgumentError
+    false
   end
 
   def query_text?(value, max_length)

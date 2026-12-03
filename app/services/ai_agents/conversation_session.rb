@@ -7,7 +7,6 @@ class AiAgents::ConversationSession
   SHEET_ROW_MARKER = 'ai_agent_sheet_row'.freeze
   WELCOME_MARKER = 'ai_agent_welcome'.freeze
   BOOKING_REJECTED_MARKER = 'ai_agent_booking_rejected'.freeze
-  BOOKING_CANCELLATION_MARKER = 'ai_agent_booking_cancellation'.freeze
   PROMOTION_MARKER = 'ai_agent_promotion'.freeze
 
   pattr_initialize [:conversation!, :ai_agent!]
@@ -64,23 +63,26 @@ class AiAgents::ConversationSession
                     .pluck(Arel.sql("(messages.additional_attributes ->> '#{PROMOTION_MARKER}')::bigint")).uniq
   end
 
-  # booking: the attributes of a Booking the reply asked for, booking_rejection: why one it asked for cannot be a
-  # booking, booking_missing_fields: the required fields it left empty, and booking_cancellation: the id of a booking the
-  # customer asked to cancel (see AiAgents::ActionSchema#parse).
+  # booking: the attributes of a Booking the reply asked for, booking_change: the id and the new values of a booking the
+  # customer still has, booking_rejection: why one it asked for cannot be either, booking_missing_fields: the required
+  # fields it left empty, and booking_cancellation: the id of a booking the customer asked to cancel, with their reason
+  # (see AiAgents::ActionSchema#parse).
   # rubocop:disable Metrics/ParameterLists
-  def apply!(handoff:, labels:, reason:, sheet_row: nil, booking: nil, booking_rejection: nil, booking_missing_fields: nil, booking_cancellation: nil)
+  def apply!(handoff:, labels:, reason:, sheet_row: nil, booking: nil, booking_change: nil, booking_rejection: nil, booking_missing_fields: nil,
+             booking_cancellation: nil)
     add_labels(labels)
     AiAgents::AppendSheetRowJob.perform_later(conversation, sheet_row) if sheet_row
     request_booking!(booking) if booking
+    change_booking!(booking_change) if booking_change
     reject_booking!(booking_rejection, booking_missing_fields) if booking_rejection
-    request_cancellation!(booking_cancellation) if booking_cancellation
+    cancel_booking!(booking_cancellation) if booking_cancellation
     handoff!(reason) if handoff
   end
   # rubocop:enable Metrics/ParameterLists
 
-  # The bookings the customer still has in this conversation: those not checked yet, and the booked ones.
+  # The bookings the customer still has in this conversation: any but the cancelled ones.
   def bookings
-    conversation.bookings.where(status: [nil, 'confirmed']).order(:scheduled_at)
+    conversation.bookings.where(status: Booking::OPEN_STATUSES).order(:scheduled_at)
   end
 
   # Rows the AI wrote to Google Sheets for this conversation, from the activity messages that record them.
@@ -159,27 +161,42 @@ class AiAgents::ConversationSession
     )
   end
 
-  # A booking with the same service and time as one the customer still has is not requested again. The reply and the
-  # Watcher may both ask for it, so the check and the insert run under the conversation's row lock, taken on a copy of
-  # the row so the record in hand is left as it is. A booking that replaces one the customer still has cancels that one as
-  # replaced (see Booking#replace_with!), without a message to the customer, under that booking's row lock, so one the
-  # staff cancelled meanwhile is not replaced and a staff change meanwhile keeps its version. The bookings' history names
-  # the AI agent for both (see Booking#audits).
+  # A booking with the same service and time as one the customer still has is not requested again.
   def request_booking!(attributes)
     customer_name = Booking.ai_customer_name(attributes[:customer_name], conversation.contact)
     return reject_booking!(:missing_customer_name) unless customer_name
 
-    booking = Booking.audit_as(ai_agent) do
+    booking = locked { record_booking!(attributes.merge(customer_name: customer_name)) unless holds_booking?(attributes) }
+    announce_booking!(booking) if booking
+  end
+
+  # A change of a booking the customer still has (see Booking#change_for_customer!), which tells the staff instead when its
+  # new service is booked at that time already (#210).
+  def change_booking!(change)
+    update_held_booking!(change[:id]) { |booking| booking.change_for_customer!(change.except(:id), ai_agent) }
+  rescue CustomExceptions::Booking::SlotTaken
+    reject_booking!(:slot_taken)
+  end
+
+  def cancel_booking!(cancel) = update_held_booking!(cancel[:id]) { |booking| booking.cancel_for_customer!(cancel[:reason], ai_agent) }
+
+  # Runs the change with the booking under its row lock as well, so one the staff cancelled meanwhile stays as it is; the
+  # change returns whether it changed the booking, which then gets the agent's booking label.
+  def update_held_booking!(id, &)
+    changed = locked { bookings.lock.find_by(id: id)&.then(&) }
+    add_booking_label if changed
+  end
+
+  # Runs the block under the conversation's row lock, taken on a copy of the row so the record in hand is left as it is,
+  # since the reply and the Watcher may both ask for the same booking action, which then applies once. The bookings'
+  # history names the AI agent (see Booking#audits).
+  def locked
+    Booking.audit_as(ai_agent) do
       Conversation.transaction do
         Conversation.lock.find(conversation.id)
-        next if holds_booking?(attributes)
-
-        replaced = bookings.lock.find_by(id: attributes[:rescheduled_from_id]) if attributes[:rescheduled_from_id]
-        record_booking!(attributes.merge(customer_name: customer_name, rescheduled_from_id: replaced&.id))
-          .tap { |created| replaced&.replace_with!(created) }
+        yield
       end
     end
-    announce_booking!(booking) if booking
   end
 
   def holds_booking?(attributes)
@@ -193,32 +210,16 @@ class AiAgents::ConversationSession
   # The agent's booking label and an activity message tell the staff, who confirm the booking.
   def announce_booking!(booking)
     add_booking_label
-    key = booking.rescheduled_from_id ? 'rescheduled' : 'requested'
     conversation.messages.create!(
       account_id: conversation.account_id, inbox_id: conversation.inbox_id, message_type: :activity,
-      content: I18n.t("ai_agents.bookings.#{key}", agent: ai_agent.name, id: booking.id, service: booking.service,
-                                                   scheduled_at: local_time(booking), previous: booking.rescheduled_from_id)
+      content: I18n.t('ai_agents.bookings.requested', agent: ai_agent.name, id: booking.id, service: booking.service,
+                                                      scheduled_at: local_time(booking))
     )
   end
 
-  # A cancellation the customer asked for leaves the booking as it is and tells the staff, who cancel it, once per
-  # customer message, as for a rejected booking.
-  def request_cancellation!(id)
-    booking = bookings.find_by(id: id)
-    return if booking.nil? || noted_since_customer_wrote?(BOOKING_CANCELLATION_MARKER)
-
-    add_booking_label
-    conversation.messages.create!(
-      account_id: conversation.account_id, inbox_id: conversation.inbox_id, message_type: :activity,
-      content: I18n.t('ai_agents.bookings.cancellation_requested', agent: ai_agent.name, id: booking.id, service: booking.service,
-                                                                   scheduled_at: local_time(booking)),
-      additional_attributes: { BOOKING_CANCELLATION_MARKER => booking.id }
-    )
-  end
-
-  # A booking the model asked for that cannot be recorded tells the staff why, with the agent's booking label, so they
-  # follow it up with the customer, who was told the staff will confirm it. The reply and the Watcher may both ask for
-  # it after the same customer message, which tells the staff once. fields: the required fields a booking left empty.
+  # A booking action the model asked for that cannot be applied tells the staff why, with the agent's booking label, so
+  # they follow it up with the customer, whom the reply already answered. The reply and the Watcher may both ask for it
+  # after the same customer message, which tells the staff once. fields: the required fields a booking left empty.
   def reject_booking!(reason, fields = nil)
     return if noted_since_customer_wrote?(BOOKING_REJECTED_MARKER)
 
