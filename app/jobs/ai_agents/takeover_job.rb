@@ -1,9 +1,9 @@
 # Takes the open conversations of an inbox over for its AI agent after an administrator turned it on with a takeover
-# scope (see AiAgentInbox#switch!): unassigned takes those without an assignee, all also those people handle. Each
-# conversation moves to pending in its own short transaction under the connection's row lock, which a later switch waits
-# for, so a switch stops the job between two conversations; the conversation is checked again there, since a person may
-# have changed it after it was picked. The AI then answers a customer message still waiting for a reply, unless it is
-# older than UNANSWERED_MESSAGE_MAX_AGE. The administrator is told the outcome (#220).
+# scope (see AiAgentInbox#switch!): unassigned takes those without an assignee, all also those people handle. They are
+# taken in id order (#246), each moving to pending in its own short transaction under the connection's row lock, which a
+# later switch waits for, so a switch stops the job between two conversations; the conversation is checked again there,
+# since a person may have changed it after it was picked. The AI then answers a customer message still waiting for a
+# reply, unless it is older than UNANSWERED_MESSAGE_MAX_AGE. The administrator is told the outcome (#220).
 class AiAgents::TakeoverJob < ApplicationJob
   BATCH_SIZE = 100
   UNANSWERED_MESSAGE_MAX_AGE = 2.hours
@@ -17,8 +17,9 @@ class AiAgents::TakeoverJob < ApplicationJob
 
     Current.user = user
     stopped = catch(:stopped) do
+      # in_batches yields each batch without an order, so its ids would come in the order the table stores them.
       candidates.in_batches(of: BATCH_SIZE) do |batch|
-        batch.ids.each { |id| counts[take_over(connection, id, generation, scope, user)] += 1 }
+        batch.order(:id).ids.each { |id| counts[take_over(connection, id, generation, scope, user)] += 1 }
       end
       false
     end
