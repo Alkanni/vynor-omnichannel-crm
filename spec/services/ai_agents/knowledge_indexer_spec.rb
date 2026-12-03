@@ -15,7 +15,7 @@ RSpec.describe AiAgents::KnowledgeIndexer do
   it 'indexes ready knowledge sources and products and records the training time' do
     text = create(:ai_agent_knowledge_source, ai_agent: ai_agent)
     qa = create(:ai_agent_knowledge_source, :qa, ai_agent: ai_agent)
-    create(:ai_agent_product, ai_agent: ai_agent, name: 'Paket Detailing', price: 750_000, weight: nil, stock: 3, description: nil)
+    create(:ai_agent_product, ai_agent: ai_agent, name: 'Paket Detailing', price: 750_000, stock: 3, description: nil)
     create(:ai_agent_knowledge_source, ai_agent: ai_agent, source_type: :website, external_url: 'https://example.com', content: nil)
 
     indexer.perform
@@ -30,17 +30,31 @@ RSpec.describe AiAgents::KnowledgeIndexer do
     expect(ai_agent.reload.trained_at).to be_present
   end
 
-  it 'writes the recorded numbers of a product, 0 too, with the price in the installation currency, and leaves out blank ones' do
+  it 'writes brand, category, the price by price type with its unit, stock, and bonus of a product, without its SKU' do
     create(:installation_config, name: 'AI_AGENT_PRODUCT_CURRENCY', value: 'USD')
-    create(:ai_agent_product, ai_agent: ai_agent, name: 'Roti Sobek', price: 0, weight: 400, stock: 0, description: 'Gratis untuk pembeli pertama')
-    create(:ai_agent_product, ai_agent: ai_agent, name: 'Konsultasi', price: nil, weight: nil, stock: nil, description: nil)
+    shell = create(:ai_agent_product_option, ai_agent: ai_agent, kind: 'brand', name: 'Shell')
+    oil = create(:ai_agent_product_option, ai_agent: ai_agent, kind: 'category', name: 'Oli Mesin')
+    liter = create(:ai_agent_product_option, ai_agent: ai_agent, kind: 'price_unit', name: 'Liter')
+    create(:ai_agent_product, ai_agent: ai_agent, sku: 'OLI-1', name: 'Helix', brand: shell, category: oil, price: 150_000, price_unit: liter,
+                              stock: 20, bonus: 'Gratis pasang', description: 'Oli full synthetic')
+    create(:ai_agent_product, ai_agent: ai_agent, name: 'Roti Sobek', price: 0, price_type: 'fixed', stock: 0,
+                              description: 'Gratis untuk pembeli pertama')
+    create(:ai_agent_product, ai_agent: ai_agent, name: 'Paket Servis', price: 500_000, price_type: 'starting_from', price_unit: liter, stock: 5,
+                              description: nil)
+    create(:ai_agent_product, ai_agent: ai_agent, name: 'Mobil Bekas', price: 90_000_000, price_type: 'negotiable', stock: 1, description: nil)
+    create(:ai_agent_product, ai_agent: ai_agent, name: 'Konsultasi', price: nil, price_type: 'contact_for_price', stock: nil, description: nil)
 
     indexer.perform
 
     expect(ai_agent.knowledge_chunks.pluck(:content)).to contain_exactly(
-      "Product: Roti Sobek\nPrice: USD 0.00\nWeight: 400 grams\nStock: 0\nDescription: Gratis untuk pembeli pertama",
-      'Product: Konsultasi'
+      "Product: Helix\nBrand: Shell\nCategory: Oli Mesin\nPrice: USD 150000.00 per Liter\nStock: 20\nBonus: Gratis pasang\n" \
+      'Description: Oli full synthetic',
+      "Product: Roti Sobek\nPrice: USD 0.00\nStock: 0 (out of stock)\nDescription: Gratis untuk pembeli pertama",
+      "Product: Paket Servis\nPrice: starting from USD 500000.00 per Liter\nStock: 5",
+      "Product: Mobil Bekas\nPrice: USD 90000000.00, negotiable\nStock: 1",
+      "Product: Konsultasi\nPrice: not listed, the customer must confirm it with the staff\nStock: not recorded"
     )
+    expect(ai_agent.knowledge_chunks.pluck(:content).join).not_to include('OLI-1', 'PRD-')
   end
 
   describe 'promotions' do

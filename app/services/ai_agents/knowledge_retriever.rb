@@ -11,6 +11,11 @@
 # go to the chunks after them. Once the conversation session mentioned AiAgent::Promotion::SESSION_LIMIT promotions, only
 # those are searched (see AiAgent::Promotion.mentionable).
 #
+# A product chunk is searched while its product exists, and the content of one that is found is rendered from the product
+# as it is now (in memory, the chunk is not saved): its embedding and stored text only match it, so the price and stock the
+# model, the reply check, the Retrieval Test, and the request log get are current even before the product is indexed again
+# or when that failed. A renamed product is found by its new name once it is indexed again.
+#
 # A follow-up question often leaves out its subject ("How much for 4?"), so a conversation with earlier customer turns
 # is searched twice: with the latest turn, and with that turn joined to the ones before it. The first keeps a change of
 # topic in the results, and the second counts less when the latest turn names its own subject (see
@@ -110,15 +115,29 @@ class AiAgents::KnowledgeRetriever
 
     vectors = embedding_model ? AiAgents::LlmClient.new.embed(queries, input_type: :query) : []
     AiAgents::RequestRecorder.step(:retrieval, { mode: mode, queries: queries }) do |step|
-      ranked(chunks, queries, vectors).tap { |hits| step.output = { hits: hits.map { |hit| logged_hit(hit) } } }
+      with_current_products(ranked(chunks, queries, vectors)).tap { |hits| step.output = { hits: hits.map { |hit| logged_hit(hit) } } }
     end
   end
 
   def searched_chunks(embedding_model)
     chunks = ai_agent.knowledge_chunks.searchable(embedding_model)
     promotion = AiAgent::Promotion.name
+    product = AiAgent::Product.name
     mentionable = ai_agent.promotions.mentionable(ai_agent.current_date, Array(mentioned_promotion_ids)).select(:id)
-    chunks.where.not(chunkable_type: promotion).or(chunks.where(chunkable_type: promotion, chunkable_id: mentionable))
+    chunks.where.not(chunkable_type: [promotion, product])
+          .or(chunks.where(chunkable_type: promotion, chunkable_id: mentionable))
+          .or(chunks.where(chunkable_type: product, chunkable_id: ai_agent.products.select(:id)))
+  end
+
+  # Sets the content of each product hit to the text of its product now (see AiAgents::KnowledgeIndexer.chunks).
+  def with_current_products(hits)
+    product_hits = hits.select { |hit| hit.chunk.chunkable_type == AiAgent::Product.name }
+    products = ai_agent.products.includes(:brand, :category, :price_unit).where(id: product_hits.map { |hit| hit.chunk.chunkable_id }).index_by(&:id)
+    product_hits.each do |hit|
+      product = products[hit.chunk.chunkable_id]
+      hit.chunk.content = AiAgents::KnowledgeIndexer.chunks(product).sole.text if product
+    end
+    hits
   end
 
   def ranked(chunks, queries, vectors)

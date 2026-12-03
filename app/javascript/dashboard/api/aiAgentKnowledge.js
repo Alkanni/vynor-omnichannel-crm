@@ -14,6 +14,10 @@ class AiAgentKnowledgeAPI extends ApiClient {
     return `${this.url}/${agentId}/products`;
   }
 
+  productOptionsUrl(agentId) {
+    return `${this.url}/${agentId}/product_options`;
+  }
+
   promotionsUrl(agentId) {
     return `${this.url}/${agentId}/promotions`;
   }
@@ -76,8 +80,11 @@ class AiAgentKnowledgeAPI extends ApiClient {
     return axios.post(this.sourcesUrl(agentId), formData, { onUploadProgress });
   }
 
-  getProducts(agentId, query) {
-    return axios.get(this.productsUrl(agentId), { params: { q: query } });
+  // A page of products with page, else all of them; query matches the name or the SKU.
+  getProducts(agentId, { query, page } = {}) {
+    return axios.get(this.productsUrl(agentId), {
+      params: { q: query, page },
+    });
   }
 
   createProduct(agentId, formData) {
@@ -94,6 +101,23 @@ class AiAgentKnowledgeAPI extends ApiClient {
 
   bulkDeleteProducts(agentId, ids) {
     return axios.post(`${this.productsUrl(agentId)}/bulk_destroy`, { ids });
+  }
+
+  // The brands, categories, and price units of the products, of every kind.
+  getProductOptions(agentId) {
+    return axios.get(this.productOptionsUrl(agentId));
+  }
+
+  createProductOption(agentId, { kind, name }) {
+    return axios.post(this.productOptionsUrl(agentId), { kind, name });
+  }
+
+  updateProductOption(agentId, id, name) {
+    return axios.patch(`${this.productOptionsUrl(agentId)}/${id}`, { name });
+  }
+
+  deleteProductOption(agentId, id) {
+    return axios.delete(`${this.productOptionsUrl(agentId)}/${id}`);
   }
 
   // status is active, scheduled, or archived; blank returns every promotion.

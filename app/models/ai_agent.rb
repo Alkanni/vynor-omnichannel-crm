@@ -80,6 +80,8 @@ class AiAgent < ApplicationRecord
   belongs_to :account
   has_many :knowledge_sources, class_name: 'AiAgent::KnowledgeSource', dependent: :destroy
   has_many :products, class_name: 'AiAgent::Product', dependent: :destroy
+  # After products, which reference them.
+  has_many :product_options, class_name: 'AiAgent::ProductOption', dependent: :destroy
   has_many :promotions, class_name: 'AiAgent::Promotion', dependent: :destroy
   has_many :knowledge_chunks, class_name: 'AiAgent::KnowledgeChunk', dependent: :delete_all
   has_many :reply_traces, class_name: 'AiAgent::ReplyTrace', dependent: :delete_all
@@ -191,7 +193,8 @@ class AiAgent < ApplicationRecord
       copy.assign_attributes(trained_at: nil, training_error: nil, training_failed_at: nil)
       copy.save!
       knowledge_sources.each { |source| source.copy_to!(copy) }
-      product_copies = products.to_h { |product| [product.id, product.copy_to!(copy)] }
+      option_copies = product_options.to_h { |option| [option.id, option.copy_to!(copy)] }
+      product_copies = products.to_h { |product| [product.id, product.copy_to!(copy, option_copies)] }
       promotions.each { |promotion| promotion.copy_to!(copy, product_copies) }
       copy
     end

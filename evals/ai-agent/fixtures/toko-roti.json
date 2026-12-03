@@ -29,8 +29,7 @@
       "name": "Roti Sobek Coklat",
       "description": "Roti sobek lembut isi coklat.",
       "price": 25000,
-      "stock": 12,
-      "weight": 400
+      "stock": 12
     }
   ],
   "agents": {

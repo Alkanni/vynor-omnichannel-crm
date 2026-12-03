@@ -350,19 +350,29 @@ RSpec.describe AiAgent do
   end
 
   describe '#duplicate!' do
-    it 'copies knowledge sources and products including images' do
+    it 'copies knowledge sources, product options, and products with their SKUs, fields, options, and images' do
       ai_agent.save!
       create(:ai_agent_knowledge_source, ai_agent: ai_agent, title: 'Default', content: 'Sejarah Grand Sehat')
       create(:ai_agent_knowledge_source, :qa, ai_agent: ai_agent)
-      product = build(:ai_agent_product, ai_agent: ai_agent, name: 'Balance arm')
+      brand = create(:ai_agent_product_option, ai_agent: ai_agent, kind: 'brand', name: 'Shell')
+      unit = create(:ai_agent_product_option, ai_agent: ai_agent, kind: 'price_unit', name: 'Liter')
+      create(:ai_agent_product_option, ai_agent: ai_agent, kind: 'category', name: 'Oli')
+      product = build(:ai_agent_product, ai_agent: ai_agent, name: 'Balance arm', sku: 'BAL-1', brand: brand, price_unit: unit,
+                                         price_type: 'starting_from', bonus: 'Gratis pasang')
       product.image.attach(io: Rails.root.join('spec/assets/avatar.png').open, filename: 'avatar.png', content_type: 'image/png')
       product.save!
+      create(:ai_agent_product, ai_agent: ai_agent, name: 'Konsultasi', price: nil, price_type: 'contact_for_price', stock: nil)
 
       copy = ai_agent.duplicate!
 
       expect(copy.knowledge_sources.pluck(:source_type, :title)).to match_array(ai_agent.knowledge_sources.pluck(:source_type, :title))
-      expect(copy.products.pluck(:name, :price, :weight, :stock)).to eq(ai_agent.products.pluck(:name, :price, :weight, :stock))
-      copied_image = copy.products.first.image
+      # The copies are made in the order the database returns the records, which is not fixed.
+      expect(copy.product_options.pluck(:kind, :name)).to contain_exactly(%w[brand Shell], %w[price_unit Liter], %w[category Oli])
+      fields = %i[sku product_type name description price price_type stock bonus]
+      expect(copy.products.pluck(*fields)).to match_array(ai_agent.products.pluck(*fields))
+      options = copy.product_options.index_by(&:name)
+      expect(copy.products.find_by!(sku: 'BAL-1')).to have_attributes(brand: options['Shell'], category: nil, price_unit: options['Liter'])
+      copied_image = copy.products.find_by!(sku: 'BAL-1').image
       expect(copied_image).to be_attached
       expect(copied_image.blob_id).not_to eq(product.image.blob_id)
     end

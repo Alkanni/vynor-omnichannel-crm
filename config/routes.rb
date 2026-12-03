@@ -103,6 +103,7 @@ Rails.application.routes.draw do
               resources :products, only: [:index, :create, :update, :destroy] do
                 post :bulk_destroy, on: :collection
               end
+              resources :product_options, only: [:index, :create, :update, :destroy]
               resources :promotions, only: [:index, :create, :update, :destroy] do
                 post :bulk_destroy, on: :collection
               end

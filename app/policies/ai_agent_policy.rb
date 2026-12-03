@@ -38,4 +38,9 @@ class AiAgentPolicy < ApplicationPolicy
   def retrieval_test?
     @account_user.administrator?
   end
+
+  # Adding, renaming, and deleting the brands, categories, and price units of the products.
+  def product_options_manage?
+    @account_user.administrator?
+  end
 end

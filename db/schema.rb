@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_02_000000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_03_000000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_stat_statements"
@@ -233,6 +233,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_000000) do
     t.index ["ai_agent_id", "source_type"], name: "index_ai_agent_knowledge_sources_on_agent_and_type"
   end
 
+  create_table "ai_agent_product_options", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "ai_agent_id", null: false
+    t.string "kind", null: false
+    t.string "name", limit: 100, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index "ai_agent_id, kind, lower((name)::text)", name: "index_ai_agent_product_options_on_agent_kind_name", unique: true
+    t.index ["account_id"], name: "index_ai_agent_product_options_on_account_id"
+    t.check_constraint "kind::text = ANY (ARRAY['brand'::character varying, 'category'::character varying, 'price_unit'::character varying]::text[])", name: "ai_agent_product_options_kind"
+  end
+
   create_table "ai_agent_products", force: :cascade do |t|
     t.bigint "account_id", null: false
     t.bigint "ai_agent_id", null: false
@@ -243,8 +255,22 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_000000) do
     t.integer "stock"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "sku", limit: 64, null: false
+    t.string "product_type", default: "simple", null: false
+    t.bigint "brand_id"
+    t.bigint "category_id"
+    t.string "price_type"
+    t.bigint "price_unit_id"
+    t.text "bonus"
     t.index ["account_id"], name: "index_ai_agent_products_on_account_id"
+    t.index ["ai_agent_id", "sku"], name: "index_ai_agent_products_on_ai_agent_id_and_sku", unique: true
     t.index ["ai_agent_id"], name: "index_ai_agent_products_on_ai_agent_id"
+    t.index ["brand_id"], name: "index_ai_agent_products_on_brand_id"
+    t.index ["category_id"], name: "index_ai_agent_products_on_category_id"
+    t.index ["price_unit_id"], name: "index_ai_agent_products_on_price_unit_id"
+    t.check_constraint "(NOT price_type::text IS DISTINCT FROM 'contact_for_price'::text) = (price IS NULL)", name: "ai_agent_products_contact_for_price"
+    t.check_constraint "price_type::text = ANY (ARRAY['fixed'::character varying, 'starting_from'::character varying, 'negotiable'::character varying, 'contact_for_price'::character varying]::text[])", name: "ai_agent_products_price_type"
+    t.check_constraint "sku::text ~ '^[A-Z0-9][A-Z0-9._-]*$'::text", name: "ai_agent_products_sku_format"
   end
 
   create_table "ai_agent_promotion_products", force: :cascade do |t|
@@ -1844,6 +1870,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_000000) do
 
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
+  add_foreign_key "ai_agent_products", "ai_agent_product_options", column: "brand_id", on_delete: :restrict
+  add_foreign_key "ai_agent_products", "ai_agent_product_options", column: "category_id", on_delete: :restrict
+  add_foreign_key "ai_agent_products", "ai_agent_product_options", column: "price_unit_id", on_delete: :restrict
   add_foreign_key "campaign_recipients", "accounts", on_delete: :cascade
   add_foreign_key "campaign_recipients", "campaigns", on_delete: :cascade
   add_foreign_key "campaign_recipients", "contacts", on_delete: :cascade
