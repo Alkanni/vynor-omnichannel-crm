@@ -173,6 +173,27 @@ RSpec.describe AiAgents::KnowledgeRetriever do
 
       expect(described_class.new(ai_agent: ai_agent, messages: messages).perform.hits.map(&:chunk)).to eq([match])
     end
+
+    it 'sends a variable product with its variants as they are now, and says the knowledge has one' do
+      variable = create(:ai_agent_variable_product, ai_agent: ai_agent, name: 'Roti Sobek', description: nil, variant_names: ['Cokelat'])
+      create_chunk("Product: Roti Sobek\nVariants (each has its own price and stock):\n- Cokelat: Price: IDR 150000.00; Stock: 10",
+                   chunkable: variable)
+      variable.add_variant!(variant_name: 'Keju', price: 27_000, stock: 0)
+
+      result = described_class.new(ai_agent: ai_agent, messages: messages).perform
+
+      expect(result.hits.sole.chunk.content).to eq(
+        "Product: Roti Sobek\nVariants (each has its own price and stock):\n- Cokelat: Price: IDR 150000.00; Stock: 10\n" \
+        '- Keju: Price: IDR 27000.00; Stock: 0 (out of stock)'
+      )
+      expect(result.variable_products?).to be(true)
+    end
+
+    it 'says the knowledge has no variable product when it has only simple products' do
+      create_chunk('Product: Roti Sobek', chunkable: product)
+
+      expect(described_class.new(ai_agent: ai_agent, messages: messages).perform.variable_products?).to be(false)
+    end
   end
 
   describe 'promotions' do

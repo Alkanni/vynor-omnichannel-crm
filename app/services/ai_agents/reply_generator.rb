@@ -204,7 +204,7 @@ class AiAgents::ReplyGenerator
   end
 
   def reply_rules
-    AiAgents::ReplyValidator::INSTRUCTIONS if ai_agent.scope_strict?
+    AiAgents::ReplyValidator.instructions(variants: retrieval.variable_products?) if ai_agent.scope_strict?
   end
 
   # Kept, so the check of the reply sees the time the prompt gave.
@@ -222,7 +222,8 @@ class AiAgents::ReplyGenerator
       entries = retrieval.knowledge_hits.map do |hit|
         "[#{hit.rank}] #{ai_agent.scope_strict? ? hit.chunk.content.gsub(/[<>]/, ESCAPED_MARKUP) : hit.chunk.content}"
       end
-      "#{KNOWLEDGE_INSTRUCTIONS}\n<knowledge>\n#{entries.join("\n\n")}\n</knowledge>"
+      rules = [KNOWLEDGE_INSTRUCTIONS, (AiAgents::KnowledgeIndexer::VARIANT_INSTRUCTIONS if retrieval.variable_products?)].join
+      "#{rules}\n<knowledge>\n#{entries.join("\n\n")}\n</knowledge>"
     end
   end
 

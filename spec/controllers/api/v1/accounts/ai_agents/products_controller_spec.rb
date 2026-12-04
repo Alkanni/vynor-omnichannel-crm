@@ -193,4 +193,141 @@ RSpec.describe 'AI Agent products API', type: :request do
       expect(AiAgent::Product.exists?(product.id)).to be(true)
     end
   end
+
+  describe 'variable products and variants (#237)' do
+    let(:parent) { create(:ai_agent_variable_product, ai_agent: ai_agent, name: 'Helix Ultra', brand: brand, variant_names: ['5W-30 / 1L']) }
+    let(:variant) { parent.variants.first }
+
+    it 'lists simple and variable products, each variable product once with its variants, and finds one by a variant name or SKU' do
+      simple = create(:ai_agent_product, ai_agent: ai_agent, name: 'Stabill')
+      second = parent.add_variant!(sku: 'HX-4L', variant_name: '5W-30 / 4L', price: 550_000, price_unit: unit, stock: 0)
+
+      get base_url, params: { page: 1 }, headers: admin.create_new_auth_token, as: :json
+
+      expect(response.parsed_body['payload'].pluck('id')).to eq([parent.id, simple.id])
+      expect(response.parsed_body['meta']['count']).to eq(2)
+      listed = response.parsed_body['payload'].first
+      expect(listed).to include('product_type' => 'variable', 'name' => 'Helix Ultra', 'brand' => include('name' => 'Shell'), 'price' => nil,
+                                'stock' => nil, 'variant_name' => nil, 'parent_id' => nil)
+      expect(listed['variants']).to match(
+        [include('id' => variant.id, 'product_type' => 'variant', 'variant_name' => '5W-30 / 1L', 'parent_id' => parent.id, 'name' => nil,
+                 'price' => 150_000.0, 'stock' => 10),
+         include('id' => second.id, 'sku' => 'HX-4L', 'variant_name' => '5W-30 / 4L', 'price' => 550_000.0, 'stock' => 0,
+                 'price_unit' => include('name' => 'Liter'))]
+      )
+      expect(response.parsed_body['payload'].last).not_to have_key('variants')
+
+      %w[4l hx-4].each do |query|
+        get base_url, params: { q: query }, headers: admin.create_new_auth_token, as: :json
+        expect(response.parsed_body['payload'].pluck('id')).to eq([parent.id]), query
+      end
+    end
+
+    it 'creates a variable product with its variants in one request, recording who created each' do
+      post base_url, params: { product_type: 'variable', sku: 'HX', name: 'Helix Ultra', description: 'Oli mesin', brand_id: brand.id,
+                               variants: [{ sku: 'hx-1l', variant_name: '5W-30 / 1L', price: '150000', price_unit_id: unit.id, stock: '20',
+                                            bonus: 'Gratis pasang' },
+                                          { sku: '', variant_name: '5W-30 / 4L', price: '', price_type: 'contact_for_price', stock: '' }] },
+                     headers: admin.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:success)
+      product = ai_agent.products.variable.sole
+      expect(product).to have_attributes(sku: 'HX', name: 'Helix Ultra', brand: brand, price: nil, stock: nil)
+      expect(product.variants.map { |item| [item.sku, item.variant_name, item.price, item.price_type, item.stock, item.price_unit] }).to match(
+        [['HX-1L', '5W-30 / 1L', 150_000, nil, 20, unit], [match(/\APRD-[A-Z0-9]{8}\z/), '5W-30 / 4L', nil, 'contact_for_price', nil, nil]]
+      )
+      expect([product, *product.variants].map { |item| item.audits.sole.user }).to eq([admin, admin, admin])
+      expect(response.parsed_body).to include('product_type' => 'variable', 'variants' => all(include('product_type' => 'variant')))
+    end
+
+    it 'rejects a variable product without variants, with variant names alike, with a taken SKU, or with a price, saving nothing' do
+      create(:ai_agent_product, ai_agent: ai_agent, sku: 'SIMPLE-1')
+      [
+        { name: 'Helix' },
+        { name: 'Helix', variants: [{ variant_name: '5W-30 / 1L', price: '1' }, { variant_name: ' 5w-30 / 1l ', price: '2' }] },
+        { name: 'Helix', variants: [{ sku: 'simple-1', variant_name: '1L', price: '1' }] },
+        { name: 'Helix', price: '1', variants: [{ variant_name: '1L', price: '1' }] }
+      ].each do |params|
+        post base_url, params: params.merge(product_type: 'variable'), headers: admin.create_new_auth_token, as: :json
+
+        expect(response).to have_http_status(:unprocessable_entity), params.inspect
+      end
+      expect(ai_agent.products.count).to eq(1)
+    end
+
+    it 'adds a variant with its own or a generated SKU and an image to a variable product' do
+      image = fixture_file_upload(Rails.root.join('spec/assets/avatar.png'), 'image/png')
+
+      post "#{base_url}/#{parent.id}/variants", params: { sku: 'hx-4l', variant_name: '5W-30 / 4L', price: '550000', price_type: 'starting_from',
+                                                          stock: '3', bonus: 'Gratis', image: image },
+                                                headers: admin.create_new_auth_token
+      expect(response).to have_http_status(:success)
+      expect(response.parsed_body).to include('sku' => 'HX-4L', 'product_type' => 'variant', 'parent_id' => parent.id, 'image_url' => be_present)
+
+      post "#{base_url}/#{parent.id}/variants", params: { variant_name: '0W-20 / 1L', price: '160000' }, headers: admin.create_new_auth_token,
+                                                as: :json
+      expect(response.parsed_body['sku']).to match(/\APRD-[A-Z0-9]{8}\z/)
+      expect(parent.variants.reload.map(&:variant_name)).to eq(['5W-30 / 1L', '5W-30 / 4L', '0W-20 / 1L'])
+      expect(parent.variants.second.audits.sole.user).to eq(admin)
+    end
+
+    it 'rejects a variant of a simple product or a variant, or with a name the parent has, and finds no parent of another agent or account' do
+      simple = create(:ai_agent_product, ai_agent: ai_agent)
+      other_agent = create(:ai_agent_variable_product, ai_agent: create(:ai_agent, account: account))
+      other_account = create(:ai_agent_variable_product)
+
+      [[simple, :unprocessable_entity], [variant, :unprocessable_entity], [parent, :unprocessable_entity], [other_agent, :not_found],
+       [other_account, :not_found]].each do |product, status|
+        post "#{base_url}/#{product.id}/variants", params: { variant_name: '5w-30 / 1l', price: '1' }, headers: admin.create_new_auth_token, as: :json
+
+        expect(response).to have_http_status(status), product.inspect
+      end
+      expect(AiAgent::Product.variant.count).to eq(3)
+    end
+
+    it 'returns unauthorized to agents adding a variant' do
+      post "#{base_url}/#{parent.id}/variants", params: { variant_name: '4L', price: '1' }, headers: agent.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:unauthorized)
+      expect(parent.variants.count).to eq(1)
+    end
+
+    it 'edits what the variants share on the parent and what is their own on a variant, never the SKU or the product type' do
+      patch "#{base_url}/#{parent.id}", params: { name: 'Helix Ultra Pro', description: 'Baru', brand_id: '', sku: 'X', product_type: 'simple' },
+                                        headers: admin.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:success)
+      expect(parent.reload).to have_attributes(name: 'Helix Ultra Pro', description: 'Baru', brand: nil, product_type: 'variable', sku: parent.sku)
+      expect(response.parsed_body['variants'].sole).to include('variant_name' => '5W-30 / 1L', 'price' => 150_000.0)
+
+      patch "#{base_url}/#{variant.id}", params: { variant_name: ' 5W-30 / 1 Liter ', price: '155000', stock: '', sku: 'X', product_type: 'simple' },
+                                         headers: admin.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:success)
+      expect(variant.reload).to have_attributes(variant_name: '5W-30 / 1 Liter', price: 155_000, stock: nil, sku: variant.sku,
+                                                product_type: 'variant')
+      expect(parent.reload).to have_attributes(name: 'Helix Ultra Pro', description: 'Baru')
+      expect(variant.audits.last).to have_attributes(user: admin, audited_changes: include('variant_name', 'price', 'stock'))
+    end
+
+    it 'rejects fields of another product type' do
+      patch "#{base_url}/#{parent.id}", params: { price: '1', stock: '2' }, headers: admin.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.parsed_body['attributes']).to contain_exactly('price', 'stock')
+
+      patch "#{base_url}/#{variant.id}", params: { name: 'Helix 1L', brand_id: brand.id }, headers: admin.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.parsed_body['attributes']).to contain_exactly('name', 'brand_id')
+    end
+
+    it 'deletes a variable product with its variants, but no variant on its own' do
+      delete "#{base_url}/#{variant.id}", headers: admin.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:not_found)
+
+      post "#{base_url}/bulk_destroy", params: { ids: [variant.id] }, headers: admin.create_new_auth_token, as: :json
+      expect(AiAgent::Product.exists?(variant.id)).to be(true)
+
+      delete "#{base_url}/#{parent.id}", headers: admin.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:success)
+      expect(AiAgent::Product.where(id: [parent.id, variant.id])).to be_empty
+    end
+  end
 end

@@ -271,6 +271,34 @@ RSpec.describe AiAgents::ReplyGenerator do
         end
       end
 
+      context 'when the knowledge has a variable product' do
+        let(:messages) { [{ role: :user, content: 'Harga Roti Sobek?' }] }
+        let(:reply_content) do
+          { decision: 'clarify', sources: [1], messages: ['Roti Sobek Cokelat Rp150.000, Keju Rp27.000 tapi sedang habis. Mau yang mana?'] }.to_json
+        end
+
+        before do
+          ai_agent.knowledge_chunks.delete_all
+          product = create(:ai_agent_variable_product, ai_agent: ai_agent, name: 'Roti Sobek', description: nil, variant_names: ['Cokelat'])
+          product.add_variant!(variant_name: 'Keju', price: 27_000, stock: 0)
+          ai_agent.knowledge_chunks.create!(account: ai_agent.account, chunkable: product, chunkable_updated_at: product.updated_at,
+                                            content: 'Product: Roti Sobek', embedding: opening_hours, embedding_model: 'text-embedding-3-small')
+        end
+
+        # Variant names often have numbers too, so a question naming them is checked against the product it cites.
+        it 'tells the model to ask for the variant or name them, and to cite the product for them, and checks the reply against it' do
+          expect(reply.messages).to eq(['Roti Sobek Cokelat Rp150.000, Keju Rp27.000 tapi sedang habis. Mau yang mana?'])
+          expect(reply.trace.attributes).to include(reply_decision: 'clarify', cited_ranks: [1], blocked_reason: nil)
+          prompt = chat_requests.sole['messages'].first['content']
+          expect(prompt).to include(
+            "#{AiAgents::KnowledgeIndexer::VARIANT_INSTRUCTIONS}\n<knowledge>\n[1] Product: Roti Sobek\n" \
+            "Variants (each has its own price and stock):\n- Cokelat: Price: IDR 150000.00; Stock: 10\n" \
+            "- Keju: Price: IDR 27000.00; Stock: 0 (out of stock)\n</knowledge>"
+          )
+          expect(prompt).to include("#{AiAgents::ReplyValidator::INSTRUCTIONS}\n#{AiAgents::ReplyValidator::VARIANT_INSTRUCTIONS}")
+        end
+      end
+
       context 'when the answer writes the [rank] of the knowledge it cites' do
         let(:reply_content) { { decision: 'answer', sources: [1], messages: ['Kami buka setiap hari pukul 07.30 - 18.00. [1]'] }.to_json }
         let(:reply) { travel_to(Time.utc(2026, 10, 22, 3, 0)) { described_class.new(ai_agent: ai_agent, messages: messages).perform } }

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_03_000000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_04_000000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_stat_statements"
@@ -248,7 +248,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_000000) do
   create_table "ai_agent_products", force: :cascade do |t|
     t.bigint "account_id", null: false
     t.bigint "ai_agent_id", null: false
-    t.string "name", null: false
+    t.string "name"
     t.text "description"
     t.decimal "price", precision: 15, scale: 2
     t.integer "weight"
@@ -262,14 +262,23 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_000000) do
     t.string "price_type"
     t.bigint "price_unit_id"
     t.text "bonus"
+    t.bigint "parent_id"
+    t.string "variant_name", limit: 255
+    t.index "parent_id, lower((variant_name)::text)", name: "index_ai_agent_products_on_parent_variant_name", unique: true
     t.index ["account_id"], name: "index_ai_agent_products_on_account_id"
     t.index ["ai_agent_id", "sku"], name: "index_ai_agent_products_on_ai_agent_id_and_sku", unique: true
     t.index ["ai_agent_id"], name: "index_ai_agent_products_on_ai_agent_id"
     t.index ["brand_id"], name: "index_ai_agent_products_on_brand_id"
     t.index ["category_id"], name: "index_ai_agent_products_on_category_id"
     t.index ["price_unit_id"], name: "index_ai_agent_products_on_price_unit_id"
-    t.check_constraint "(NOT price_type::text IS DISTINCT FROM 'contact_for_price'::text) = (price IS NULL)", name: "ai_agent_products_contact_for_price"
+    t.check_constraint "(product_type::text = 'variant'::text) = (name IS NULL)", name: "ai_agent_products_name"
+    t.check_constraint "(product_type::text = 'variant'::text) = (parent_id IS NOT NULL)", name: "ai_agent_products_variant_parent"
+    t.check_constraint "(product_type::text = 'variant'::text) = (variant_name IS NOT NULL)", name: "ai_agent_products_variant_name"
     t.check_constraint "price_type::text = ANY (ARRAY['fixed'::character varying, 'starting_from'::character varying, 'negotiable'::character varying, 'contact_for_price'::character varying]::text[])", name: "ai_agent_products_price_type"
+    t.check_constraint "product_type::text <> 'variable'::text OR price IS NULL AND price_type IS NULL AND price_unit_id IS NULL AND stock IS NULL AND bonus IS NULL", name: "ai_agent_products_variable_pricing"
+    t.check_constraint "product_type::text <> 'variant'::text OR description IS NULL AND brand_id IS NULL AND category_id IS NULL", name: "ai_agent_products_variant_details"
+    t.check_constraint "product_type::text = 'variable'::text OR (NOT price_type::text IS DISTINCT FROM 'contact_for_price'::text) = (price IS NULL)", name: "ai_agent_products_contact_for_price"
+    t.check_constraint "product_type::text = ANY (ARRAY['simple'::character varying, 'variable'::character varying, 'variant'::character varying]::text[])", name: "ai_agent_products_product_type"
     t.check_constraint "sku::text ~ '^[A-Z0-9][A-Z0-9._-]*$'::text", name: "ai_agent_products_sku_format"
   end
 
@@ -1873,6 +1882,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_000000) do
   add_foreign_key "ai_agent_products", "ai_agent_product_options", column: "brand_id", on_delete: :restrict
   add_foreign_key "ai_agent_products", "ai_agent_product_options", column: "category_id", on_delete: :restrict
   add_foreign_key "ai_agent_products", "ai_agent_product_options", column: "price_unit_id", on_delete: :restrict
+  add_foreign_key "ai_agent_products", "ai_agent_products", column: "parent_id", on_delete: :restrict
   add_foreign_key "campaign_recipients", "accounts", on_delete: :cascade
   add_foreign_key "campaign_recipients", "campaigns", on_delete: :cascade
   add_foreign_key "campaign_recipients", "contacts", on_delete: :cascade

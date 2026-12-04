@@ -80,7 +80,8 @@ class AiAgentKnowledgeAPI extends ApiClient {
     return axios.post(this.sourcesUrl(agentId), formData, { onUploadProgress });
   }
 
-  // A page of products with page, else all of them; query matches the name or the SKU.
+  // A page of the simple and variable products with page, else all of them, each variable product with its variants;
+  // query matches the name or the SKU of a product or of one of its variants.
   getProducts(agentId, { query, page } = {}) {
     return axios.get(this.productsUrl(agentId), {
       params: { q: query, page },
@@ -89,6 +90,13 @@ class AiAgentKnowledgeAPI extends ApiClient {
 
   createProduct(agentId, formData) {
     return axios.post(this.productsUrl(agentId), formData);
+  }
+
+  createProductVariant(agentId, productId, formData) {
+    return axios.post(
+      `${this.productsUrl(agentId)}/${productId}/variants`,
+      formData
+    );
   }
 
   updateProduct(agentId, id, formData) {

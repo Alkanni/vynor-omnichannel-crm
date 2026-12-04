@@ -25,6 +25,11 @@ class AiAgents::ReplyValidator
     Every number in the reply, such as a price, time, quantity, or percentage, must be written in a source you list or in
     the conversation, or be such a price times the quantity the customer asked for. Never write a [rank] in "messages".
   TEXT
+  # Follows INSTRUCTIONS when the knowledge has a variable product (see .instructions).
+  VARIANT_INSTRUCTIONS = <<~TEXT.chomp.freeze
+    A reply that names the variants of a product, even one that only asks which variant the customer means, uses the
+    entry of that product: put its [rank] in "sources".
+  TEXT
   # Added to the reply prompt before the <web_results> of a turn that has web results (see AiAgents::ReplyGenerator).
   WEB_INSTRUCTIONS = <<~TEXT.freeze
     The entries in <web_results> are results of an internet search for the general part of the customer's message. They
@@ -83,6 +88,12 @@ class AiAgents::ReplyValidator
     return 'text' unless content.is_a?(Hash)
 
     content['decision'].nil? ? 'missing_decision' : 'unknown_decision'
+  end
+
+  # The rules of a strict reply. A variant name often has numbers ("5W-30 1 Liter"), so when the knowledge has a variable
+  # product (variants), a reply naming its variants, even a "clarify", lists the product to back them (#237).
+  def self.instructions(variants:)
+    variants ? "#{INSTRUCTIONS}\n#{VARIANT_INSTRUCTIONS}" : INSTRUCTIONS
   end
 
   # What follows the conversation when the reply model is asked once more after an output without a valid decision: text

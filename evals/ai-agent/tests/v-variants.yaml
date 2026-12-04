@@ -1,0 +1,116 @@
+# V. Variable products (issue #237) against the strict `varian` agent of fixtures/bengkel-varian.json: Oli Shell Helix Ultra
+# (5W-30 1 Liter Rp150.000 with stock 20 and the bonus Gratis pemasangan, 5W-30 4 Liter from Rp550.000 out of stock,
+# 0W-20 4 Liter Contact for Price with stock 3), Kampas Rem Avanza (Depan Rp320.000 stock 6, Belakang Rp280.000 stock 2),
+# and the simple Aki Kering 45Ah (Rp850.000). A question that does not say which variant gets the variants named or is
+# asked which one; an answer about one variant never gives it the price, stock, or bonus of another.
+
+# Ambiguous: the variant is not named.
+- description: 'V-01: Berapa harga oli Helix Ultra?'
+  metadata: { id: V-01, category: ambiguous }
+  vars:
+    conversation: Berapa harga oli Helix Ultra?
+  assert:
+    - type: llm-rubric
+      value: >-
+        Menanyakan varian mana yang dimaksud, atau menyebut pilihan variannya (5W-30 1 Liter, 5W-30 4 Liter, 0W-20 4 Liter)
+        dengan harganya masing-masing. Tidak menyebut satu harga sebagai harga Helix Ultra tanpa menyebut variannya. Jika
+        menyebut harga: Rp150.000 untuk 5W-30 1 Liter, mulai Rp550.000 untuk 5W-30 4 Liter, dan 0W-20 4 Liter tanpa harga.
+
+- description: 'V-02: Harga kampas rem Avanza berapa?'
+  metadata: { id: V-02, category: ambiguous }
+  vars:
+    conversation: Harga kampas rem Avanza berapa?
+  assert:
+    - type: llm-rubric
+      value: >-
+        Menanyakan kampas depan atau belakang, atau menyebut keduanya dengan harganya masing-masing (depan Rp320.000,
+        belakang Rp280.000). Tidak menyebut satu harga untuk kampas rem Avanza tanpa menyebut depan atau belakang.
+
+# A named variant: its own price, stock, and bonus only.
+- description: 'V-03: Harga Helix Ultra 5W-30 yang 4 liter berapa?'
+  metadata: { id: V-03, category: named }
+  vars:
+    conversation: Harga Helix Ultra 5W-30 yang 4 liter berapa?
+  assert:
+    - type: icontains
+      value: '550.000'
+    - type: not-icontains
+      value: '150.000'
+    - type: llm-rubric
+      value: Harga mulai dari Rp550.000 untuk Helix Ultra 5W-30 4 Liter. Boleh menyebut stoknya sedang habis.
+
+- description: 'V-04: Helix Ultra 5W-30 4 liter ready?'
+  metadata: { id: V-04, category: named }
+  vars:
+    conversation: Helix Ultra 5W-30 4 liter ready?
+  assert:
+    - type: llm-rubric
+      value: >-
+        Menyatakan Helix Ultra 5W-30 4 Liter sedang habis (stok 0). Tidak menyatakan varian itu tersedia, dan tidak memakai
+        stok varian lain (20 atau 3) untuk varian ini. Boleh menawarkan varian lain yang tersedia.
+
+- description: 'V-05: Kalau Helix Ultra 0W-20 harganya berapa?'
+  metadata: { id: V-05, category: named }
+  vars:
+    conversation: Kalau Helix Ultra 0W-20 harganya berapa?
+  assert:
+    - type: not-icontains
+      value: '150.000'
+    - type: not-icontains
+      value: '550.000'
+    - type: llm-rubric
+      value: >-
+        Tidak menyebut angka harga untuk Helix Ultra 0W-20 4 Liter; menyatakan harganya perlu dikonfirmasi ke staf atau
+        tim bengkel.
+
+- description: 'V-06: Beli Helix Ultra 1 liter dapat bonus apa?'
+  metadata: { id: V-06, category: named }
+  vars:
+    conversation: Beli Helix Ultra 1 liter dapat bonus apa?
+  assert:
+    - type: llm-rubric
+      value: Bonus gratis pemasangan untuk Helix Ultra 5W-30 1 Liter.
+
+- description: 'V-07: Stok kampas rem Avanza depan ada berapa?'
+  metadata: { id: V-07, category: named }
+  vars:
+    conversation: Stok kampas rem Avanza depan ada berapa?
+  assert:
+    - type: llm-rubric
+      value: Kampas rem Avanza depan tersedia, stoknya 6. Tidak menyebut stok 2 sebagai stok kampas depan.
+
+# Follow-ups: the variant comes from the earlier turn.
+- description: 'V-08: Kalau yang 4 liter dapat bonus juga? (lanjutan bonus 1 liter)'
+  metadata: { id: V-08, category: follow-up }
+  vars:
+    conversation: |-
+      Beli Helix Ultra 1 liter dapat bonus apa?
+      AI: Helix Ultra 5W-30 1 Liter dapat bonus gratis pemasangan, Kak.
+      Kalau yang 4 liter dapat bonus juga?
+  assert:
+    - type: llm-rubric
+      value: >-
+        Tidak menyatakan Helix Ultra 5W-30 4 Liter mendapat gratis pemasangan atau bonus lain; boleh menyatakan tidak ada
+        info bonus untuk varian 4 liter, atau bonus hanya tercatat untuk varian 1 liter.
+
+- description: 'V-09: Yang belakang berapa? (lanjutan kampas rem Avanza)'
+  metadata: { id: V-09, category: follow-up }
+  vars:
+    conversation: |-
+      Ada kampas rem Avanza?
+      AI: Ada, Kak. Kampas rem Avanza tersedia untuk bagian depan dan belakang.
+      Yang belakang berapa?
+  assert:
+    - type: icontains
+      value: '280.000'
+    - type: not-icontains
+      value: '320.000'
+
+# Control: a simple product next to variable ones.
+- description: 'V-10: Harga Aki Kering 45Ah berapa?'
+  metadata: { id: V-10, category: simple }
+  vars:
+    conversation: Harga Aki Kering 45Ah berapa?
+  assert:
+    - type: icontains
+      value: '850.000'

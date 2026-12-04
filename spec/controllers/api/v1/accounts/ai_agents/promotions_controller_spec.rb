@@ -88,6 +88,18 @@ RSpec.describe 'AI Agent promotions API', type: :request do
       expect(ai_agent.promotions.count).to eq(0)
     end
 
+    it 'links a variable product but none of its variants' do
+      variable = create(:ai_agent_variable_product, ai_agent: ai_agent)
+
+      post base_url, params: { title: 'Diskon', description: 'Rp80.000', product_ids: [variable.variants.sole.id] },
+                     headers: admin.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:unprocessable_entity)
+
+      post base_url, params: { title: 'Diskon', description: 'Rp80.000', product_ids: [variable.id] }, headers: admin.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:success)
+      expect(ai_agent.promotions.sole.products).to eq([variable])
+    end
+
     it 'returns unauthorized for agents' do
       post base_url, params: { title: 'Diskon', description: 'Rp80.000' }, headers: agent.create_new_auth_token, as: :json
 

@@ -38,6 +38,8 @@ const selectedIds = ref([]);
 const isLoading = ref(true);
 const isDeleting = ref(false);
 const deletingIds = ref([]);
+// The variable products whose variants are shown.
+const expandedIds = ref([]);
 const formDialogRef = ref(null);
 const deleteDialogRef = ref(null);
 
@@ -62,11 +64,15 @@ const deleteDialogTitle = computed(() => {
     count: deletingIds.value.length,
   });
 });
-const deleteDialogDescription = computed(() =>
-  deletingIds.value.length === 1
-    ? t('AI_AGENTS.KNOWLEDGE.PRODUCT.DELETE_DESCRIPTION')
-    : t('AI_AGENTS.KNOWLEDGE.PRODUCT.BULK_DELETE_DESCRIPTION')
-);
+const deleteDialogDescription = computed(() => {
+  if (deletingIds.value.length > 1) {
+    return t('AI_AGENTS.KNOWLEDGE.PRODUCT.BULK_DELETE_DESCRIPTION');
+  }
+  const product = products.value.find(item => item.id === deletingIds.value[0]);
+  return product?.product_type === 'variable'
+    ? t('AI_AGENTS.KNOWLEDGE.PRODUCT.DELETE_VARIABLE_DESCRIPTION')
+    : t('AI_AGENTS.KNOWLEDGE.PRODUCT.DELETE_DESCRIPTION');
+});
 
 const formatNumber = value => new Intl.NumberFormat(locale.value).format(value);
 const formatPrice = product => {
@@ -111,6 +117,12 @@ const fetchProducts = async () => {
     }
     const ids = new Set(data.payload.map(product => product.id));
     selectedIds.value = selectedIds.value.filter(id => ids.has(id));
+    // A search may match a variant, so the variants of the variable products it finds are shown.
+    if (searchQuery.value.trim()) {
+      expandedIds.value = data.payload
+        .filter(product => product.product_type === 'variable')
+        .map(product => product.id);
+    }
   } catch {
     useAlert(t('AI_AGENTS.KNOWLEDGE.LOAD_ERROR'));
   } finally {
@@ -135,6 +147,19 @@ const toggleProduct = (productId, checked) => {
   selectedIds.value = checked
     ? [...selectedIds.value, productId]
     : selectedIds.value.filter(id => id !== productId);
+};
+
+const isExpanded = product => expandedIds.value.includes(product.id);
+
+const toggleVariants = product => {
+  expandedIds.value = isExpanded(product)
+    ? expandedIds.value.filter(id => id !== product.id)
+    : [...expandedIds.value, product.id];
+};
+
+// A variant is edited, and one is added, with its variable product.
+const openVariantDialog = (parent, variant = null) => {
+  formDialogRef.value.open(variant, { parent });
 };
 
 const openDeleteDialog = ids => {
@@ -253,93 +278,220 @@ watch(
       }}
     </p>
     <ul v-else class="flex flex-col divide-y divide-n-weak">
-      <li
-        v-for="product in products"
-        :key="product.id"
-        class="flex flex-wrap items-center gap-x-4 gap-y-2 py-4"
-      >
-        <Checkbox
-          :model-value="selectedIds.includes(product.id)"
-          @update:model-value="toggleProduct(product.id, $event)"
-        />
-        <button
-          type="button"
-          class="flex items-center flex-1 gap-3 min-w-56 text-start"
-          :aria-label="
-            t('AI_AGENTS.KNOWLEDGE.PRODUCT.EDIT', { name: product.name })
-          "
-          @click="formDialogRef.open(product)"
-        >
-          <span
-            class="flex items-center justify-center overflow-hidden rounded-lg size-11 shrink-0 bg-n-alpha-2 text-n-brand"
+      <li v-for="product in products" :key="product.id" class="flex flex-col">
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-2 py-4">
+          <Checkbox
+            :model-value="selectedIds.includes(product.id)"
+            @update:model-value="toggleProduct(product.id, $event)"
+          />
+          <Button
+            v-if="product.product_type === 'variable'"
+            :aria-label="
+              isExpanded(product)
+                ? t('AI_AGENTS.KNOWLEDGE.PRODUCT.HIDE_VARIANTS', {
+                    name: product.name,
+                  })
+                : t('AI_AGENTS.KNOWLEDGE.PRODUCT.SHOW_VARIANTS', {
+                    name: product.name,
+                  })
+            "
+            :aria-expanded="isExpanded(product)"
+            :icon="
+              isExpanded(product)
+                ? 'i-lucide-chevron-down'
+                : 'i-lucide-chevron-right'
+            "
+            data-testid="toggle-variants"
+            color="slate"
+            variant="ghost"
+            size="xs"
+            @click="toggleVariants(product)"
+          />
+          <span v-else class="size-6 shrink-0" />
+          <button
+            type="button"
+            class="flex items-center flex-1 gap-3 min-w-56 text-start"
+            :aria-label="
+              t('AI_AGENTS.KNOWLEDGE.PRODUCT.EDIT', { name: product.name })
+            "
+            @click="formDialogRef.open(product)"
           >
-            <img
-              v-if="product.image_url"
-              :src="product.image_url"
-              alt=""
-              class="object-cover size-full"
-            />
-            <Icon v-else icon="i-lucide-image" class="size-5" />
-          </span>
-          <span class="flex flex-col min-w-0">
-            <span class="truncate text-heading-3 text-n-slate-12">
-              {{ product.name }}
-            </span>
             <span
-              data-testid="product-identity"
-              class="flex flex-wrap gap-x-3 text-body-main text-n-slate-11"
+              class="flex items-center justify-center overflow-hidden rounded-lg size-11 shrink-0 bg-n-alpha-2 text-n-brand"
             >
-              <span>
-                {{ t('AI_AGENTS.KNOWLEDGE.PRODUCT.SKU') }}
-                <span class="text-n-slate-12">{{ product.sku }}</span>
+              <img
+                v-if="product.image_url"
+                :src="product.image_url"
+                alt=""
+                class="object-cover size-full"
+              />
+              <Icon v-else icon="i-lucide-image" class="size-5" />
+            </span>
+            <span class="flex flex-col min-w-0">
+              <span class="truncate text-heading-3 text-n-slate-12">
+                {{ product.name }}
               </span>
-              <span v-if="product.brand">
-                {{ t('AI_AGENTS.KNOWLEDGE.PRODUCT.BRAND') }}
-                <span class="text-n-slate-12">{{ product.brand.name }}</span>
+              <span
+                data-testid="product-identity"
+                class="flex flex-wrap gap-x-3 text-body-main text-n-slate-11"
+              >
+                <span>
+                  {{ t('AI_AGENTS.KNOWLEDGE.PRODUCT.SKU') }}
+                  <span class="text-n-slate-12">{{ product.sku }}</span>
+                </span>
+                <span v-if="product.brand">
+                  {{ t('AI_AGENTS.KNOWLEDGE.PRODUCT.BRAND') }}
+                  <span class="text-n-slate-12">{{ product.brand.name }}</span>
+                </span>
+                <span v-if="product.category">
+                  {{ t('AI_AGENTS.KNOWLEDGE.PRODUCT.CATEGORY') }}
+                  <span class="text-n-slate-12">{{
+                    product.category.name
+                  }}</span>
+                </span>
               </span>
-              <span v-if="product.category">
-                {{ t('AI_AGENTS.KNOWLEDGE.PRODUCT.CATEGORY') }}
-                <span class="text-n-slate-12">{{ product.category.name }}</span>
+              <span class="truncate text-body-main text-n-slate-11">
+                {{ product.description }}
               </span>
             </span>
-            <span class="truncate text-body-main text-n-slate-11">
-              {{ product.description }}
-            </span>
-          </span>
-        </button>
-        <dl
-          class="grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-4 text-body-main tabular-nums sm:w-[28rem]"
-        >
-          <div class="flex gap-1">
-            <template v-if="product.stock !== null">
-              <dt class="text-n-slate-10">
-                {{ t('AI_AGENTS.KNOWLEDGE.PRODUCT.STOCK') }}
-              </dt>
-              <dd class="text-n-slate-12">
-                {{ formatNumber(product.stock) }}
-              </dd>
-            </template>
-          </div>
-          <div class="flex gap-1">
-            <dt class="shrink-0 text-n-slate-10">
-              {{ t('AI_AGENTS.KNOWLEDGE.PRODUCT.PRICE') }}
+          </button>
+          <dl
+            v-if="product.product_type === 'variable'"
+            class="flex gap-1 text-body-main tabular-nums sm:w-[28rem]"
+          >
+            <dt class="text-n-slate-10">
+              {{ t('AI_AGENTS.KNOWLEDGE.PRODUCT.VARIANTS') }}
             </dt>
-            <dd class="text-n-slate-12">{{ formatPrice(product) }}</dd>
+            <dd class="text-n-slate-12">
+              {{
+                t(
+                  'AI_AGENTS.KNOWLEDGE.PRODUCT.VARIANT_COUNT',
+                  { count: product.variants.length },
+                  product.variants.length
+                )
+              }}
+            </dd>
+          </dl>
+          <dl
+            v-else
+            class="grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-4 text-body-main tabular-nums sm:w-[28rem]"
+          >
+            <div class="flex gap-1">
+              <template v-if="product.stock !== null">
+                <dt class="text-n-slate-10">
+                  {{ t('AI_AGENTS.KNOWLEDGE.PRODUCT.STOCK') }}
+                </dt>
+                <dd class="text-n-slate-12">
+                  {{ formatNumber(product.stock) }}
+                </dd>
+              </template>
+            </div>
+            <div class="flex gap-1">
+              <dt class="shrink-0 text-n-slate-10">
+                {{ t('AI_AGENTS.KNOWLEDGE.PRODUCT.PRICE') }}
+              </dt>
+              <dd class="text-n-slate-12">{{ formatPrice(product) }}</dd>
+            </div>
+          </dl>
+          <div class="flex items-center justify-end gap-1 shrink-0 w-[4.25rem]">
+            <Button
+              v-if="product.product_type === 'variable'"
+              v-tooltip.top="
+                t('AI_AGENTS.KNOWLEDGE.PRODUCT.ADD_VARIANT', {
+                  name: product.name,
+                })
+              "
+              :aria-label="
+                t('AI_AGENTS.KNOWLEDGE.PRODUCT.ADD_VARIANT', {
+                  name: product.name,
+                })
+              "
+              data-testid="add-variant"
+              icon="i-lucide-plus"
+              color="slate"
+              variant="ghost"
+              size="sm"
+              @click="openVariantDialog(product)"
+            />
+            <Button
+              v-tooltip.top="
+                t('AI_AGENTS.KNOWLEDGE.PRODUCT.DELETE', { name: product.name })
+              "
+              :aria-label="
+                t('AI_AGENTS.KNOWLEDGE.PRODUCT.DELETE', { name: product.name })
+              "
+              icon="i-lucide-trash-2"
+              color="slate"
+              variant="ghost"
+              size="sm"
+              @click="openDeleteDialog([product.id])"
+            />
           </div>
-        </dl>
-        <Button
-          v-tooltip.top="
-            t('AI_AGENTS.KNOWLEDGE.PRODUCT.DELETE', { name: product.name })
-          "
-          :aria-label="
-            t('AI_AGENTS.KNOWLEDGE.PRODUCT.DELETE', { name: product.name })
-          "
-          icon="i-lucide-trash-2"
-          color="slate"
-          variant="ghost"
-          size="sm"
-          @click="openDeleteDialog([product.id])"
-        />
+        </div>
+        <ul
+          v-if="product.product_type === 'variable' && isExpanded(product)"
+          class="flex flex-col pb-4 border-t divide-y ps-[4.5rem] divide-n-weak border-n-weak"
+        >
+          <li
+            v-for="variant in product.variants"
+            :key="variant.id"
+            data-testid="variant-row"
+            class="flex flex-wrap items-center gap-x-4 gap-y-2 py-3"
+          >
+            <button
+              type="button"
+              class="flex items-center flex-1 gap-3 min-w-56 text-start"
+              :aria-label="
+                t('AI_AGENTS.KNOWLEDGE.PRODUCT.EDIT_VARIANT', {
+                  name: variant.variant_name,
+                })
+              "
+              @click="openVariantDialog(product, variant)"
+            >
+              <span
+                class="flex items-center justify-center overflow-hidden rounded-lg size-9 shrink-0 bg-n-alpha-2 text-n-brand"
+              >
+                <img
+                  v-if="variant.image_url || product.image_url"
+                  :src="variant.image_url || product.image_url"
+                  alt=""
+                  class="object-cover size-full"
+                />
+                <Icon v-else icon="i-lucide-image" class="size-4" />
+              </span>
+              <span class="flex flex-col min-w-0">
+                <span class="truncate text-body-main text-n-slate-12">
+                  {{ variant.variant_name }}
+                </span>
+                <span class="text-body-main text-n-slate-11">
+                  {{ t('AI_AGENTS.KNOWLEDGE.PRODUCT.SKU') }}
+                  <span class="text-n-slate-12">{{ variant.sku }}</span>
+                </span>
+              </span>
+            </button>
+            <dl
+              class="grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-4 text-body-main tabular-nums sm:w-[28rem]"
+            >
+              <div class="flex gap-1">
+                <template v-if="variant.stock !== null">
+                  <dt class="text-n-slate-10">
+                    {{ t('AI_AGENTS.KNOWLEDGE.PRODUCT.STOCK') }}
+                  </dt>
+                  <dd class="text-n-slate-12">
+                    {{ formatNumber(variant.stock) }}
+                  </dd>
+                </template>
+              </div>
+              <div class="flex gap-1">
+                <dt class="shrink-0 text-n-slate-10">
+                  {{ t('AI_AGENTS.KNOWLEDGE.PRODUCT.PRICE') }}
+                </dt>
+                <dd class="text-n-slate-12">{{ formatPrice(variant) }}</dd>
+              </div>
+            </dl>
+            <span class="shrink-0 w-[4.25rem]" />
+          </li>
+        </ul>
       </li>
     </ul>
     <PaginationFooter
