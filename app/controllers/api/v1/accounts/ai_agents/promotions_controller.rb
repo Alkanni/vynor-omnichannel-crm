@@ -36,12 +36,12 @@ class Api::V1::Accounts::AiAgents::PromotionsController < Api::V1::Accounts::AiA
     @promotion = @ai_agent.promotions.find(params[:id])
   end
 
-  # The products of product_ids, when sent, which must all be products of this AI agent.
+  # The products of product_ids, when sent, which must all be simple or variable products of this AI agent.
   def fetch_products
     ids = params.permit(product_ids: [])[:product_ids]
     return if ids.nil?
 
-    @products = @ai_agent.products.where(id: ids).to_a
+    @products = @ai_agent.products.not_variant.where(id: ids).to_a
     render_could_not_create_error(I18n.t('ai_agents.promotions.errors.unknown_products')) if @products.size != ids.uniq.size
   end
 

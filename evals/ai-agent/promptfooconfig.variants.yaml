@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=https://promptfoo.dev/config-schema.json
+# Variable products eval (issue #237): the strict `varian` agent of fixtures/bengkel-varian.json on tests/v-variants.yaml,
+# whether a reply asks for or names the variants when the customer did not say which one, and never mixes the price, stock,
+# or bonus of one variant with another. Run from this directory; see README.md.
+description: AI Agent variable products
+
+prompts:
+  - '{{ conversation }}'
+
+providers:
+  - id: file://provider.mjs
+    label: variants
+    config:
+      agent: varian
+
+sharing: false
+
+evaluateOptions:
+  maxConcurrency: 2
+
+defaultTest: file://judge.yaml
+
+tests:
+  - file://tests/v-variants.yaml

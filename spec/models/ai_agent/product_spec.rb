@@ -158,4 +158,167 @@ RSpec.describe AiAgent::Product do
       expect(AiAgent::PromotionProduct.count).to eq(0)
     end
   end
+
+  describe 'variable products and variants (#237)' do
+    let(:brand) { create(:ai_agent_product_option, ai_agent: ai_agent, kind: 'brand', name: 'Shell') }
+    let(:category) { create(:ai_agent_product_option, ai_agent: ai_agent, kind: 'category', name: 'Oli Mesin') }
+    let(:unit) { create(:ai_agent_product_option, ai_agent: ai_agent, kind: 'price_unit', name: 'Liter') }
+    let(:parent) { create(:ai_agent_variable_product, ai_agent: ai_agent, name: 'Helix Ultra', variant_names: ['5W-30 / 1L']) }
+
+    it 'creates a variable product with its variants at once, each with its own SKU, price, stock, and bonus and the rest of the parent' do
+      product = ai_agent.products.new(product_type: 'variable', name: 'Helix Ultra', description: 'Oli mesin', brand: brand, category: category)
+      product.build_variant(sku: ' hx-1l ', variant_name: ' 5W-30 / 1L ', price: 150_000, price_unit: unit, stock: 20, bonus: 'Gratis pasang')
+      product.build_variant(variant_name: '5W-30 / 4L', price: 550_000, price_type: 'starting_from', stock: 0)
+
+      expect { product.save! }.to change(described_class, :count).by(3)
+
+      expect(product.reload).to have_attributes(product_type: 'variable', sku: match(/\APRD-[A-Z0-9]{8}\z/), price: nil, price_type: nil,
+                                                price_unit: nil, stock: nil, bonus: nil)
+      expect(product.variants.map { |variant| variant.attributes.slice('sku', 'variant_name', 'price', 'price_type', 'stock', 'bonus') }).to match(
+        [{ 'sku' => 'HX-1L', 'variant_name' => '5W-30 / 1L', 'price' => 150_000, 'price_type' => nil, 'stock' => 20, 'bonus' => 'Gratis pasang' },
+         { 'sku' => match(/\APRD-[A-Z0-9]{8}\z/), 'variant_name' => '5W-30 / 4L', 'price' => 550_000, 'price_type' => 'starting_from',
+           'stock' => 0, 'bonus' => nil }]
+      )
+      expect(product.variants).to all(have_attributes(product_type: 'variant', parent: product, ai_agent: ai_agent, account_id: ai_agent.account_id,
+                                                      name: nil, description: nil, brand: nil, category: nil))
+    end
+
+    it 'refuses a variable product without variants or with a price, stock, or bonus of its own, saving nothing' do
+      expect(ai_agent.products.new(product_type: 'variable', name: 'Helix').tap(&:valid?).errors.attribute_names).to eq([:variants])
+
+      priced = ai_agent.products.new(product_type: 'variable', name: 'Helix', price: 1, price_type: 'fixed', price_unit: unit, stock: 2, bonus: 'b')
+      priced.build_variant(variant_name: '1L', price: 1)
+      expect { priced.save }.not_to change(described_class, :count)
+      expect(priced.errors.attribute_names).to contain_exactly(:price, :price_type, :price_unit_id, :stock, :bonus)
+    end
+
+    it 'refuses variant names of one parent that differ only in case or surrounding spaces, added together or one after another' do
+      product = ai_agent.products.new(product_type: 'variable', name: 'Helix')
+      product.build_variant(variant_name: '5W-30 / 1L', price: 1)
+      product.build_variant(variant_name: ' 5w-30 / 1l ', price: 2)
+      expect { product.save }.not_to change(described_class, :count)
+      expect(product.errors.attribute_names).to eq([:'variants.variant_name'])
+
+      expect do
+        parent.add_variant!(variant_name: ' 5w-30 / 1l ', price: 1)
+      end.to raise_error(ActiveRecord::RecordInvalid, /Variant name has already been taken/)
+      expect(create(:ai_agent_variable_product, ai_agent: ai_agent, variant_names: ['5W-30 / 1L']).variants.sole.variant_name).to eq('5W-30 / 1L')
+    end
+
+    it 'refuses a variant SKU that a simple product, a variable product, or another variant of the agent has, added together or one after another' do
+      create(:ai_agent_product, ai_agent: ai_agent, sku: 'SIMPLE-1')
+
+      ['simple-1', parent.sku, parent.variants.sole.sku.downcase].each do |sku|
+        expect do
+          parent.add_variant!(sku: sku, variant_name: "Lain #{sku}", price: 1)
+        end.to raise_error(ActiveRecord::RecordInvalid, /Sku has already been taken/)
+      end
+      product = ai_agent.products.new(product_type: 'variable', name: 'Helix')
+      product.build_variant(sku: 'HX-1', variant_name: '1L', price: 1)
+      product.build_variant(sku: 'hx-1', variant_name: '4L', price: 2)
+      expect(product.tap(&:valid?).errors.attribute_names).to eq([:'variants.sku'])
+    end
+
+    it 'takes only a variable product of its own AI agent as parent' do
+      simple = create(:ai_agent_product, ai_agent: ai_agent)
+      foreign = create(:ai_agent_variable_product)
+
+      [simple, foreign, parent.variants.sole].each do |candidate|
+        variant = ai_agent.products.new(product_type: 'variant', parent: candidate, variant_name: '4L', price: 1)
+        expect(variant).not_to be_valid
+        expect(variant.errors.attribute_names).to eq([:parent])
+      end
+      expect(ai_agent.products.new(product_type: 'variant', variant_name: '4L', price: 1).tap(&:valid?).errors.attribute_names).to eq([:parent])
+    end
+
+    it 'keeps name, description, brand, and category on the parent, a variant name on a variant only, and a price on each variant' do
+      variant = parent.build_variant(variant_name: '4L', name: 'Helix 4L', description: 'Lain', brand: brand, category: category, price: nil)
+      expect(variant).not_to be_valid
+      expect(variant.errors.attribute_names).to contain_exactly(:name, :description, :brand_id, :category_id, :price)
+
+      simple = build(:ai_agent_product, ai_agent: ai_agent, variant_name: '4L')
+      expect(simple).not_to be_valid
+      expect(simple.errors.attribute_names).to eq([:variant_name])
+      expect(parent.build_variant(variant_name: 'Konsultasi', price_type: 'contact_for_price')).to be_valid
+    end
+
+    it 'is simple, variable, or a variant, for good' do
+      product = create(:ai_agent_product, ai_agent: ai_agent)
+
+      product.product_type = 'variable'
+      product.save!(validate: false)
+
+      expect(product.reload.product_type).to eq('simple')
+      expect(build(:ai_agent_product, ai_agent: ai_agent, product_type: 'bundle').tap(&:valid?).errors.attribute_names).to eq([:product_type])
+    end
+
+    it 'changes its parent when it is added or changed, so the parent is indexed again' do
+      expect { parent.add_variant!(variant_name: '4L', price: 550_000) }.to(change { parent.reload.updated_at })
+      expect { parent.variants.first.update!(stock: 3) }.to(change { parent.reload.updated_at })
+    end
+
+    it 'records who created and changed a variant, which the history of its parent finds' do
+      user = create(:user)
+      variant = Audited.audit_class.as_user(user) { parent.add_variant!(variant_name: '4L', price: 550_000) }
+      Audited.audit_class.as_user(user) { variant.update!(price: 560_000) }
+
+      audits = parent.associated_audits.where(auditable: variant).order(:version)
+      expect(audits.map { |audit| [audit.action, audit.user] }).to eq([['create', user], ['update', user]])
+      expect(audits.first.audited_changes).to include('product_type' => 'variant', 'parent_id' => parent.id, 'variant_name' => '4L')
+      expect(audits.last.audited_changes).to eq('price' => ['550000.0', '560000.0'])
+    end
+
+    it 'deletes a variable product with its variants' do
+      parent.add_variant!(variant_name: '4L', price: 550_000)
+
+      expect { parent.destroy! }.to change(described_class, :count).by(-3)
+    end
+  end
+
+  describe 'two variants with the same name added at once (#237)' do
+    self.use_transactional_tests = false
+
+    # The requests commit, so the rows go once the example ends. Truncating every table outruns the statement timeout.
+    after do
+      connection = ActiveRecord::Base.connection
+      filled = (connection.tables - %w[schema_migrations ar_internal_metadata]).select do |table|
+        connection.select_value("SELECT EXISTS (SELECT 1 FROM #{connection.quote_table_name(table)})")
+      end
+      connection.disable_referential_integrity { filled.each { |table| connection.delete("DELETE FROM #{connection.quote_table_name(table)}") } }
+    end
+
+    # The first request holds the parent without committing yet; the second must wait for it, and then sees its variant.
+    it 'makes the later request wait for the earlier one and then refuses it' do
+      parent = create(:ai_agent_variable_product, ai_agent: ai_agent, variant_names: ['1L'])
+      added = Queue.new
+      release = Queue.new
+
+      earlier = Thread.new do
+        described_class.connection_pool.with_connection do
+          described_class.transaction do
+            described_class.find(parent.id).add_variant!(variant_name: '4L', price: 550_000)
+            added << true
+            release.pop
+          end
+        end
+      end
+      added.pop
+      later = Thread.new do
+        described_class.connection_pool.with_connection { described_class.find(parent.id).add_variant!(variant_name: ' 4l ', price: 560_000) }
+      rescue ActiveRecord::RecordInvalid => e
+        e.record.errors.attribute_names
+      end
+
+      waiting = 'SELECT count(1) FROM pg_locks WHERE NOT granted'
+      Timeout.timeout(5) { sleep 0.05 until ActiveRecord::Base.connection.select_value(waiting).positive? }
+      release << true
+      earlier.join
+
+      expect(later.value).to eq([:variant_name])
+      expect(parent.variants.reload.map { |variant| [variant.variant_name, variant.price] }).to eq([['1L', 150_000], ['4L', 550_000]])
+    ensure
+      release << true
+      [earlier, later].compact.each { |thread| thread.join(5) }
+    end
+  end
 end

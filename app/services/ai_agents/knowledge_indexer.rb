@@ -1,4 +1,5 @@
-# Brings an agent's knowledge chunks in line with its ready knowledge sources, products, and promotions that are not archived
+# Brings an agent's knowledge chunks in line with its ready knowledge sources, simple and variable products (a variant is
+# part of the chunk of its variable product), and promotions that are not archived
 # (an archived promotion's chunk goes on the next run; see AiAgents::KnowledgeRetriever for the promotions searched).
 # Records are re-embedded only when their updated_at differs from the version stored on their chunks,
 # and a source that is re-syncing or failed is left out until it is ready again. Chunks record the embedding
@@ -8,6 +9,13 @@
 # AiAgents::KnowledgeRetriever for how its neighbors in that section are sent with it).
 class AiAgents::KnowledgeIndexer
   EMBEDDING_BATCH_SIZE = 100
+  VARIANTS_HEADING = 'Variants (each has its own price and stock):'.freeze
+  # The rule a reply gets when its knowledge has a variable product (see AiAgents::ReplyGenerator); without one the prompt
+  # stays as it was.
+  VARIANT_INSTRUCTIONS = <<~TEXT.freeze
+    A product listed with variants has its own price and stock for each variant. When the customer has not said which
+    variant they mean, ask which one or name the variants; never give a variant the price, stock, or bonus of another.
+  TEXT
 
   pattr_initialize [:ai_agent!]
 
@@ -23,8 +31,10 @@ class AiAgents::KnowledgeIndexer
 
   # The text the model reads about a product, also rendered from the product when a reply finds its chunk (see
   # AiAgents::KnowledgeRetriever). Blank fields are left out, except stock, whose blank means it is not recorded; the SKU
-  # is internal and stays out.
+  # is internal and stays out. A variable product lists its variants, one line each with its own price, stock, and bonus.
   def self.product_text(product)
+    return variable_product_text(product) if product.variable?
+
     [
       "Product: #{product.name}",
       ("Brand: #{product.brand.name}" if product.brand),
@@ -36,6 +46,22 @@ class AiAgents::KnowledgeIndexer
     ].compact.join("\n")
   end
   private_class_method :product_text
+
+  def self.variable_product_text(product)
+    variants = product.variants.map do |variant|
+      details = [product_price(variant), "Stock: #{product_stock(variant)}", ("Bonus: #{variant.bonus.squish}" if variant.bonus.present?)]
+      "- #{variant.variant_name}: #{details.compact.join('; ')}"
+    end
+    [
+      "Product: #{product.name}",
+      ("Brand: #{product.brand.name}" if product.brand),
+      ("Category: #{product.category.name}" if product.category),
+      ("Description: #{product.description}" if product.description.present?),
+      VARIANTS_HEADING,
+      *variants
+    ].compact.join("\n")
+  end
+  private_class_method :variable_product_text
 
   def self.product_price(product)
     return 'Price: not listed, the customer must confirm it with the staff' if product.contact_for_price?
@@ -108,7 +134,7 @@ class AiAgents::KnowledgeIndexer
   def indexable_versions
     {
       AiAgent::KnowledgeSource => ai_agent.knowledge_sources.ready.where.not(content: [nil, '']).pluck(:id, :updated_at).to_h,
-      AiAgent::Product => ai_agent.products.pluck(:id, :updated_at).to_h,
+      AiAgent::Product => ai_agent.products.not_variant.pluck(:id, :updated_at).to_h,
       AiAgent::Promotion => ai_agent.promotions.where.not(id: ai_agent.promotions.status_on('archived', ai_agent.current_date))
                                     .pluck(:id, :updated_at).to_h
     }

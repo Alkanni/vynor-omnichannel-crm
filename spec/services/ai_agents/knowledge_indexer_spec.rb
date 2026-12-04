@@ -57,6 +57,40 @@ RSpec.describe AiAgents::KnowledgeIndexer do
     expect(ai_agent.knowledge_chunks.pluck(:content).join).not_to include('OLI-1', 'PRD-')
   end
 
+  it 'writes a variable product as one chunk with a line of its own price, stock, and bonus per variant, and again when a variant changes' do
+    shell = create(:ai_agent_product_option, ai_agent: ai_agent, kind: 'brand', name: 'Shell')
+    oil = create(:ai_agent_product_option, ai_agent: ai_agent, kind: 'category', name: 'Oli Mesin')
+    liter = create(:ai_agent_product_option, ai_agent: ai_agent, kind: 'price_unit', name: 'Liter')
+    product = ai_agent.products.new(product_type: 'variable', sku: 'HX', name: 'Helix Ultra', brand: shell, category: oil,
+                                    description: 'Oli mesin full synthetic')
+    product.build_variant(sku: 'HX-1L', variant_name: '5W-30 / 1L', price: 150_000, price_unit: liter, stock: 20,
+                          bonus: "Gratis pemasangan\nGaransi 1 tahun")
+    product.build_variant(variant_name: '5W-30 / 4L', price: 550_000, price_type: 'starting_from', stock: 0)
+    product.build_variant(variant_name: '0W-20 / 1L', price_type: 'contact_for_price')
+    product.save!
+
+    indexer.perform
+
+    expect(ai_agent.knowledge_chunks.sole).to have_attributes(chunkable: product, content: <<~TEXT.chomp)
+      Product: Helix Ultra
+      Brand: Shell
+      Category: Oli Mesin
+      Description: Oli mesin full synthetic
+      Variants (each has its own price and stock):
+      - 5W-30 / 1L: Price: IDR 150000.00 per Liter; Stock: 20; Bonus: Gratis pemasangan Garansi 1 tahun
+      - 5W-30 / 4L: Price: starting from IDR 550000.00; Stock: 0 (out of stock)
+      - 0W-20 / 1L: Price: not listed, the customer must confirm it with the staff; Stock: not recorded
+    TEXT
+    expect(ai_agent.knowledge_chunks.sole.content).not_to include('HX', 'PRD-')
+
+    product.variants.second.update!(stock: 5)
+    product.reload.update!(name: 'Helix Ultra Pro')
+    indexer.perform
+
+    expect(ai_agent.knowledge_chunks.sole.content).to start_with("Product: Helix Ultra Pro\n")
+      .and include('- 5W-30 / 4L: Price: starting from IDR 550000.00; Stock: 5')
+  end
+
   describe 'promotions' do
     # 10:00 on 25 November 2026 in Asia/Jakarta, the default timezone of an AI agent.
     before { travel_to(Time.utc(2026, 11, 25, 3, 0)) }

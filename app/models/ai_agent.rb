@@ -194,7 +194,7 @@ class AiAgent < ApplicationRecord
       copy.save!
       knowledge_sources.each { |source| source.copy_to!(copy) }
       option_copies = product_options.to_h { |option| [option.id, option.copy_to!(copy)] }
-      product_copies = products.to_h { |product| [product.id, product.copy_to!(copy, option_copies)] }
+      product_copies = products.not_variant.to_h { |product| [product.id, product.copy_to!(copy, option_copies)] }
       promotions.each { |promotion| promotion.copy_to!(copy, product_copies) }
       copy
     end
@@ -231,7 +231,7 @@ class AiAgent < ApplicationRecord
       text_characters: characters.fetch('text', 0),
       qa_count: counts.fetch('qa', 0),
       qa_characters: characters.fetch('qa', 0),
-      products: products.count,
+      products: products.not_variant.count,
       promotions: promotions.status_on('active', current_date).count,
       total_characters: characters.values.sum
     }

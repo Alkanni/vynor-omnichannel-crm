@@ -312,6 +312,14 @@ RSpec.describe AiAgent do
 
       expect(ai_agent.knowledge_stats[:promotions]).to eq(2)
     end
+
+    it 'counts simple and variable products, not their variants' do
+      ai_agent.save!
+      create(:ai_agent_product, ai_agent: ai_agent)
+      create(:ai_agent_variable_product, ai_agent: ai_agent, variant_names: %w[1L 4L])
+
+      expect(ai_agent.knowledge_stats[:products]).to eq(2)
+    end
   end
 
   describe 'scope policy version' do
@@ -393,6 +401,26 @@ RSpec.describe AiAgent do
       expect(ai_agent.promotions.find_by(title: 'Diskon').products).to match_array(products)
     end
 
+    it 'copies variable products with their variants, and the promotions of a variable product to its copy' do
+      ai_agent.save!
+      unit = create(:ai_agent_product_option, ai_agent: ai_agent, kind: 'price_unit', name: 'Liter')
+      variable = create(:ai_agent_variable_product, ai_agent: ai_agent, sku: 'HX', name: 'Helix', variant_names: ['1L'])
+      variable.add_variant!(sku: 'HX-4L', variant_name: '4L', price: 550_000, price_type: 'starting_from', price_unit: unit, stock: 0,
+                            bonus: 'Gratis')
+      create(:ai_agent_promotion, ai_agent: ai_agent, title: 'Diskon', products: [variable])
+
+      copy = ai_agent.duplicate!
+
+      copied = copy.products.variable.sole
+      expect(copied).to have_attributes(sku: 'HX', name: 'Helix', description: variable.description, price: nil)
+      fields = %i[sku variant_name price price_type stock bonus]
+      expect(copied.variants.pluck(*fields)).to eq(variable.variants.pluck(*fields))
+      expect(copied.variants.second.price_unit).to eq(copy.product_options.sole)
+      expect(copied.variants).to all(have_attributes(ai_agent: copy, parent: copied))
+      expect(copy.promotions.sole.products).to eq([copied])
+      expect(variable.reload.variants.count).to eq(2)
+    end
+
     it 'starts the copy untrained, without the indexing error of the original' do
       ai_agent.update!(trained_at: 1.day.ago, training_error: 'The AI model request failed (TimeoutError)', training_failed_at: 1.hour.ago)
 
@@ -424,6 +452,14 @@ RSpec.describe AiAgent do
       expect(copy.inboxes).to be_empty
       expect(copy.trained_at).to be_nil
     end
+  end
+
+  it 'deletes its variable products with their variants, in whatever order the database returns them' do
+    ai_agent.save!
+    variable = create(:ai_agent_variable_product, ai_agent: ai_agent, variant_names: %w[1L 4L])
+    variable.update!(name: 'Helix Pro')
+
+    expect { ai_agent.destroy! }.to change(AiAgent::Product, :count).by(-3)
   end
 
   describe '#schedule_training' do

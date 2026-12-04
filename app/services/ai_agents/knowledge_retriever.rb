@@ -67,6 +67,13 @@ class AiAgents::KnowledgeRetriever
     # The hits of the <knowledge> block: all but the offer.
     def knowledge_hits = hits.reject { |hit| hit.rank == offer_rank }
 
+    # Whether the <knowledge> block has a variable product, whose text lists its variants (see AiAgents::KnowledgeIndexer).
+    def variable_products?
+      knowledge_hits.any? do |hit|
+        hit.chunk.chunkable_type == AiAgent::Product.name && hit.chunk.content.include?(AiAgents::KnowledgeIndexer::VARIANTS_HEADING)
+      end
+    end
+
     # The promotion a sent reply mentions (see AiAgents::ConversationSession#promotion_ids). A reply of a strict agent
     # (validation, an AiAgents::ReplyValidator::Result) mentions the one it cites, unless it failed the check or is a
     # knowledge gap. Other agents cite nothing, so their reply counts the promotion its prompt had, whether it named it or not.
@@ -132,7 +139,8 @@ class AiAgents::KnowledgeRetriever
   # Sets the content of each product hit to the text of its product now (see AiAgents::KnowledgeIndexer.chunks).
   def with_current_products(hits)
     product_hits = hits.select { |hit| hit.chunk.chunkable_type == AiAgent::Product.name }
-    products = ai_agent.products.includes(:brand, :category, :price_unit).where(id: product_hits.map { |hit| hit.chunk.chunkable_id }).index_by(&:id)
+    products = ai_agent.products.includes(:brand, :category, :price_unit, variants: :price_unit)
+                       .where(id: product_hits.map { |hit| hit.chunk.chunkable_id }).index_by(&:id)
     product_hits.each do |hit|
       product = products[hit.chunk.chunkable_id]
       hit.chunk.content = AiAgents::KnowledgeIndexer.chunks(product).sole.text if product
