@@ -133,19 +133,22 @@ class AiAgents::KnowledgeRetriever
     mentionable = ai_agent.promotions.mentionable(ai_agent.current_date, Array(mentioned_promotion_ids)).select(:id)
     chunks.where.not(chunkable_type: [promotion, product])
           .or(chunks.where(chunkable_type: promotion, chunkable_id: mentionable))
-          .or(chunks.where(chunkable_type: product, chunkable_id: ai_agent.products.select(:id)))
+          .or(chunks.where(chunkable_type: product, chunkable_id: ai_agent.products.effectively_active.select(:id)))
   end
 
-  # Sets the content of each product hit to the text of its product now (see AiAgents::KnowledgeIndexer.chunks).
+  # Sets the content of each product hit to the text of its product now (see AiAgents::KnowledgeIndexer.chunks), and drops
+  # the hit of a product archived since the search, so an archived product never reaches the model.
   def with_current_products(hits)
     product_hits = hits.select { |hit| hit.chunk.chunkable_type == AiAgent::Product.name }
-    products = ai_agent.products.includes(:brand, :category, :price_unit, variants: :price_unit)
-                       .where(id: product_hits.map { |hit| hit.chunk.chunkable_id }).index_by(&:id)
-    product_hits.each do |hit|
-      product = products[hit.chunk.chunkable_id]
-      hit.chunk.content = AiAgents::KnowledgeIndexer.chunks(product).sole.text if product
-    end
-    hits
+    products = current_products(product_hits.map { |hit| hit.chunk.chunkable_id })
+    current, inactive = product_hits.partition { |hit| products.key?(hit.chunk.chunkable_id) }
+    current.each { |hit| hit.chunk.content = AiAgents::KnowledgeIndexer.chunks(products[hit.chunk.chunkable_id]).sole.text }
+    hits - inactive
+  end
+
+  # The effectively active products of ids by id, with what their text names.
+  def current_products(ids)
+    ai_agent.products.effectively_active.includes(:brand, :category, :price_unit, variants: :price_unit).where(id: ids).index_by(&:id)
   end
 
   def ranked(chunks, queries, vectors)

@@ -1,12 +1,28 @@
 import { flushPromises, mount } from '@vue/test-utils';
 import { createI18n } from 'vue-i18n';
 import AiAgentKnowledgeAPI from 'dashboard/api/aiAgentKnowledge';
+import { useAlert } from 'dashboard/composables';
 import KnowledgeProductsPage from '../KnowledgeProductsPage.vue';
 
 vi.mock('dashboard/api/aiAgentKnowledge', () => ({
-  default: { getProducts: vi.fn() },
+  default: {
+    getProducts: vi.fn(),
+    archiveProduct: vi.fn(),
+    restoreProduct: vi.fn(),
+    bulkArchiveProducts: vi.fn(),
+  },
 }));
 vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
+// Mocked rather than stubbed: a stub named Button would also stand for the native button the product rows render
+// (see the dynamic row element of KnowledgeProductsPage).
+vi.mock('dashboard/components-next/button/Button.vue', () => ({
+  default: {
+    name: 'Button',
+    props: ['label', 'icon', 'color', 'variant', 'size'],
+    emits: ['click'],
+    template: '<span />',
+  },
+}));
 
 const i18n = createI18n({
   legacy: false,
@@ -27,6 +43,14 @@ const i18n = createI18n({
             PRICE_CONTACT: 'Contact for price',
             VARIANTS: 'Variants:',
             VARIANT_COUNT: '{count} variant | {count} variants',
+            TABS: { ACTIVE: 'Active', ARCHIVED: 'Archived' },
+            ARCHIVE_TITLE: 'Archive {name}?',
+            RESTORE_TITLE: 'Restore {name}?',
+            BULK_ARCHIVE_TITLE: 'Archive {count} products?',
+            BULK_REJECTED:
+              '{count} product could not be archived: | {count} products could not be archived:',
+            REJECTED_ITEM: '{name}: {reason}',
+            ARCHIVE_ERROR: 'Could not archive. Please try again.',
           },
         },
       },
@@ -41,13 +65,14 @@ const mountPage = (stubs = {}) =>
       plugins: [i18n],
       directives: { tooltip: {} },
       stubs: {
-        Button: true,
         Checkbox: true,
         Input: true,
         Icon: true,
         Spinner: true,
-        ConfirmDeleteDialog: true,
         ProductFormDialog: true,
+        ProductHistoryDialog: true,
+        TabBar: true,
+        Dialog: true,
         PaginationFooter: {
           name: 'PaginationFooter',
           props: ['currentPage', 'totalItems', 'itemsPerPage'],
@@ -106,6 +131,7 @@ describe('KnowledgeProductsPage', () => {
     expect(AiAgentKnowledgeAPI.getProducts).toHaveBeenCalledWith(7, {
       query: '',
       page: 1,
+      status: 'active',
     });
     const identities = wrapper
       .findAll('[data-testid="product-identity"]')
@@ -170,6 +196,7 @@ describe('KnowledgeProductsPage', () => {
     expect(AiAgentKnowledgeAPI.getProducts).toHaveBeenLastCalledWith(7, {
       query: '',
       page: 2,
+      status: 'active',
     });
   });
 
@@ -288,8 +315,202 @@ describe('KnowledgeProductsPage', () => {
       expect(AiAgentKnowledgeAPI.getProducts).toHaveBeenLastCalledWith(7, {
         query: 'hx-4',
         page: 1,
+        status: 'active',
       });
       expect(wrapper.findAll('[data-testid="variant-row"]')).toHaveLength(2);
+    });
+  });
+
+  describe('archive and restore (#238)', () => {
+    const openDialog = vi.fn();
+    const closeDialog = vi.fn();
+    const openHistory = vi.fn();
+    const dialogs = {
+      Dialog: {
+        name: 'Dialog',
+        props: ['type', 'title', 'description', 'confirmButtonLabel'],
+        emits: ['confirm'],
+        template: '<div />',
+        methods: { open: openDialog, close: closeDialog },
+      },
+      ProductHistoryDialog: {
+        name: 'ProductHistoryDialog',
+        props: ['agentId', 'currency'],
+        template: '<div />',
+        methods: { open: openHistory },
+      },
+      TabBar: {
+        name: 'TabBar',
+        props: ['tabs', 'initialActiveTab'],
+        emits: ['tabChanged'],
+        template: '<div />',
+      },
+    };
+    const buttonsOf = (wrapper, testId) =>
+      wrapper
+        .findAllComponents({ name: 'Button' })
+        .filter(button => button.attributes('data-testid') === testId);
+    const confirm = async wrapper => {
+      await wrapper.findComponent({ name: 'Dialog' }).vm.$emit('confirm');
+      await flushPromises();
+    };
+    const listOf = payload => ({
+      data: { currency: 'IDR', meta: { count: payload.length }, payload },
+    });
+    const stabill = product({ id: 1, name: 'Stabill', product_type: 'simple' });
+    const servis = product({ id: 2, name: 'Servis', product_type: 'simple' });
+
+    it('archives a product after confirmation, and shows the reason the server refuses one', async () => {
+      AiAgentKnowledgeAPI.getProducts.mockResolvedValue(
+        listOf([stabill, servis])
+      );
+      AiAgentKnowledgeAPI.archiveProduct.mockResolvedValueOnce({});
+      const wrapper = mountPage(dialogs);
+      await flushPromises();
+
+      expect(wrapper.findComponent({ name: 'TabBar' }).props('tabs')).toEqual([
+        { value: 'active', label: 'Active' },
+        { value: 'archived', label: 'Archived' },
+      ]);
+      await buttonsOf(wrapper, 'archive-product')[0].vm.$emit('click');
+      expect(openDialog).toHaveBeenCalled();
+      expect(wrapper.findComponent({ name: 'Dialog' }).props()).toMatchObject({
+        type: 'alert',
+        title: 'Archive Stabill?',
+      });
+      await confirm(wrapper);
+      expect(AiAgentKnowledgeAPI.archiveProduct).toHaveBeenCalledWith(7, 1);
+      expect(AiAgentKnowledgeAPI.getProducts).toHaveBeenCalledTimes(2);
+      expect(wrapper.emitted('knowledgeChanged')).toHaveLength(1);
+
+      AiAgentKnowledgeAPI.archiveProduct.mockRejectedValueOnce({
+        response: { data: { message: 'This product is already archived' } },
+      });
+      await buttonsOf(wrapper, 'archive-product')[1].vm.$emit('click');
+      await confirm(wrapper);
+      expect(useAlert).toHaveBeenLastCalledWith(
+        'This product is already archived'
+      );
+    });
+
+    it('archives the selected products at once and lists those it could not archive, with the reason (AC3)', async () => {
+      AiAgentKnowledgeAPI.getProducts.mockResolvedValue(
+        listOf([stabill, servis])
+      );
+      AiAgentKnowledgeAPI.bulkArchiveProducts.mockResolvedValue({
+        data: {
+          archived: [1],
+          rejected: [{ id: 2, message: 'This product is already archived' }],
+        },
+      });
+      const wrapper = mountPage(dialogs);
+      await flushPromises();
+
+      expect(buttonsOf(wrapper, 'bulk-archive')).toHaveLength(0);
+      await wrapper
+        .findAllComponents({ name: 'Checkbox' })[0]
+        .vm.$emit('update:modelValue', true);
+      await buttonsOf(wrapper, 'bulk-archive')[0].vm.$emit('click');
+      expect(wrapper.findComponent({ name: 'Dialog' }).props('title')).toBe(
+        'Archive 2 products?'
+      );
+      await confirm(wrapper);
+
+      expect(AiAgentKnowledgeAPI.bulkArchiveProducts).toHaveBeenCalledWith(
+        7,
+        [1, 2]
+      );
+      const rejected = wrapper.find('[data-testid="bulk-rejected"]');
+      expect(rejected.find('p').text()).toBe(
+        '1 product could not be archived:'
+      );
+      expect(rejected.findAll('li').map(item => item.text())).toEqual([
+        'Servis: This product is already archived',
+      ]);
+    });
+
+    it('lists the archived products without editing them, and restores a product or a variant archived on its own', async () => {
+      const archivedParent = product({
+        id: 5,
+        name: 'Helix Ultra',
+        product_type: 'variable',
+        archived_at: 1764800000,
+        variants: [
+          product({ id: 6, variant_name: '1L', product_type: 'variant' }),
+          product({
+            id: 7,
+            variant_name: '4L',
+            product_type: 'variant',
+            archived_at: 1764700000,
+          }),
+        ],
+      });
+      const activeParent = product({
+        id: 8,
+        name: 'Rimula',
+        product_type: 'variable',
+        archived_at: null,
+        variants: [
+          product({
+            id: 9,
+            variant_name: '5L',
+            product_type: 'variant',
+            archived_at: 1764700000,
+          }),
+        ],
+      });
+      AiAgentKnowledgeAPI.getProducts.mockResolvedValueOnce(listOf([stabill]));
+      AiAgentKnowledgeAPI.getProducts.mockResolvedValue(
+        listOf([archivedParent, activeParent])
+      );
+      AiAgentKnowledgeAPI.restoreProduct.mockResolvedValue({});
+      const wrapper = mountPage(dialogs);
+      await flushPromises();
+
+      await wrapper
+        .findComponent({ name: 'TabBar' })
+        .vm.$emit('tabChanged', { value: 'archived' });
+      await flushPromises();
+
+      expect(AiAgentKnowledgeAPI.getProducts).toHaveBeenLastCalledWith(7, {
+        query: '',
+        page: 1,
+        status: 'archived',
+      });
+      expect(wrapper.findAllComponents({ name: 'Checkbox' })).toHaveLength(0);
+      expect(wrapper.find('[data-testid="product-row"] button').exists()).toBe(
+        false
+      );
+      expect(buttonsOf(wrapper, 'archive-product')).toHaveLength(0);
+      expect(buttonsOf(wrapper, 'restore-product')).toHaveLength(1);
+      expect(wrapper.findAll('[data-testid="active-badge"]')).toHaveLength(1);
+      expect(wrapper.findAll('[data-testid="variant-row"]')).toHaveLength(3);
+      expect(
+        wrapper.findAll('[data-testid="archived-separately"]')
+      ).toHaveLength(1);
+      expect(buttonsOf(wrapper, 'restore-variant')).toHaveLength(1);
+
+      await buttonsOf(wrapper, 'restore-product')[0].vm.$emit('click');
+      expect(wrapper.findComponent({ name: 'Dialog' }).props()).toMatchObject({
+        type: 'edit',
+        title: 'Restore Helix Ultra?',
+      });
+      await confirm(wrapper);
+      expect(AiAgentKnowledgeAPI.restoreProduct).toHaveBeenLastCalledWith(7, 5);
+
+      await buttonsOf(wrapper, 'restore-variant')[0].vm.$emit('click');
+      await confirm(wrapper);
+      expect(AiAgentKnowledgeAPI.restoreProduct).toHaveBeenLastCalledWith(7, 9);
+    });
+
+    it('opens the history of a product', async () => {
+      AiAgentKnowledgeAPI.getProducts.mockResolvedValue(listOf([stabill]));
+      const wrapper = mountPage(dialogs);
+      await flushPromises();
+
+      await buttonsOf(wrapper, 'show-history')[0].vm.$emit('click');
+
+      expect(openHistory).toHaveBeenCalledWith(stabill);
     });
   });
 });

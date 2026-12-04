@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_04_000000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_04_120000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_stat_statements"
@@ -264,7 +264,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_000000) do
     t.text "bonus"
     t.bigint "parent_id"
     t.string "variant_name", limit: 255
-    t.index "parent_id, lower((variant_name)::text)", name: "index_ai_agent_products_on_parent_variant_name", unique: true
+    t.datetime "archived_at"
+    t.index "parent_id, lower((variant_name)::text)", name: "index_ai_agent_products_on_parent_variant_name", unique: true, where: "(archived_at IS NULL)"
     t.index ["account_id"], name: "index_ai_agent_products_on_account_id"
     t.index ["ai_agent_id", "sku"], name: "index_ai_agent_products_on_ai_agent_id_and_sku", unique: true
     t.index ["ai_agent_id"], name: "index_ai_agent_products_on_ai_agent_id"

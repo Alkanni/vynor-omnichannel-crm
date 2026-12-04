@@ -154,43 +154,220 @@ RSpec.describe 'AI Agent products API', type: :request do
     end
   end
 
-  describe 'DELETE destroy' do
-    it 'deletes the product' do
-      product = create(:ai_agent_product, ai_agent: ai_agent)
+  describe 'archive and restore (#238)' do
+    let(:parent) { create(:ai_agent_variable_product, ai_agent: ai_agent, name: 'Helix Ultra', variant_names: %w[1L 4L 5L]) }
 
-      delete "#{base_url}/#{product.id}", headers: admin.create_new_auth_token, as: :json
-
-      expect(response).to have_http_status(:success)
-      expect(AiAgent::Product.exists?(product.id)).to be(false)
-    end
-  end
-
-  describe 'POST bulk_destroy' do
-    it 'deletes only the selected products of this AI agent' do
-      selected = create_list(:ai_agent_product, 2, ai_agent: ai_agent)
-      kept = create(:ai_agent_product, ai_agent: ai_agent)
-      foreign = create(:ai_agent_product, ai_agent: create(:ai_agent, account: account))
-
-      post "#{base_url}/bulk_destroy", params: { ids: selected.map(&:id) + [foreign.id] }, headers: admin.create_new_auth_token, as: :json
-
-      expect(response).to have_http_status(:success)
-      expect(ai_agent.products.pluck(:id)).to eq([kept.id])
-      expect(AiAgent::Product.exists?(foreign.id)).to be(true)
+    def listed(status)
+      get base_url, params: { status: status }, headers: admin.create_new_auth_token, as: :json
+      response.parsed_body['payload'].to_h { |product| [product['id'], product['variants']&.pluck('variant_name')] }
     end
 
-    it 'requires ids' do
-      post "#{base_url}/bulk_destroy", headers: admin.create_new_auth_token, as: :json
+    it 'archives a variable product, keeping its variants as they were, and restores the variants active before (AC1)', :aggregate_failures do
+      variants = parent.variants.to_a
+      skus = [parent, *variants].map(&:sku)
+      post "#{base_url}/#{variants.third.id}/archive", headers: admin.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:success)
+      expect(response.parsed_body).to include('id' => variants.third.id, 'archived_at' => be_present)
+
+      post "#{base_url}/#{parent.id}/archive", headers: admin.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:success)
+      expect(listed('active')).to be_empty
+      expect(listed('archived')).to eq(parent.id => %w[1L 4L 5L])
+
+      post "#{base_url}/#{parent.id}/restore", headers: admin.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:success)
+      expect(listed('active')).to eq(parent.id => %w[1L 4L])
+      expect(listed('archived')).to eq(parent.id => %w[5L])
+      expect(AiAgent::Product.where(id: [parent.id, *variants.map(&:id)]).order(:id).pluck(:sku)).to eq(skus)
+    end
+
+    it 'lists and searches the products of each status', :aggregate_failures do
+      simple = create(:ai_agent_product, ai_agent: ai_agent, name: 'Stabill', sku: 'STB')
+      archived = create(:ai_agent_product, ai_agent: ai_agent, name: 'Stabill Lama', sku: 'STB-OLD')
+      AiAgents::Catalog::Lifecycle.new(archived).archive!
+      AiAgents::Catalog::Lifecycle.new(parent.variants.third).archive!
+
+      expect(listed('active')).to eq(parent.id => %w[1L 4L], simple.id => nil)
+      expect(listed(nil)).to eq(listed('active'))
+      expect(listed('archived')).to eq(archived.id => nil, parent.id => %w[5L])
+
+      { %w[active stb] => [simple.id], %w[archived stb] => [archived.id], %w[active 5l] => [], %w[archived 5l] => [parent.id],
+        %w[archived 4l] => [] }.each do |(status, query), ids|
+        get base_url, params: { status: status, q: query, page: 1 }, headers: admin.create_new_auth_token, as: :json
+        expect(response.parsed_body['payload'].pluck('id')).to eq(ids), [status, query].inspect
+        expect(response.parsed_body['meta']['count']).to eq(ids.size)
+      end
+    end
+
+    it 'rejects an unknown status' do
+      get base_url, params: { status: 'deleted' }, headers: admin.create_new_auth_token, as: :json
 
       expect(response).to have_http_status(:unprocessable_entity)
     end
 
-    it 'returns unauthorized for agents' do
+    it 'refuses the last active variant, a variant of an archived product, a variant name taken meanwhile, and an archived SKU (AC2)',
+       :aggregate_failures do
+      first, second, third = parent.variants.to_a
+      post "#{base_url}/#{second.id}/archive", headers: admin.create_new_auth_token, as: :json
+      post "#{base_url}/#{third.id}/archive", headers: admin.create_new_auth_token, as: :json
+
+      post "#{base_url}/#{first.id}/archive", headers: admin.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.parsed_body['message']).to match(/last active variant/)
+
+      post "#{base_url}/#{parent.id}/archive", headers: admin.create_new_auth_token, as: :json
+      post "#{base_url}/#{second.id}/restore", headers: admin.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.parsed_body['message']).to match(/variable product is archived/)
+
+      post "#{base_url}/#{parent.id}/restore", headers: admin.create_new_auth_token, as: :json
+      post "#{base_url}/#{parent.id}/variants", params: { variant_name: '4l', price: '1' }, headers: admin.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:success)
+      post "#{base_url}/#{second.id}/restore", headers: admin.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.parsed_body['attributes']).to eq(['variant_name'])
+
+      post base_url, params: { sku: third.sku.downcase, name: 'Baru', price: '1' }, headers: admin.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:unprocessable_entity)
+      post "#{base_url}/#{parent.id}/variants", params: { sku: third.sku, variant_name: '6L', price: '1' }, headers: admin.create_new_auth_token,
+                                                as: :json
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect([second, third].map { |variant| variant.reload.archived_at }).to all(be_present)
+    end
+
+    it 'refuses to edit an archived product or to add a variant to one until it is restored' do
+      simple = create(:ai_agent_product, ai_agent: ai_agent, stock: 1)
+      post "#{base_url}/#{simple.id}/archive", headers: admin.create_new_auth_token, as: :json
+      post "#{base_url}/#{parent.id}/archive", headers: admin.create_new_auth_token, as: :json
+
+      patch "#{base_url}/#{simple.id}", params: { stock: '5' }, headers: admin.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.parsed_body['message']).to eq('Archived products cannot be changed. Restore the product first')
+      post "#{base_url}/#{parent.id}/variants", params: { variant_name: '6L', price: '1' }, headers: admin.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:unprocessable_entity)
+
+      post "#{base_url}/#{simple.id}/restore", headers: admin.create_new_auth_token, as: :json
+      patch "#{base_url}/#{simple.id}", params: { stock: '5' }, headers: admin.create_new_auth_token, as: :json
+      expect(simple.reload).to have_attributes(stock: 5, archived_at: nil)
+    end
+
+    it 'has no delete any more (AC3)' do
       product = create(:ai_agent_product, ai_agent: ai_agent)
 
-      post "#{base_url}/bulk_destroy", params: { ids: [product.id] }, headers: agent.create_new_auth_token, as: :json
+      delete "#{base_url}/#{product.id}", headers: admin.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:not_found)
+      post "#{base_url}/bulk_destroy", params: { ids: [product.id] }, headers: admin.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:not_found)
+      expect(AiAgent::Product.exists?(product.id)).to be(true)
+    end
+
+    it 'returns not found for a product of another AI agent or account, without changing it' do
+      [create(:ai_agent_product, ai_agent: create(:ai_agent, account: account)), create(:ai_agent_product)].each do |product|
+        post "#{base_url}/#{product.id}/archive", headers: admin.create_new_auth_token, as: :json
+        expect(response).to have_http_status(:not_found)
+        expect(product.reload.archived_at).to be_nil
+      end
+    end
+
+    it 'returns unauthorized to agents archiving or restoring (AC7)' do
+      simple = create(:ai_agent_product, ai_agent: ai_agent)
+      archived = create(:ai_agent_product, ai_agent: ai_agent).tap { |product| AiAgents::Catalog::Lifecycle.new(product).archive! }
+
+      post "#{base_url}/#{simple.id}/archive", headers: agent.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:unauthorized)
+      post "#{base_url}/#{archived.id}/restore", headers: agent.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:unauthorized)
+      expect([simple.reload.archived_at, archived.reload.archived_at]).to match([nil, be_present])
+    end
+  end
+
+  describe 'POST bulk_archive' do
+    it 'archives each selected product of this AI agent and rejects those the rules refuse, with the reason (AC3)' do
+      selected = create(:ai_agent_product, ai_agent: ai_agent)
+      archived = create(:ai_agent_product, ai_agent: ai_agent).tap { |product| AiAgents::Catalog::Lifecycle.new(product).archive! }
+      parent = create(:ai_agent_variable_product, ai_agent: ai_agent, variant_names: ['1L'])
+      kept = create(:ai_agent_product, ai_agent: ai_agent)
+      foreign = create(:ai_agent_product, ai_agent: create(:ai_agent, account: account))
+
+      post "#{base_url}/bulk_archive", params: { ids: [selected.id, archived.id, parent.variants.first.id, foreign.id] },
+                                       headers: admin.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:success)
+      expect(response.parsed_body).to match(
+        'archived' => [selected.id],
+        'rejected' => [{ 'id' => archived.id, 'message' => 'This product is already archived' },
+                       { 'id' => parent.variants.first.id, 'message' => match(/last active variant/) }]
+      )
+      expect(ai_agent.products.effectively_active.order(:id).ids).to eq([parent.id, parent.variants.first.id, kept.id])
+      expect(foreign.reload.archived_at).to be_nil
+    end
+
+    it 'requires ids' do
+      post "#{base_url}/bulk_archive", headers: admin.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:unprocessable_entity)
+    end
+
+    it 'returns unauthorized for agents (AC7)' do
+      product = create(:ai_agent_product, ai_agent: ai_agent)
+
+      post "#{base_url}/bulk_archive", params: { ids: [product.id] }, headers: agent.create_new_auth_token, as: :json
 
       expect(response).to have_http_status(:unauthorized)
-      expect(AiAgent::Product.exists?(product.id)).to be(true)
+      expect(product.reload.archived_at).to be_nil
+    end
+  end
+
+  describe 'GET history (#238)' do
+    it 'lists who created, edited, archived, and restored the product and its variants, when, and the values before and after (AC6)',
+       :aggregate_failures do
+      shell = create(:ai_agent_product_option, ai_agent: ai_agent, kind: 'brand', name: 'Shell')
+      variants = [{ sku: 'HX-1L', variant_name: '1L', price: '150000' }, { sku: 'HX-4L', variant_name: '4L', price: '550000' }]
+      post base_url, params: { product_type: 'variable', sku: 'HX', name: 'Helix', variants: variants }, headers: admin.create_new_auth_token,
+                     as: :json
+      parent = ai_agent.products.variable.sole
+      first, second = parent.variants.to_a
+      patch "#{base_url}/#{second.id}", params: { price: '560000' }, headers: admin.create_new_auth_token, as: :json
+      post "#{base_url}/#{second.id}/archive", headers: admin.create_new_auth_token, as: :json
+      post "#{base_url}/#{first.id}/archive", headers: admin.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:unprocessable_entity)
+      post "#{base_url}/#{parent.id}/archive", headers: admin.create_new_auth_token, as: :json
+      post "#{base_url}/#{parent.id}/restore", headers: admin.create_new_auth_token, as: :json
+      patch "#{base_url}/#{parent.id}", params: { brand_id: shell.id }, headers: admin.create_new_auth_token, as: :json
+
+      get "#{base_url}/#{parent.id}/history", headers: admin.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:success)
+      entries = response.parsed_body['payload']
+      expect(entries.map { |entry| [entry['action'], entry['target']['sku'], entry['comment']] }).to eq(
+        [%w[create HX] + [nil], %w[create HX-1L] + [nil], %w[create HX-4L] + [nil], %w[update HX-4L] + [nil], %w[update HX-4L archive],
+         %w[update HX archive], %w[update HX restore], %w[update HX] + [nil]]
+      )
+      expect(entries).to all(include('actor' => { 'type' => 'User', 'id' => admin.id, 'name' => admin.name }, 'created_at' => be_present))
+      expect(entries.first['changes']).to include({ 'field' => 'name', 'from' => nil, 'to' => 'Helix' })
+      expect(entries.third['target']).to eq('id' => second.id, 'sku' => 'HX-4L', 'variant_name' => '4L')
+      expect(entries.fourth['changes']).to eq([{ 'field' => 'price', 'from' => '550000.0', 'to' => '560000.0' }])
+      expect(entries.fifth['changes']).to match([{ 'field' => 'archived_at', 'from' => nil, 'to' => be_present }])
+      expect(entries.last['changes']).to eq([{ 'field' => 'brand_id', 'from' => nil, 'to' => 'Shell' }])
+      expect(entries.first.keys).to contain_exactly('id', 'action', 'target', 'actor', 'changes', 'comment', 'created_at')
+
+      get "#{base_url}/#{second.id}/history", headers: admin.create_new_auth_token, as: :json
+      expect(response.parsed_body['payload'].map { |entry| entry['target']['id'] }).to eq([second.id] * 3)
+    end
+
+    it 'returns not found for a product of another AI agent or account (AC6)' do
+      [create(:ai_agent_product, ai_agent: create(:ai_agent, account: account)), create(:ai_agent_product)].each do |product|
+        get "#{base_url}/#{product.id}/history", headers: admin.create_new_auth_token, as: :json
+        expect(response).to have_http_status(:not_found)
+      end
+    end
+
+    it 'returns unauthorized for agents (AC7)' do
+      product = create(:ai_agent_product, ai_agent: ai_agent)
+
+      get "#{base_url}/#{product.id}/history", headers: agent.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:unauthorized)
     end
   end
 
@@ -316,18 +493,6 @@ RSpec.describe 'AI Agent products API', type: :request do
       patch "#{base_url}/#{variant.id}", params: { name: 'Helix 1L', brand_id: brand.id }, headers: admin.create_new_auth_token, as: :json
       expect(response).to have_http_status(:unprocessable_entity)
       expect(response.parsed_body['attributes']).to contain_exactly('name', 'brand_id')
-    end
-
-    it 'deletes a variable product with its variants, but no variant on its own' do
-      delete "#{base_url}/#{variant.id}", headers: admin.create_new_auth_token, as: :json
-      expect(response).to have_http_status(:not_found)
-
-      post "#{base_url}/bulk_destroy", params: { ids: [variant.id] }, headers: admin.create_new_auth_token, as: :json
-      expect(AiAgent::Product.exists?(variant.id)).to be(true)
-
-      delete "#{base_url}/#{parent.id}", headers: admin.create_new_auth_token, as: :json
-      expect(response).to have_http_status(:success)
-      expect(AiAgent::Product.where(id: [parent.id, variant.id])).to be_empty
     end
   end
 end

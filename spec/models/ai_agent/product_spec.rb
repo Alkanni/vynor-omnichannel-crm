@@ -275,6 +275,43 @@ RSpec.describe AiAgent::Product do
     end
   end
 
+  describe 'archived products (#238)' do
+    let(:simple) { create(:ai_agent_product, ai_agent: ai_agent) }
+    let(:parent) { create(:ai_agent_variable_product, ai_agent: ai_agent, variant_names: %w[1L 4L]) }
+
+    it 'is effectively active only while neither it nor its variable product is archived' do
+      simple
+      AiAgents::Catalog::Lifecycle.new(parent.variants.second).archive!
+      expect(described_class.effectively_active.where(ai_agent: ai_agent).order(:id).ids).to eq([simple.id, parent.id, parent.variants.first.id])
+
+      AiAgents::Catalog::Lifecycle.new(parent.reload).archive!
+      create(:ai_agent_product, ai_agent: ai_agent).tap { |product| AiAgents::Catalog::Lifecycle.new(product).archive! }
+      expect(described_class.effectively_active.where(ai_agent: ai_agent).ids).to eq([simple.id])
+    end
+
+    it 'cannot be changed, nor can an archived variable product or its variants, until restored' do
+      AiAgents::Catalog::Lifecycle.new(simple).archive!
+      AiAgents::Catalog::Lifecycle.new(parent).archive!
+
+      expect(simple.reload.update(stock: 1)).to be(false)
+      expect(simple.errors.full_messages).to eq(['Archived products cannot be changed. Restore the product first'])
+      expect(parent.reload.update(name: 'Helix')).to be(false)
+      expect(parent.variants.first.update(price: 1)).to be(false)
+      expect { parent.reload.add_variant!(variant_name: '5L', price: 1) }.to raise_error(ActiveRecord::RecordInvalid, /Archived products/)
+
+      AiAgents::Catalog::Lifecycle.new(simple.reload).restore!
+      expect(simple.reload.update(stock: 1)).to be(true)
+    end
+
+    it 'leaves a variant name free once its variant is archived' do
+      AiAgents::Catalog::Lifecycle.new(parent.variants.second).archive!
+
+      expect(parent.reload.add_variant!(variant_name: '4l', price: 1)).to be_persisted
+      expect(parent.variants.reload.map { |variant| [variant.variant_name, variant.archived_at?] })
+        .to eq([['1L', false], ['4L', true], ['4l', false]])
+    end
+  end
+
   describe 'two variants with the same name added at once (#237)' do
     self.use_transactional_tests = false
 

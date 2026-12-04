@@ -320,6 +320,14 @@ RSpec.describe AiAgent do
 
       expect(ai_agent.knowledge_stats[:products]).to eq(2)
     end
+
+    it 'counts active products only, and their characters (#238)' do
+      ai_agent.save!
+      create(:ai_agent_product, ai_agent: ai_agent, name: 'n' * 5, description: 'd' * 6)
+      AiAgents::Catalog::Lifecycle.new(create(:ai_agent_product, ai_agent: ai_agent, name: 'a' * 7, description: nil)).archive!
+
+      expect(ai_agent.knowledge_stats).to include(products: 1, total_characters: 11)
+    end
   end
 
   describe 'scope policy version' do
@@ -419,6 +427,23 @@ RSpec.describe AiAgent do
       expect(copied.variants).to all(have_attributes(ai_agent: copy, parent: copied))
       expect(copy.promotions.sole.products).to eq([copied])
       expect(variable.reload.variants.count).to eq(2)
+    end
+
+    it 'copies archived products and variants as archived, with a promotion still linked to its archived product (#238)' do
+      ai_agent.save!
+      variable = create(:ai_agent_variable_product, ai_agent: ai_agent, sku: 'HX', variant_names: %w[1L 4L])
+      AiAgents::Catalog::Lifecycle.new(variable.variants.second).archive!
+      variable.add_variant!(sku: 'HX-4L-NEW', variant_name: '4L', price: 560_000)
+      simple = create(:ai_agent_product, ai_agent: ai_agent, sku: 'STB')
+      AiAgents::Catalog::Lifecycle.new(simple).archive!
+      create(:ai_agent_promotion, ai_agent: ai_agent, products: [simple])
+
+      copy = ai_agent.duplicate!
+
+      copied = copy.products.variable.sole
+      expect(copied.variants.map { |variant| [variant.variant_name, variant.archived_at?] }).to eq([['1L', false], ['4L', true], ['4L', false]])
+      expect(copy.products.find_by!(sku: 'STB').archived_at).to be_present
+      expect(copy.promotions.sole.products.pluck(:sku)).to eq(['STB'])
     end
 
     it 'starts the copy untrained, without the indexing error of the original' do
