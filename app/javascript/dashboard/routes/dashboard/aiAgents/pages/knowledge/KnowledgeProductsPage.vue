@@ -4,15 +4,18 @@ import { useI18n } from 'vue-i18n';
 import { debounce } from '@chatwoot/utils';
 import { useAlert } from 'dashboard/composables';
 import AiAgentKnowledgeAPI from 'dashboard/api/aiAgentKnowledge';
+import { parseAPIErrorResponse } from 'dashboard/store/utils/api';
 
 import Button from 'dashboard/components-next/button/Button.vue';
 import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
+import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import Input from 'dashboard/components-next/input/Input.vue';
 import PaginationFooter from 'dashboard/components-next/pagination/PaginationFooter.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
-import ConfirmDeleteDialog from '../../components/ConfirmDeleteDialog.vue';
+import TabBar from 'dashboard/components-next/tabbar/TabBar.vue';
 import ProductFormDialog from '../../components/ProductFormDialog.vue';
+import ProductHistoryDialog from '../../components/ProductHistoryDialog.vue';
 
 const props = defineProps({
   agent: {
@@ -26,23 +29,43 @@ const emit = defineEmits(['knowledgeChanged']);
 const SEARCH_DEBOUNCE_MS = 300;
 // The page size of the products API.
 const PRODUCTS_PER_PAGE = 25;
+// The lists of the products API: products are archived, never deleted (#238).
+const STATUSES = ['active', 'archived'];
+const STATUS_LABELS = Object.freeze({
+  active: 'AI_AGENTS.KNOWLEDGE.PRODUCT.TABS.ACTIVE',
+  archived: 'AI_AGENTS.KNOWLEDGE.PRODUCT.TABS.ARCHIVED',
+});
+const ARCHIVE_DESCRIPTIONS = Object.freeze({
+  simple: 'AI_AGENTS.KNOWLEDGE.PRODUCT.ARCHIVE_DESCRIPTION',
+  variable: 'AI_AGENTS.KNOWLEDGE.PRODUCT.ARCHIVE_VARIABLE_DESCRIPTION',
+  variant: 'AI_AGENTS.KNOWLEDGE.PRODUCT.ARCHIVE_VARIANT_DESCRIPTION',
+});
 
 const { t, locale } = useI18n();
 
 const products = ref([]);
 const currency = ref('');
 const searchQuery = ref('');
+const status = ref('active');
 const currentPage = ref(1);
 const totalCount = ref(0);
 const selectedIds = ref([]);
 const isLoading = ref(true);
-const isDeleting = ref(false);
-const deletingIds = ref([]);
 // The variable products whose variants are shown.
 const expandedIds = ref([]);
+// The archive, restore, or bulk archive waiting for its confirmation: its kind, and its product or ids.
+const pendingAction = ref(null);
+const isSubmitting = ref(false);
+// The products the last bulk archive could not archive, each with its name and the reason.
+const rejectedItems = ref([]);
 const formDialogRef = ref(null);
-const deleteDialogRef = ref(null);
+const historyDialogRef = ref(null);
+const confirmDialogRef = ref(null);
 
+const isArchivedList = computed(() => status.value === 'archived');
+const tabs = computed(() =>
+  STATUSES.map(value => ({ value, label: t(STATUS_LABELS[value]) }))
+);
 const allSelected = computed(
   () =>
     products.value.length > 0 &&
@@ -51,27 +74,38 @@ const allSelected = computed(
 const someSelected = computed(
   () => selectedIds.value.length > 0 && !allSelected.value
 );
-const deleteDialogTitle = computed(() => {
-  if (deletingIds.value.length === 1) {
-    const product = products.value.find(
-      item => item.id === deletingIds.value[0]
-    );
-    return t('AI_AGENTS.KNOWLEDGE.PRODUCT.DELETE_TITLE', {
-      name: product?.name,
-    });
+
+const productName = product =>
+  product.product_type === 'variant' ? product.variant_name : product.name;
+
+const confirmation = computed(() => {
+  const action = pendingAction.value;
+  if (!action) return {};
+  if (action.kind === 'bulkArchive') {
+    return {
+      title: t('AI_AGENTS.KNOWLEDGE.PRODUCT.BULK_ARCHIVE_TITLE', {
+        count: action.ids.length,
+      }),
+      description: t('AI_AGENTS.KNOWLEDGE.PRODUCT.BULK_ARCHIVE_DESCRIPTION'),
+      confirm: t('AI_AGENTS.KNOWLEDGE.PRODUCT.ARCHIVE_CONFIRM'),
+    };
   }
-  return t('AI_AGENTS.KNOWLEDGE.PRODUCT.BULK_DELETE_TITLE', {
-    count: deletingIds.value.length,
-  });
-});
-const deleteDialogDescription = computed(() => {
-  if (deletingIds.value.length > 1) {
-    return t('AI_AGENTS.KNOWLEDGE.PRODUCT.BULK_DELETE_DESCRIPTION');
+  const name = productName(action.product);
+  if (action.kind === 'restore') {
+    return {
+      title: t('AI_AGENTS.KNOWLEDGE.PRODUCT.RESTORE_TITLE', { name }),
+      description:
+        action.product.product_type === 'variable'
+          ? t('AI_AGENTS.KNOWLEDGE.PRODUCT.RESTORE_VARIABLE_DESCRIPTION')
+          : t('AI_AGENTS.KNOWLEDGE.PRODUCT.RESTORE_DESCRIPTION'),
+      confirm: t('AI_AGENTS.KNOWLEDGE.PRODUCT.RESTORE_CONFIRM'),
+    };
   }
-  const product = products.value.find(item => item.id === deletingIds.value[0]);
-  return product?.product_type === 'variable'
-    ? t('AI_AGENTS.KNOWLEDGE.PRODUCT.DELETE_VARIABLE_DESCRIPTION')
-    : t('AI_AGENTS.KNOWLEDGE.PRODUCT.DELETE_DESCRIPTION');
+  return {
+    title: t('AI_AGENTS.KNOWLEDGE.PRODUCT.ARCHIVE_TITLE', { name }),
+    description: t(ARCHIVE_DESCRIPTIONS[action.product.product_type]),
+    confirm: t('AI_AGENTS.KNOWLEDGE.PRODUCT.ARCHIVE_CONFIRM'),
+  };
 });
 
 const formatNumber = value => new Intl.NumberFormat(locale.value).format(value);
@@ -105,11 +139,12 @@ const fetchProducts = async () => {
     const { data } = await AiAgentKnowledgeAPI.getProducts(props.agent.id, {
       query: searchQuery.value.trim(),
       page: currentPage.value,
+      status: status.value,
     });
     products.value = data.payload;
     currency.value = data.currency;
     totalCount.value = data.meta.count;
-    // Deleting the last products of the last page leaves it empty.
+    // Archiving or restoring the last products of the last page leaves it empty.
     if (!data.payload.length && currentPage.value > 1) {
       currentPage.value -= 1;
       await fetchProducts();
@@ -117,8 +152,9 @@ const fetchProducts = async () => {
     }
     const ids = new Set(data.payload.map(product => product.id));
     selectedIds.value = selectedIds.value.filter(id => ids.has(id));
-    // A search may match a variant, so the variants of the variable products it finds are shown.
-    if (searchQuery.value.trim()) {
+    // A search may match a variant, and the archived list may list a product for its archived variants, so the
+    // variants of the variable products found there are shown.
+    if (searchQuery.value.trim() || isArchivedList.value) {
       expandedIds.value = data.payload
         .filter(product => product.product_type === 'variable')
         .map(product => product.id);
@@ -162,33 +198,64 @@ const openVariantDialog = (parent, variant = null) => {
   formDialogRef.value.open(variant, { parent });
 };
 
-const openDeleteDialog = ids => {
-  deletingIds.value = ids;
-  deleteDialogRef.value.open();
+const openConfirmation = action => {
+  pendingAction.value = action;
+  confirmDialogRef.value.open();
 };
 
-const deleteProducts = async () => {
-  isDeleting.value = true;
+const alertError = (error, fallback) => {
+  const message = parseAPIErrorResponse(error);
+  useAlert(typeof message === 'string' ? message : fallback);
+};
+
+const bulkArchive = async ids => {
+  const { data } = await AiAgentKnowledgeAPI.bulkArchiveProducts(
+    props.agent.id,
+    ids
+  );
+  const names = new Map(products.value.map(product => [product.id, product]));
+  rejectedItems.value = data.rejected.map(item => ({
+    id: item.id,
+    name: productName(names.get(item.id)),
+    reason: item.message,
+  }));
+  if (data.archived.length) {
+    useAlert(
+      t(
+        'AI_AGENTS.KNOWLEDGE.PRODUCT.BULK_ARCHIVE_SUCCESS',
+        { count: data.archived.length },
+        data.archived.length
+      )
+    );
+  }
+};
+
+const runAction = async () => {
+  const { kind, ids, product } = pendingAction.value;
+  isSubmitting.value = true;
   try {
-    if (deletingIds.value.length === 1) {
-      await AiAgentKnowledgeAPI.deleteProduct(
-        props.agent.id,
-        deletingIds.value[0]
-      );
+    if (kind === 'bulkArchive') {
+      await bulkArchive(ids);
+    } else if (kind === 'archive') {
+      await AiAgentKnowledgeAPI.archiveProduct(props.agent.id, product.id);
+      useAlert(t('AI_AGENTS.KNOWLEDGE.PRODUCT.ARCHIVE_SUCCESS'));
     } else {
-      await AiAgentKnowledgeAPI.bulkDeleteProducts(
-        props.agent.id,
-        deletingIds.value
-      );
+      await AiAgentKnowledgeAPI.restoreProduct(props.agent.id, product.id);
+      useAlert(t('AI_AGENTS.KNOWLEDGE.PRODUCT.RESTORE_SUCCESS'));
     }
-    deleteDialogRef.value.close();
-    useAlert(t('AI_AGENTS.KNOWLEDGE.PRODUCT.DELETE_SUCCESS'));
+    confirmDialogRef.value.close();
     await fetchProducts();
     emit('knowledgeChanged');
-  } catch {
-    useAlert(t('AI_AGENTS.KNOWLEDGE.PRODUCT.DELETE_ERROR'));
+  } catch (error) {
+    confirmDialogRef.value.close();
+    alertError(
+      error,
+      kind === 'restore'
+        ? t('AI_AGENTS.KNOWLEDGE.PRODUCT.RESTORE_ERROR')
+        : t('AI_AGENTS.KNOWLEDGE.PRODUCT.ARCHIVE_ERROR')
+    );
   } finally {
-    isDeleting.value = false;
+    isSubmitting.value = false;
   }
 };
 
@@ -198,6 +265,13 @@ const onProductSaved = async () => {
 };
 
 watch(searchQuery, debouncedFetch);
+watch(status, () => {
+  currentPage.value = 1;
+  selectedIds.value = [];
+  expandedIds.value = [];
+  rejectedItems.value = [];
+  fetchProducts();
+});
 watch(
   () => props.agent.id,
   () => {
@@ -219,8 +293,19 @@ watch(
       </p>
     </header>
 
+    <div class="min-w-0 p-1 -m-1 overflow-x-auto no-scrollbar">
+      <TabBar
+        :tabs="tabs"
+        :initial-active-tab="STATUSES.indexOf(status)"
+        @tab-changed="tab => (status = tab.value)"
+      />
+    </div>
+
     <div class="flex flex-wrap items-center gap-3">
-      <label class="flex items-center gap-2 cursor-pointer shrink-0">
+      <label
+        v-if="!isArchivedList"
+        class="flex items-center gap-2 cursor-pointer shrink-0"
+      >
         <Checkbox
           :model-value="allSelected"
           :indeterminate="someSelected"
@@ -246,21 +331,60 @@ watch(
         </template>
       </Input>
       <Button
-        v-if="selectedIds.length"
+        v-if="!isArchivedList && selectedIds.length"
         :label="
-          t('AI_AGENTS.KNOWLEDGE.PRODUCT.DELETE_SELECTED', {
+          t('AI_AGENTS.KNOWLEDGE.PRODUCT.ARCHIVE_SELECTED', {
             count: selectedIds.length,
           })
         "
-        icon="i-lucide-trash-2"
-        color="ruby"
+        data-testid="bulk-archive"
+        icon="i-lucide-archive"
+        color="slate"
         variant="faded"
-        @click="openDeleteDialog(selectedIds)"
+        @click="
+          openConfirmation({ kind: 'bulkArchive', ids: [...selectedIds] })
+        "
       />
       <Button
         :label="t('AI_AGENTS.KNOWLEDGE.PRODUCT.ADD')"
         icon="i-lucide-package-plus"
         @click="formDialogRef.open()"
+      />
+    </div>
+
+    <div
+      v-if="rejectedItems.length"
+      data-testid="bulk-rejected"
+      class="flex items-start gap-2 p-3 rounded-lg bg-n-amber-2 text-n-amber-11"
+    >
+      <Icon icon="i-lucide-triangle-alert" class="size-4 mt-0.5 shrink-0" />
+      <div class="flex flex-col flex-1 min-w-0 gap-1 text-body-main">
+        <p>
+          {{
+            t(
+              'AI_AGENTS.KNOWLEDGE.PRODUCT.BULK_REJECTED',
+              { count: rejectedItems.length },
+              rejectedItems.length
+            )
+          }}
+        </p>
+        <ul class="flex flex-col gap-0.5 list-disc ps-4">
+          <li v-for="item in rejectedItems" :key="item.id" class="break-words">
+            {{
+              t('AI_AGENTS.KNOWLEDGE.PRODUCT.REJECTED_ITEM', {
+                name: item.name,
+                reason: item.reason,
+              })
+            }}
+          </li>
+        </ul>
+      </div>
+      <Button
+        :label="t('AI_AGENTS.KNOWLEDGE.PRODUCT.DISMISS')"
+        color="slate"
+        variant="ghost"
+        size="xs"
+        @click="rejectedItems = []"
       />
     </div>
 
@@ -271,16 +395,26 @@ watch(
       v-else-if="!products.length"
       class="px-6 py-12 text-center rounded-xl text-body-main text-n-slate-11 outline outline-1 -outline-offset-1 outline-n-weak"
     >
-      {{
-        searchQuery
-          ? t('AI_AGENTS.KNOWLEDGE.PRODUCT.NO_RESULTS')
-          : t('AI_AGENTS.KNOWLEDGE.PRODUCT.EMPTY')
-      }}
+      <template v-if="searchQuery">
+        {{ t('AI_AGENTS.KNOWLEDGE.PRODUCT.NO_RESULTS') }}
+      </template>
+      <template v-else-if="isArchivedList">
+        {{ t('AI_AGENTS.KNOWLEDGE.PRODUCT.EMPTY_ARCHIVED') }}
+      </template>
+      <template v-else>
+        {{ t('AI_AGENTS.KNOWLEDGE.PRODUCT.EMPTY') }}
+      </template>
     </p>
     <ul v-else class="flex flex-col divide-y divide-n-weak">
-      <li v-for="product in products" :key="product.id" class="flex flex-col">
+      <li
+        v-for="product in products"
+        :key="product.id"
+        data-testid="product-row"
+        class="flex flex-col"
+      >
         <div class="flex flex-wrap items-center gap-x-4 gap-y-2 py-4">
           <Checkbox
+            v-if="!isArchivedList"
             :model-value="selectedIds.includes(product.id)"
             @update:model-value="toggleProduct(product.id, $event)"
           />
@@ -308,13 +442,17 @@ watch(
             @click="toggleVariants(product)"
           />
           <span v-else class="size-6 shrink-0" />
-          <button
-            type="button"
+          <!-- An archived product cannot be edited until it is restored. -->
+          <component
+            :is="isArchivedList ? 'div' : 'button'"
+            :type="isArchivedList ? undefined : 'button'"
             class="flex items-center flex-1 gap-3 min-w-56 text-start"
             :aria-label="
-              t('AI_AGENTS.KNOWLEDGE.PRODUCT.EDIT', { name: product.name })
+              isArchivedList
+                ? undefined
+                : t('AI_AGENTS.KNOWLEDGE.PRODUCT.EDIT', { name: product.name })
             "
-            @click="formDialogRef.open(product)"
+            @click="isArchivedList || formDialogRef.open(product)"
           >
             <span
               class="flex items-center justify-center overflow-hidden rounded-lg size-11 shrink-0 bg-n-alpha-2 text-n-brand"
@@ -328,8 +466,18 @@ watch(
               <Icon v-else icon="i-lucide-image" class="size-5" />
             </span>
             <span class="flex flex-col min-w-0">
-              <span class="truncate text-heading-3 text-n-slate-12">
-                {{ product.name }}
+              <span class="flex items-center min-w-0 gap-2">
+                <span class="truncate text-heading-3 text-n-slate-12">
+                  {{ product.name }}
+                </span>
+                <!-- The archived list shows an active product for its archived variants. -->
+                <span
+                  v-if="isArchivedList && !product.archived_at"
+                  data-testid="active-badge"
+                  class="px-1.5 rounded shrink-0 text-label-small bg-n-teal-3 text-n-teal-11"
+                >
+                  {{ t('AI_AGENTS.KNOWLEDGE.PRODUCT.TABS.ACTIVE') }}
+                </span>
               </span>
               <span
                 data-testid="product-identity"
@@ -354,7 +502,7 @@ watch(
                 {{ product.description }}
               </span>
             </span>
-          </button>
+          </component>
           <dl
             v-if="product.product_type === 'variable'"
             class="flex gap-1 text-body-main tabular-nums sm:w-[28rem]"
@@ -393,9 +541,9 @@ watch(
               <dd class="text-n-slate-12">{{ formatPrice(product) }}</dd>
             </div>
           </dl>
-          <div class="flex items-center justify-end gap-1 shrink-0 w-[4.25rem]">
+          <div class="flex items-center justify-end gap-1 shrink-0 w-[6.5rem]">
             <Button
-              v-if="product.product_type === 'variable'"
+              v-if="!isArchivedList && product.product_type === 'variable'"
               v-tooltip.top="
                 t('AI_AGENTS.KNOWLEDGE.PRODUCT.ADD_VARIANT', {
                   name: product.name,
@@ -415,16 +563,51 @@ watch(
             />
             <Button
               v-tooltip.top="
-                t('AI_AGENTS.KNOWLEDGE.PRODUCT.DELETE', { name: product.name })
+                t('AI_AGENTS.KNOWLEDGE.PRODUCT.SHOW_HISTORY', {
+                  name: product.name,
+                })
               "
               :aria-label="
-                t('AI_AGENTS.KNOWLEDGE.PRODUCT.DELETE', { name: product.name })
+                t('AI_AGENTS.KNOWLEDGE.PRODUCT.SHOW_HISTORY', {
+                  name: product.name,
+                })
               "
-              icon="i-lucide-trash-2"
+              data-testid="show-history"
+              icon="i-lucide-history"
               color="slate"
               variant="ghost"
               size="sm"
-              @click="openDeleteDialog([product.id])"
+              @click="historyDialogRef.open(product)"
+            />
+            <Button
+              v-if="!isArchivedList"
+              v-tooltip.top="
+                t('AI_AGENTS.KNOWLEDGE.PRODUCT.ARCHIVE', { name: product.name })
+              "
+              :aria-label="
+                t('AI_AGENTS.KNOWLEDGE.PRODUCT.ARCHIVE', { name: product.name })
+              "
+              data-testid="archive-product"
+              icon="i-lucide-archive"
+              color="slate"
+              variant="ghost"
+              size="sm"
+              @click="openConfirmation({ kind: 'archive', product })"
+            />
+            <Button
+              v-else-if="product.archived_at"
+              v-tooltip.top="
+                t('AI_AGENTS.KNOWLEDGE.PRODUCT.RESTORE', { name: product.name })
+              "
+              :aria-label="
+                t('AI_AGENTS.KNOWLEDGE.PRODUCT.RESTORE', { name: product.name })
+              "
+              data-testid="restore-product"
+              icon="i-lucide-archive-restore"
+              color="slate"
+              variant="ghost"
+              size="sm"
+              @click="openConfirmation({ kind: 'restore', product })"
             />
           </div>
         </div>
@@ -438,15 +621,18 @@ watch(
             data-testid="variant-row"
             class="flex flex-wrap items-center gap-x-4 gap-y-2 py-3"
           >
-            <button
-              type="button"
+            <component
+              :is="isArchivedList ? 'div' : 'button'"
+              :type="isArchivedList ? undefined : 'button'"
               class="flex items-center flex-1 gap-3 min-w-56 text-start"
               :aria-label="
-                t('AI_AGENTS.KNOWLEDGE.PRODUCT.EDIT_VARIANT', {
-                  name: variant.variant_name,
-                })
+                isArchivedList
+                  ? undefined
+                  : t('AI_AGENTS.KNOWLEDGE.PRODUCT.EDIT_VARIANT', {
+                      name: variant.variant_name,
+                    })
               "
-              @click="openVariantDialog(product, variant)"
+              @click="isArchivedList || openVariantDialog(product, variant)"
             >
               <span
                 class="flex items-center justify-center overflow-hidden rounded-lg size-9 shrink-0 bg-n-alpha-2 text-n-brand"
@@ -467,8 +653,15 @@ watch(
                   {{ t('AI_AGENTS.KNOWLEDGE.PRODUCT.SKU') }}
                   <span class="text-n-slate-12">{{ variant.sku }}</span>
                 </span>
+                <span
+                  v-if="product.archived_at && variant.archived_at"
+                  data-testid="archived-separately"
+                  class="text-label-small text-n-slate-10"
+                >
+                  {{ t('AI_AGENTS.KNOWLEDGE.PRODUCT.ARCHIVED_SEPARATELY') }}
+                </span>
               </span>
-            </button>
+            </component>
             <dl
               class="grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-4 text-body-main tabular-nums sm:w-[28rem]"
             >
@@ -489,7 +682,49 @@ watch(
                 <dd class="text-n-slate-12">{{ formatPrice(variant) }}</dd>
               </div>
             </dl>
-            <span class="shrink-0 w-[4.25rem]" />
+            <!-- A variant of an archived product is restored with it. -->
+            <div
+              class="flex items-center justify-end gap-1 shrink-0 w-[6.5rem]"
+            >
+              <Button
+                v-if="!isArchivedList"
+                v-tooltip.top="
+                  t('AI_AGENTS.KNOWLEDGE.PRODUCT.ARCHIVE', {
+                    name: variant.variant_name,
+                  })
+                "
+                :aria-label="
+                  t('AI_AGENTS.KNOWLEDGE.PRODUCT.ARCHIVE', {
+                    name: variant.variant_name,
+                  })
+                "
+                data-testid="archive-variant"
+                icon="i-lucide-archive"
+                color="slate"
+                variant="ghost"
+                size="sm"
+                @click="openConfirmation({ kind: 'archive', product: variant })"
+              />
+              <Button
+                v-else-if="!product.archived_at"
+                v-tooltip.top="
+                  t('AI_AGENTS.KNOWLEDGE.PRODUCT.RESTORE', {
+                    name: variant.variant_name,
+                  })
+                "
+                :aria-label="
+                  t('AI_AGENTS.KNOWLEDGE.PRODUCT.RESTORE', {
+                    name: variant.variant_name,
+                  })
+                "
+                data-testid="restore-variant"
+                icon="i-lucide-archive-restore"
+                color="slate"
+                variant="ghost"
+                size="sm"
+                @click="openConfirmation({ kind: 'restore', product: variant })"
+              />
+            </div>
           </li>
         </ul>
       </li>
@@ -509,12 +744,19 @@ watch(
       @saved="onProductSaved"
       @options-changed="fetchProducts"
     />
-    <ConfirmDeleteDialog
-      ref="deleteDialogRef"
-      :title="deleteDialogTitle"
-      :description="deleteDialogDescription"
-      :is-loading="isDeleting"
-      @confirm="deleteProducts"
+    <ProductHistoryDialog
+      ref="historyDialogRef"
+      :agent-id="agent.id"
+      :currency="currency"
+    />
+    <Dialog
+      ref="confirmDialogRef"
+      :type="pendingAction?.kind === 'restore' ? 'edit' : 'alert'"
+      :title="confirmation.title"
+      :description="confirmation.description"
+      :confirm-button-label="confirmation.confirm"
+      :is-loading="isSubmitting"
+      @confirm="runAction"
     />
   </section>
 </template>

@@ -80,11 +80,12 @@ class AiAgentKnowledgeAPI extends ApiClient {
     return axios.post(this.sourcesUrl(agentId), formData, { onUploadProgress });
   }
 
-  // A page of the simple and variable products with page, else all of them, each variable product with its variants;
-  // query matches the name or the SKU of a product or of one of its variants.
-  getProducts(agentId, { query, page } = {}) {
+  // A page of the simple and variable products of status (active, the default, or archived) with page, else all of them,
+  // each variable product with the variants listed with it; query matches the name or the SKU of a product or of one of
+  // those variants.
+  getProducts(agentId, { query, page, status } = {}) {
     return axios.get(this.productsUrl(agentId), {
-      params: { q: query, page },
+      params: { q: query, page, status },
     });
   }
 
@@ -103,12 +104,24 @@ class AiAgentKnowledgeAPI extends ApiClient {
     return axios.patch(`${this.productsUrl(agentId)}/${id}`, formData);
   }
 
-  deleteProduct(agentId, id) {
-    return axios.delete(`${this.productsUrl(agentId)}/${id}`);
+  archiveProduct(agentId, id) {
+    return axios.post(`${this.productsUrl(agentId)}/${id}/archive`);
   }
 
-  bulkDeleteProducts(agentId, ids) {
-    return axios.post(`${this.productsUrl(agentId)}/bulk_destroy`, { ids });
+  restoreProduct(agentId, id) {
+    return axios.post(`${this.productsUrl(agentId)}/${id}/restore`);
+  }
+
+  // Archives each product of ids it can; the response lists those archived and, with the reason, those it could not.
+  bulkArchiveProducts(agentId, ids) {
+    return axios.post(`${this.productsUrl(agentId)}/bulk_archive`, { ids });
+  }
+
+  // The changes of the product and, of a variable product, of its variants, oldest first.
+  getProductHistory(agentId, id, { signal } = {}) {
+    return axios.get(`${this.productsUrl(agentId)}/${id}/history`, {
+      signal,
+    });
   }
 
   // The brands, categories, and price units of the products, of every kind.

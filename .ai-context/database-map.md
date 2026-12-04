@@ -63,14 +63,14 @@ erDiagram
 | SSO (EE) | `account_saml_settings` | |
 | CRM (EE) | `companies` (+ `contacts.company_id`) | |
 | Voice (EE) | `calls` | |
-| AI Agent catalog (fork, #121, #236, #237) | `ai_agent_products` (`sku` unique per agent, `product_type` simple/variable/variant, `parent_id` FK restrict to the variable product of a variant, `variant_name`, `name` NULL only for a variant, `brand_id`/`category_id`/`price_unit_id` FK restrict to options, `price_type`, `price`, `stock`, `bonus`; check constraints per product type; `weight` ignored until dropped in #242), `ai_agent_product_options` (`kind` brand/category/price_unit, name unique per agent and kind regardless of case), `ai_agent_promotions`, `ai_agent_promotion_products` | `AiAgent::Product`, `AiAgent::ProductOption` |
+| AI Agent catalog (fork, #121, #236, #237, #238) | `ai_agent_products` (`sku` unique per agent, archived rows included, `product_type` simple/variable/variant, `parent_id` FK restrict to the variable product of a variant, `variant_name`, `archived_at` (archived, never deleted), `name` NULL only for a variant, `brand_id`/`category_id`/`price_unit_id` FK restrict to options, `price_type`, `price`, `stock`, `bonus`; check constraints per product type; `weight` ignored until dropped in #242), `ai_agent_product_options` (`kind` brand/category/price_unit, name unique per agent and kind regardless of case), `ai_agent_promotions`, `ai_agent_promotion_products` | `AiAgent::Product`, `AiAgent::ProductOption` |
 | Bookings (fork, #177) | `bookings` (AI agent booking requests; `ai_agents.booking_*` settings; `rescheduled_from_id` links a reschedule, #195; nullable `status` confirmed/cancelled/rescheduled, `version`, `reviewed_version`/`reviewed_at`/`reviewed_by_id`, `cancel_reason`, #226) | `Booking` |
 | Captain AI (EE) | `captain_assistants`, `captain_inboxes`, `captain_documents`, `captain_assistant_responses`, `captain_scenarios`, `captain_custom_tools`, `captain_faq_suggestions`, `captain_faq_observations`, `captain_message_reports`, `agent_sessions`, `conversation_outcomes`, `copilot_threads`, `copilot_messages` | |
 
 ## Important uniqueness constraints (VERIFIED `db/schema.rb`)
 
 - `account_users (account_id, user_id)` unique.
-- `ai_agent_products (ai_agent_id, sku)` unique; `ai_agent_product_options (ai_agent_id, kind, lower(name))` unique (#236); `ai_agent_products (parent_id, lower(variant_name))` unique (#237).
+- `ai_agent_products (ai_agent_id, sku)` unique; `ai_agent_product_options (ai_agent_id, kind, lower(name))` unique (#236); `ai_agent_products (parent_id, lower(variant_name))` unique among rows with `archived_at IS NULL` (#237, partial since #238).
 - `contacts (email, account_id)` unique; `(identifier, account_id)` unique; lower(email) index.
 - `contact_inboxes (inbox_id, source_id)` unique; `pubsub_token` unique.
 - `conversations (account_id, display_id)` unique; `uuid` unique.

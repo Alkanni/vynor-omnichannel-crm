@@ -1,19 +1,32 @@
+# The products of an AI agent. They are archived and restored (see AiAgents::Catalog::Lifecycle), never deleted (#238).
 class Api::V1::Accounts::AiAgents::ProductsController < Api::V1::Accounts::AiAgents::BaseController
   RESULTS_PER_PAGE = 25
+  STATUSES = %w[active archived].freeze
   # What a create or an edit sets; the SKU and the product type are set once, on create (see AiAgent::Product), and each type
   # takes only its own fields.
   PRODUCT_FIELDS = %i[name variant_name description price price_type stock bonus brand_id category_id price_unit_id image].freeze
   # What a new variant sets, created with its variable product or added to it.
   VARIANT_FIELDS = %i[sku variant_name price price_type stock bonus price_unit_id image].freeze
 
-  before_action :fetch_product, only: [:update, :create_variant]
+  rescue_from CustomExceptions::AiAgent::ProductLifecycle, with: :render_error_response
 
-  # A page of the simple and variable products with page, as the product list asks for, else all of them, as the product
-  # picker of promotions does, each variable product with its variants. q matches the name or the SKU of a product, or the
-  # variant name or the SKU of one of its variants.
+  before_action -> { authorize @ai_agent, :products_archive? }, only: [:archive, :bulk_archive]
+  before_action -> { authorize @ai_agent, :products_restore? }, only: :restore
+  before_action -> { authorize @ai_agent, :product_history? }, only: :history
+  before_action :fetch_product, only: [:update, :create_variant, :archive, :restore, :history]
+
+  # A page of the simple and variable products of status (active, the default, or archived) with page, as the product list
+  # asks for, else all of them, as the product picker of promotions does. The active list has the active products, each
+  # variable one with its active variants. The archived list has the archived products, each variable one with all its
+  # variants, and the active variable products with a variant archived on its own, with those variants. q matches the name
+  # or the SKU of a product, or the variant name or the SKU of one of the variants listed with it.
   def index
+    @status = params[:status].presence || 'active'
+    return render_could_not_create_error('Invalid status') if STATUSES.exclude?(@status)
+
     @products = @ai_agent.products.not_variant.with_attached_image
                          .includes(:brand, :category, :price_unit, variants: [:price_unit, { image_attachment: :blob }]).order(id: :desc)
+    @products = listed(@products)
     @products = matching(params[:q]) if params[:q].present?
     @products = @products.page(params[:page]).per(RESULTS_PER_PAGE) if params[:page].present?
   end
@@ -33,15 +46,35 @@ class Api::V1::Accounts::AiAgents::ProductsController < Api::V1::Accounts::AiAge
     @variant = @product.add_variant!(params.permit(*VARIANT_FIELDS))
   end
 
-  # A variable product goes with its variants, which are not deleted on their own.
-  def destroy
-    @ai_agent.products.not_variant.find(params[:id]).destroy!
-    head :ok
+  def archive
+    AiAgents::Catalog::Lifecycle.new(@product).archive!
+    render :update
   end
 
-  def bulk_destroy
-    @ai_agent.products.not_variant.where(id: params.require(:ids)).destroy_all
-    head :ok
+  def restore
+    AiAgents::Catalog::Lifecycle.new(@product).restore!
+    render :update
+  end
+
+  # Archives each product of ids, of any type, on its own: one the rules refuse is rejected with the reason while the others
+  # are archived.
+  def bulk_archive
+    archived = []
+    rejected = []
+    @ai_agent.products.where(id: params.require(:ids)).order(:id).each do |product|
+      AiAgents::Catalog::Lifecycle.new(product).archive!
+      archived << product.id
+    rescue CustomExceptions::AiAgent::ProductLifecycle, ActiveRecord::RecordInvalid => e
+      rejected << { id: product.id, message: e.message }
+    end
+    render json: { archived: archived, rejected: rejected }
+  end
+
+  # Oldest first: the changes of the product and, of a variable product, those of its variants.
+  def history
+    @audits = Audited::Audit.where(auditable: @product).or(Audited::Audit.where(associated: @product))
+                            .includes(:user, :auditable).reorder(:created_at, :id)
+    @option_names = @ai_agent.product_options.pluck(:id, :name).to_h
   end
 
   private
@@ -50,9 +83,23 @@ class Api::V1::Accounts::AiAgents::ProductsController < Api::V1::Accounts::AiAge
     @product = @ai_agent.products.find(params[:id])
   end
 
+  def listed(products)
+    return products.where(archived_at: nil) if @status == 'active'
+
+    products.where.not(archived_at: nil).or(products.where(id: listed_variants.select(:parent_id)))
+  end
+
+  # The variants listed with their variable products, as index.json.jbuilder picks them from the variants of each.
+  def listed_variants
+    variants = @ai_agent.products.variant
+    return variants.where(archived_at: nil) if @status == 'active'
+
+    variants.where.not(archived_at: nil).or(variants.where(parent_id: @ai_agent.products.where.not(archived_at: nil).select(:id)))
+  end
+
   def matching(query)
     pattern = "%#{ActiveRecord::Base.sanitize_sql_like(query)}%"
-    variants = @ai_agent.products.variant.where('variant_name ILIKE :pattern OR sku ILIKE :pattern', pattern: pattern)
+    variants = listed_variants.where('variant_name ILIKE :pattern OR sku ILIKE :pattern', pattern: pattern)
     @products.where('name ILIKE :pattern OR sku ILIKE :pattern', pattern: pattern).or(@products.where(id: variants.select(:parent_id)))
   end
 end

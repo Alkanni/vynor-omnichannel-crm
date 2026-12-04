@@ -1,6 +1,7 @@
-# Brings an agent's knowledge chunks in line with its ready knowledge sources, simple and variable products (a variant is
-# part of the chunk of its variable product), and promotions that are not archived
-# (an archived promotion's chunk goes on the next run; see AiAgents::KnowledgeRetriever for the promotions searched).
+# Brings an agent's knowledge chunks in line with its ready knowledge sources, active simple and variable products (an
+# active variant is part of the chunk of its variable product), and promotions that are not archived (an archived
+# promotion's or product's chunk goes on the next run; see AiAgents::KnowledgeRetriever for the promotions and products
+# searched).
 # Records are re-embedded only when their updated_at differs from the version stored on their chunks,
 # and a source that is re-syncing or failed is left out until it is ready again. Chunks record the embedding
 # model they were embedded with; without an embedding model they are stored without vectors for keyword search.
@@ -31,7 +32,8 @@ class AiAgents::KnowledgeIndexer
 
   # The text the model reads about a product, also rendered from the product when a reply finds its chunk (see
   # AiAgents::KnowledgeRetriever). Blank fields are left out, except stock, whose blank means it is not recorded; the SKU
-  # is internal and stays out. A variable product lists its variants, one line each with its own price, stock, and bonus.
+  # is internal and stays out. A variable product lists its active variants, one line each with its own price, stock, and
+  # bonus.
   def self.product_text(product)
     return variable_product_text(product) if product.variable?
 
@@ -48,7 +50,7 @@ class AiAgents::KnowledgeIndexer
   private_class_method :product_text
 
   def self.variable_product_text(product)
-    variants = product.variants.map do |variant|
+    variants = product.variants.reject(&:archived_at?).map do |variant|
       details = [product_price(variant), "Stock: #{product_stock(variant)}", ("Bonus: #{variant.bonus.squish}" if variant.bonus.present?)]
       "- #{variant.variant_name}: #{details.compact.join('; ')}"
     end
@@ -88,7 +90,7 @@ class AiAgents::KnowledgeIndexer
   def self.promotion_text(promotion)
     from = "from #{promotion.starts_on.strftime('%-d %B %Y')} " if promotion.starts_on
     to = promotion.ends_on ? "until #{promotion.ends_on.strftime('%-d %B %Y')}" : 'with no end date'
-    product_names = promotion.products.order(:id).pluck(:name)
+    product_names = promotion.products.effectively_active.order(:id).pluck(:name)
     [
       "Promotion: #{promotion.title}",
       "Valid: #{from}#{to}",
@@ -134,7 +136,7 @@ class AiAgents::KnowledgeIndexer
   def indexable_versions
     {
       AiAgent::KnowledgeSource => ai_agent.knowledge_sources.ready.where.not(content: [nil, '']).pluck(:id, :updated_at).to_h,
-      AiAgent::Product => ai_agent.products.not_variant.pluck(:id, :updated_at).to_h,
+      AiAgent::Product => ai_agent.products.not_variant.effectively_active.pluck(:id, :updated_at).to_h,
       AiAgent::Promotion => ai_agent.promotions.where.not(id: ai_agent.promotions.status_on('archived', ai_agent.current_date))
                                     .pluck(:id, :updated_at).to_h
     }

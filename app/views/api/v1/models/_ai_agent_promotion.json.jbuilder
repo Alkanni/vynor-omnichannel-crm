@@ -5,7 +5,8 @@ json.description promotion.description
 json.starts_on promotion.starts_on
 json.ends_on promotion.ends_on
 json.status promotion.status(current_date)
-json.products promotion.products do |product|
+# Its active products; it stays linked to those archived, which come back when restored.
+json.products promotion.products.reject(&:archived_at?) do |product|
   json.id product.id
   json.name product.name
 end

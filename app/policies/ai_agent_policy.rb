@@ -43,4 +43,17 @@ class AiAgentPolicy < ApplicationPolicy
   def product_options_manage?
     @account_user.administrator?
   end
+
+  # Archiving products, restoring them, and reading their history (#238).
+  def products_archive?
+    @account_user.administrator?
+  end
+
+  def products_restore?
+    @account_user.administrator?
+  end
+
+  def product_history?
+    @account_user.administrator?
+  end
 end
