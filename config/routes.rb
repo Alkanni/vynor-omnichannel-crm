@@ -100,9 +100,14 @@ Rails.application.routes.draw do
                   get :chunks
                 end
               end
-              resources :products, only: [:index, :create, :update, :destroy] do
-                post :bulk_destroy, on: :collection
-                post :variants, on: :member, action: :create_variant
+              resources :products, only: [:index, :create, :update] do
+                post :bulk_archive, on: :collection
+                member do
+                  post :variants, action: :create_variant
+                  post :archive
+                  post :restore
+                  get :history
+                end
               end
               resources :product_options, only: [:index, :create, :update, :destroy]
               resources :promotions, only: [:index, :create, :update, :destroy] do

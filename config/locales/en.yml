@@ -475,6 +475,13 @@ en:
     duplicate_name: '%{name} (Copy)'
     product_options:
       in_use: '%{name} is used by products, so it cannot be deleted. Pick another option for those products first.'
+    products:
+      errors:
+        archived: 'Archived products cannot be changed. Restore the product first'
+        already_archived: 'This product is already archived'
+        not_archived: 'This product is not archived'
+        parent_archived: 'Its variable product is archived. Restore the variable product first'
+        last_active_variant: 'This is the last active variant of its product. Add or restore another variant first, or archive the whole product'
     bookings:
       requested: '%{agent} recorded booking request #%{id}: %{service}, %{scheduled_at}'
       rescheduled: "%{agent} rescheduled booking #%{id} at the customer's request, for the staff to check: %{changes}"

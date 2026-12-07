@@ -14,10 +14,12 @@ json.price_unit product.price_unit&.slice(:id, :kind, :name)
 json.stock product.stock
 json.bonus product.bonus
 json.image_url product.image_url
+json.archived_at product.archived_at&.to_i
 json.created_at product.created_at.to_i
 json.updated_at product.updated_at.to_i
+# variants: those to list, all of them unless given.
 if product.variable?
-  json.variants product.variants do |variant|
+  json.variants local_assigns.fetch(:variants) { product.variants } do |variant|
     json.partial! 'api/v1/models/ai_agent_product', formats: [:json], product: variant
   end
 end

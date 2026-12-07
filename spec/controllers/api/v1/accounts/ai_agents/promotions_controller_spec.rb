@@ -181,4 +181,27 @@ RSpec.describe 'AI Agent promotions API', type: :request do
       expect(AiAgent::Promotion.exists?(promotion.id)).to be(true)
     end
   end
+
+  describe 'archived products (#238)' do
+    it 'leaves an archived product out of a promotion and of the products it can link, keeping it linked until restored (AC5)' do
+      archived = create(:ai_agent_product, ai_agent: ai_agent, name: 'Oli')
+      promotion = create(:ai_agent_promotion, ai_agent: ai_agent, products: [product, archived])
+      AiAgents::Catalog::Lifecycle.new(archived).archive!
+
+      get base_url, headers: admin.create_new_auth_token, as: :json
+      expect(response.parsed_body['payload'].sole['products']).to eq([{ 'id' => product.id, 'name' => 'Stabill' }])
+      get "/api/v1/accounts/#{account.id}/ai_agents/#{ai_agent.id}/products", headers: admin.create_new_auth_token, as: :json
+      expect(response.parsed_body['payload'].pluck('id')).to eq([product.id])
+
+      post base_url, params: { title: 'Baru', description: 'Diskon', product_ids: [archived.id] }, headers: admin.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:unprocessable_entity)
+      patch "#{base_url}/#{promotion.id}", params: { title: 'Diskon Oli', product_ids: [product.id] }, headers: admin.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:success)
+      expect(response.parsed_body['products']).to eq([{ 'id' => product.id, 'name' => 'Stabill' }])
+
+      AiAgents::Catalog::Lifecycle.new(archived.reload).restore!
+      get base_url, headers: admin.create_new_auth_token, as: :json
+      expect(response.parsed_body['payload'].sole['products'].pluck('id')).to contain_exactly(product.id, archived.id)
+    end
+  end
 end

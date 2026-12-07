@@ -189,6 +189,41 @@ RSpec.describe AiAgents::KnowledgeRetriever do
       expect(result.variable_products?).to be(true)
     end
 
+    it 'leaves out the chunk of an archived product before it is removed, and finds it again once restored (AC4, #238)' do
+      product_chunk = create_chunk('Product: Roti Sobek', chunkable: product)
+      match = create_chunk('Roti sobek dibuat setiap pagi')
+      AiAgents::Catalog::Lifecycle.new(product).archive!
+
+      expect(described_class.new(ai_agent: ai_agent, messages: messages).perform.hits.map(&:chunk)).to eq([match])
+
+      AiAgents::Catalog::Lifecycle.new(product.reload).restore!
+      expect(described_class.new(ai_agent: ai_agent, messages: messages).perform.hits.map(&:chunk)).to contain_exactly(product_chunk, match)
+    end
+
+    it 'sends a variable product with its active variants only, and leaves it out once archived (AC4, #238)' do
+      variable = create(:ai_agent_variable_product, ai_agent: ai_agent, name: 'Roti Sobek', description: nil, variant_names: %w[Cokelat Keju])
+      create_chunk("Product: Roti Sobek\nVariants (each has its own price and stock):\n- Cokelat: Price: IDR 150000.00; Stock: 10\n" \
+                   '- Keju: Price: IDR 150000.00; Stock: 10', chunkable: variable)
+      AiAgents::Catalog::Lifecycle.new(variable.variants.second).archive!
+
+      expect(described_class.new(ai_agent: ai_agent, messages: messages).perform.hits.sole.chunk.content)
+        .to eq("Product: Roti Sobek\nVariants (each has its own price and stock):\n- Cokelat: Price: IDR 150000.00; Stock: 10")
+
+      AiAgents::Catalog::Lifecycle.new(variable.reload).archive!
+      expect(described_class.new(ai_agent: ai_agent, messages: messages).perform.hits).to be_empty
+    end
+
+    it 'drops the hit of a product archived after the search found it (#238)' do
+      create_chunk('Product: Roti Sobek', chunkable: product)
+      match = create_chunk('Roti sobek dibuat setiap pagi')
+      retriever = described_class.new(ai_agent: ai_agent, messages: messages)
+      allow(retriever).to receive(:ranked).and_wrap_original do |ranked, *args|
+        ranked.call(*args).tap { AiAgents::Catalog::Lifecycle.new(product).archive! }
+      end
+
+      expect(retriever.perform.hits.map(&:chunk)).to eq([match])
+    end
+
     it 'says the knowledge has no variable product when it has only simple products' do
       create_chunk('Product: Roti Sobek', chunkable: product)
 

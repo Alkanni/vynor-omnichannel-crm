@@ -137,6 +137,22 @@ RSpec.describe AiAgents::KnowledgeIndexer do
       indexer.perform
       expect(promotion_chunks).to be_empty
     end
+
+    it 'leaves an archived product out of the products a promotion applies to, and names it again once restored (#238)' do
+      products = [create(:ai_agent_product, ai_agent: ai_agent, name: 'Stabill'), create(:ai_agent_product, ai_agent: ai_agent, name: 'Oli Mesin')]
+      create(:ai_agent_promotion, ai_agent: ai_agent, title: 'Diskon', description: 'Rp80.000', products: products)
+      indexer.perform
+
+      travel 1.minute
+      AiAgents::Catalog::Lifecycle.new(products.first).archive!
+      indexer.perform
+      expect(promotion_chunks).to eq(["Promotion: Diskon\nValid: with no end date\nApplies to: Oli Mesin\nDetails: Rp80.000"])
+
+      travel 1.minute
+      AiAgents::Catalog::Lifecycle.new(products.first.reload).restore!
+      indexer.perform
+      expect(promotion_chunks).to eq(["Promotion: Diskon\nValid: with no end date\nApplies to: Stabill, Oli Mesin\nDetails: Rp80.000"])
+    end
   end
 
   it 'logs each batch it embedded without the texts, with the request log on' do
@@ -161,6 +177,35 @@ RSpec.describe AiAgents::KnowledgeIndexer do
       end
     )
     expect(log.attributes.to_json).not_to include('Pembuka', 'Rp10.000')
+  end
+
+  it 'leaves out archived products and the archived variants of a variable product, and writes them again once restored (#238)' do
+    simple = create(:ai_agent_product, ai_agent: ai_agent, name: 'Stabill', price: 80_000, stock: 2, description: nil)
+    variable = create(:ai_agent_variable_product, ai_agent: ai_agent, name: 'Helix', description: nil, variant_names: %w[1L 4L])
+    indexer.perform
+    expect(ai_agent.knowledge_chunks.count).to eq(2)
+
+    travel 1.minute
+    AiAgents::Catalog::Lifecycle.new(simple).archive!
+    AiAgents::Catalog::Lifecycle.new(variable.variants.second).archive!
+    indexer.perform
+    expect(ai_agent.knowledge_chunks.pluck(:chunkable_id, :content)).to eq(
+      [[variable.id, "Product: Helix\nVariants (each has its own price and stock):\n- 1L: Price: IDR 150000.00; Stock: 10"]]
+    )
+
+    travel 1.minute
+    AiAgents::Catalog::Lifecycle.new(variable.reload).archive!
+    indexer.perform
+    expect(ai_agent.knowledge_chunks).to be_empty
+
+    travel 1.minute
+    AiAgents::Catalog::Lifecycle.new(variable.reload).restore!
+    AiAgents::Catalog::Lifecycle.new(simple.reload).restore!
+    indexer.perform
+    expect(ai_agent.knowledge_chunks.order(:chunkable_id).pluck(:content)).to eq(
+      ["Product: Stabill\nPrice: IDR 80000.00\nStock: 2",
+       "Product: Helix\nVariants (each has its own price and stock):\n- 1L: Price: IDR 150000.00; Stock: 10"]
+    )
   end
 
   it 'stores the section of each chunk of a text source, and none for a Q&A entry or a product' do

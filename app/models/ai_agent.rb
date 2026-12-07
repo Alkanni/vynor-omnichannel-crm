@@ -231,7 +231,7 @@ class AiAgent < ApplicationRecord
       text_characters: characters.fetch('text', 0),
       qa_count: counts.fetch('qa', 0),
       qa_characters: characters.fetch('qa', 0),
-      products: products.not_variant.count,
+      products: products.not_variant.effectively_active.count,
       promotions: promotions.status_on('active', current_date).count,
       total_characters: characters.values.sum
     }
@@ -239,11 +239,11 @@ class AiAgent < ApplicationRecord
 
   private
 
-  # Characters per knowledge type; a Q&A also counts its question and products count name and description.
+  # Characters per knowledge type; a Q&A also counts its question and active products count name and description.
   def knowledge_characters
     characters = knowledge_sources.group(:source_type).sum(Arel.sql("char_length(coalesce(content, ''))"))
     characters['qa'] = characters.fetch('qa', 0) + knowledge_sources.qa.sum(Arel.sql('char_length(title)'))
-    characters.merge('product' => products.sum(Arel.sql("char_length(name) + char_length(coalesce(description, ''))")))
+    characters.merge('product' => products.effectively_active.sum(Arel.sql("char_length(name) + char_length(coalesce(description, ''))")))
   end
 
   def model_supported

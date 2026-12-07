@@ -3,6 +3,7 @@
 # Table name: ai_agent_products
 #
 #  id            :bigint           not null, primary key
+#  archived_at   :datetime
 #  bonus         :text
 #  description   :text
 #  name          :string
@@ -28,7 +29,7 @@
 #  index_ai_agent_products_on_ai_agent_id_and_sku  (ai_agent_id,sku) UNIQUE
 #  index_ai_agent_products_on_brand_id             (brand_id)
 #  index_ai_agent_products_on_category_id          (category_id)
-#  index_ai_agent_products_on_parent_variant_name  (parent_id, lower((variant_name)::text)) UNIQUE
+#  index_ai_agent_products_on_parent_variant_name  (parent_id, lower((variant_name)::text)) UNIQUE WHERE (archived_at IS NULL)
 #  index_ai_agent_products_on_price_unit_id        (price_unit_id)
 #
 # Foreign Keys
@@ -45,9 +46,14 @@
 #
 # A product is simple, variable, or a variant, for good (#237). A variable product is the parent of its variants, created
 # with at least one: it has the name, description, brand, and category they share, and no price, stock, or bonus of its
-# own. A variant has those, a variant name unique among its siblings whatever its case, and an SKU of its own, unique in
-# the agent like every SKU. The AI reads a variable product with its variants as one product (see
+# own. A variant has those, a variant name unique among its active siblings whatever its case, and an SKU of its own,
+# unique in the agent like every SKU. The AI reads a variable product with its active variants as one product (see
 # AiAgents::KnowledgeIndexer), so changing a variant changes its parent.
+#
+# A product is archived, never deleted (#238, see AiAgents::Catalog::Lifecycle): it keeps its data and its SKU, which no
+# other product can take, and can be restored. It is effectively active when neither it nor its variable product is
+# archived; the AI and the product picker of promotions know only those. An archived product, and a variant of an archived
+# variable product, cannot be changed until restored, and an archived variable product cannot get a variant.
 class AiAgent::Product < ApplicationRecord
   include Rails.application.routes.url_helpers
 
@@ -62,8 +68,8 @@ class AiAgent::Product < ApplicationRecord
   GENERATED_SKU_CHARACTERS = [*'A'..'Z', *'0'..'9'].freeze
   # What the product's history keeps (see #audits).
   HISTORY_FIELDS = %w[sku product_type parent_id name variant_name description brand_id category_id price price_type price_unit_id stock
-                      bonus].freeze
-  COPIED_FIELDS = %w[sku product_type name variant_name description price price_type stock bonus].freeze
+                      bonus archived_at].freeze
+  COPIED_FIELDS = %w[sku product_type name variant_name description price price_type stock bonus archived_at].freeze
 
   enum :product_type, { simple: 'simple', variable: 'variable', variant: 'variant' }, validate: true
 
@@ -72,6 +78,10 @@ class AiAgent::Product < ApplicationRecord
   belongs_to :brand, class_name: 'AiAgent::ProductOption', optional: true
   belongs_to :category, class_name: 'AiAgent::ProductOption', optional: true
   belongs_to :price_unit, class_name: 'AiAgent::ProductOption', optional: true
+  # Each create and change, with the signed-in user who made it (see Booking for how the gem finds them). A save that
+  # changes none of these fields writes nothing. Those of a variant are also its parent's associated audits. Declared
+  # before the variants, so that a variable product created with its variants is recorded before them.
+  audited only: HISTORY_FIELDS, on: %i[create update], associated_with: :parent
   belongs_to :parent, class_name: 'AiAgent::Product', optional: true, touch: true, inverse_of: :variants
   has_many :variants, -> { order(:id) }, class_name: 'AiAgent::Product', foreign_key: :parent_id, inverse_of: :parent, dependent: :destroy,
                                          autosave: true
@@ -79,9 +89,10 @@ class AiAgent::Product < ApplicationRecord
   has_many :promotions, through: :promotion_products
   has_one_attached :image
 
-  # Each create and change, with the signed-in user who made it (see Booking for how the gem finds them). A save that
-  # changes none of these fields writes nothing. Those of a variant are also its parent's associated audits.
-  audited only: HISTORY_FIELDS, on: %i[create update], associated_with: :parent
+  scope :effectively_active, lambda {
+    where(archived_at: nil, parent_id: nil).or(where(archived_at: nil, parent_id: unscoped.where(archived_at: nil).select(:id)))
+  }
+
   has_associated_audits
   has_many :audits, -> { order(version: :asc) }, as: :auditable, class_name: 'Audited::Audit', inverse_of: :auditable, dependent: :delete_all
 
@@ -97,9 +108,9 @@ class AiAgent::Product < ApplicationRecord
   before_validation :generate_sku, on: :create, if: -> { sku.blank? }
   # Switching to Contact for Price without a new price clears the old one.
   before_validation -> { self.price = nil }, if: -> { contact_for_price? && price_type_changed? && !price_changed? }
-  # The chunk of a promotion names its products (see AiAgents::KnowledgeIndexer), so renaming or deleting one changes the
-  # promotions it is linked to. Those of a deleted product are touched before its links go.
-  after_update -> { promotions.touch_all }, if: :saved_change_to_name? # rubocop:disable Rails/SkipsModelValidations
+  # The chunk of a promotion names its active products (see AiAgents::KnowledgeIndexer), so renaming, archiving, restoring,
+  # or deleting one changes the promotions it is linked to. Those of a deleted product are touched before its links go.
+  after_update -> { promotions.touch_all }, if: -> { saved_change_to_name? || saved_change_to_archived_at? } # rubocop:disable Rails/SkipsModelValidations
   before_destroy -> { promotions.touch_all }, prepend: true # rubocop:disable Rails/SkipsModelValidations
   after_commit -> { ai_agent.schedule_training }, unless: :destroyed_by_association
 
@@ -113,12 +124,16 @@ class AiAgent::Product < ApplicationRecord
   validates :price, :price_type, :price_unit_id, :stock, :bonus, absence: true, if: :variable?
   validates :variants, presence: true, on: :create, if: :variable?
   validates :parent, :variant_name, presence: true, if: :variant?
-  validates :variant_name, length: { maximum: 255 }, uniqueness: { scope: :parent_id, case_sensitive: false }, if: :variant?
+  validates :variant_name, length: { maximum: 255 }, if: :variant?
+  validates :variant_name, uniqueness: { scope: :parent_id, case_sensitive: false, conditions: -> { where(archived_at: nil) } },
+                           if: -> { variant? && !archived_at? }
   validates :name, :description, :brand_id, :category_id, absence: true, if: :variant?
   validates :parent, :variant_name, absence: true, unless: :variant?
   validate :variable_parent_of_this_agent, if: -> { variant? && parent }
-  validate :distinct_from_siblings, if: -> { variant? && parent&.new_record? }
+  validate :sku_distinct_from_siblings, if: -> { variant? && parent&.new_record? }
+  validate :name_distinct_from_active_siblings, if: -> { variant? && !archived_at? && parent&.new_record? }
   validate :options_of_this_agent
+  validate :unchanged_while_archived
   validate :acceptable_image, if: -> { image.attached? && attachment_changes['image'].present? }
 
   # The ISO 4217 code of every product price in the installation, from AI_AGENT_PRODUCT_CURRENCY.
@@ -181,12 +196,24 @@ class AiAgent::Product < ApplicationRecord
     errors.add(:parent, :invalid) unless parent.variable? && parent.ai_agent_id == ai_agent_id
   end
 
-  # The uniqueness checks of variants created with their parent cannot see each other, so their names and SKUs are compared
-  # here.
-  def distinct_from_siblings
+  # The uniqueness checks of variants created with their parent cannot see each other, so their SKUs, and the names of
+  # the active ones, are compared here (a copy of an agent creates archived variants too).
+  def sku_distinct_from_siblings
+    errors.add(:sku, :taken) if (parent.variants.to_a - [self]).any? { |sibling| sibling.sku == sku }
+  end
+
+  def name_distinct_from_active_siblings
     siblings = parent.variants.to_a - [self]
-    errors.add(:variant_name, :taken) if siblings.any? { |sibling| sibling.variant_name&.casecmp?(variant_name) }
-    errors.add(:sku, :taken) if siblings.any? { |sibling| sibling.sku == sku }
+    errors.add(:variant_name, :taken) if siblings.any? { |sibling| !sibling.archived_at? && sibling.variant_name&.casecmp?(variant_name) }
+  end
+
+  # Only archiving or restoring changes an archived product, or a variant of an archived variable product; a new variant of
+  # an archived variable product is refused too. A copy of an agent creates archived products, which are new.
+  def unchanged_while_archived
+    archived = archived_at_in_database.present? || parent&.archived_at_in_database.present?
+    return unless archived && (new_record? || (changed - ['archived_at']).any? || attachment_changes.any?)
+
+    errors.add(:base, I18n.t('ai_agents.products.errors.archived'))
   end
 
   # Each option is named after its kind (brand, category, price_unit). One of another agent or another kind, or one that
