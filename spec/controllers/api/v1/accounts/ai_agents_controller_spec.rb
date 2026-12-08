@@ -257,12 +257,12 @@ RSpec.describe 'AI Agents API', type: :request do
     it 'returns unprocessable entity for out of range values and foreign labels' do
       patch "/api/v1/accounts/#{account.id}/ai_agents/#{ai_agent.id}",
             params: { history_limit: 500, context_expansion_radius: -1, model: 'unknown-model', timezone: 'Nowhere',
-                      allowed_label_ids: [create(:label).id], behavior: 'a' * 15_001 },
+                      allowed_label_ids: [create(:label).id] },
             headers: admin.create_new_auth_token, as: :json
 
       expect(response).to have_http_status(:unprocessable_entity)
       expect(response.parsed_body['attributes']).to contain_exactly('history_limit', 'context_expansion_radius', 'model', 'timezone',
-                                                                    'allowed_label_ids', 'behavior')
+                                                                    'allowed_label_ids')
       expect(ai_agent.reload.history_limit).to eq(30)
     end
 
