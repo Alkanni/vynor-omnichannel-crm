@@ -54,3 +54,4 @@ class ApplicationRecord < ActiveRecord::Base
 end
 
 ApplicationRecord.prepend_mod_with('ApplicationRecord')
+# AC2 test for #260: this deliberately long comment line breaks Layout/LineLength (max 150) so that lint-backend fails and the ruleset must block the merge of this draft PR.
