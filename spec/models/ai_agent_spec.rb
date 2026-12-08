@@ -26,21 +26,21 @@ RSpec.describe AiAgent do
 
     it 'enforces text length limits' do
       ai_agent.assign_attributes(
-        behavior: 'a' * 15_001, welcome_message: 'a' * 5_001, transfer_conditions: 'a' * 3_001,
+        welcome_message: 'a' * 5_001, transfer_conditions: 'a' * 3_001,
         label_conditions: 'a' * 3_001, pending_assigned_message: 'a' * 201, pending_unassigned_message: 'a' * 201,
         business_description: 'a' * 3_001, allowed_topics: 'a' * 3_001, disallowed_topics: 'a' * 3_001
       )
 
       expect(ai_agent).not_to be_valid
       expect(ai_agent.errors.attribute_names).to contain_exactly(
-        :behavior, :welcome_message, :transfer_conditions, :label_conditions,
+        :welcome_message, :transfer_conditions, :label_conditions,
         :pending_assigned_message, :pending_unassigned_message,
         :business_description, :allowed_topics, :disallowed_topics
       )
     end
 
-    it 'accepts text at the length limits' do
-      ai_agent.assign_attributes(behavior: 'a' * 15_000, welcome_message: 'a' * 5_000, pending_assigned_message: 'a' * 200)
+    it 'accepts text at the length limits and a behavior of any length' do
+      ai_agent.assign_attributes(behavior: 'a' * 50_000, welcome_message: 'a' * 5_000, pending_assigned_message: 'a' * 200)
       expect(ai_agent).to be_valid
     end
 

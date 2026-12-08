@@ -105,7 +105,6 @@ class AiAgent < ApplicationRecord
              :web_search_domains, with: ->(text) { text.strip.presence }
 
   validates :name, presence: true, length: { maximum: 255 }
-  validates :behavior, length: { maximum: 15_000 }
   validates :welcome_message, *BOOKING_TEMPLATES, length: { maximum: 5_000 }
   validates :transfer_conditions, :label_conditions, :booking_conditions, length: { maximum: 3_000 }
   validates :booking_conditions, :booking_label_id, presence: true, if: :booking_enabled
@@ -238,6 +237,11 @@ class AiAgent < ApplicationRecord
   end
 
   private
+
+  # The behavior is the agent's prompt and has no length limit (#254), so it skips ApplicationRecord's generic text limit.
+  def check_and_validate_content_length(column)
+    super unless column.name == 'behavior'
+  end
 
   # Characters per knowledge type; a Q&A also counts its question and active products count name and description.
   def knowledge_characters
