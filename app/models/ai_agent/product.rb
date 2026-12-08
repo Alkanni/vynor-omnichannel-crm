@@ -44,11 +44,12 @@
 # fixed price); stock is optional, a blank one is not recorded while 0 is sold out. Weight is no longer used, and its
 # column goes once the catalog work is live (#235).
 #
-# A product is simple, variable, or a variant, for good (#237). A variable product is the parent of its variants, created
-# with at least one: it has the name, description, brand, and category they share, and no price, stock, or bonus of its
-# own. A variant has those, a variant name unique among its active siblings whatever its case, and an SKU of its own,
-# unique in the agent like every SKU. The AI reads a variable product with its active variants as one product (see
-# AiAgents::KnowledgeIndexer), so changing a variant changes its parent.
+# A product is simple, variable, or a variant (#237); only a simple product changes its type, converted to a variable one
+# (#239, see AiAgents::Catalog::Lifecycle). A variable product is the parent of its variants, created with at least one: it
+# has the name, description, brand, and category they share, and none of the sale fields of its own. A variant has those,
+# a variant name unique among its active siblings whatever its case, and an SKU of its own, unique in the agent like every
+# SKU. The AI reads a variable product with its active variants as one product (see AiAgents::KnowledgeIndexer), so
+# changing a variant changes its parent.
 #
 # A product is archived, never deleted (#238, see AiAgents::Catalog::Lifecycle): it keeps its data and its SKU, which no
 # other product can take, and can be restored. It is effectively active when neither it nor its variable product is
@@ -70,6 +71,8 @@ class AiAgent::Product < ApplicationRecord
   HISTORY_FIELDS = %w[sku product_type parent_id name variant_name description brand_id category_id price price_type price_unit_id stock
                       bonus archived_at].freeze
   COPIED_FIELDS = %w[sku product_type name variant_name description price price_type stock bonus archived_at].freeze
+  # What a simple product and a variant sell at; a variable product has none of them.
+  SALE_FIELDS = %w[price price_type price_unit_id stock bonus].freeze
 
   enum :product_type, { simple: 'simple', variable: 'variable', variant: 'variant' }, validate: true
 
@@ -96,7 +99,7 @@ class AiAgent::Product < ApplicationRecord
   has_associated_audits
   has_many :audits, -> { order(version: :asc) }, as: :auditable, class_name: 'Audited::Audit', inverse_of: :auditable, dependent: :delete_all
 
-  attr_readonly :sku, :product_type
+  attr_readonly :sku
   normalizes :sku, with: ->(sku) { sku.strip.upcase }
   normalizes :variant_name, with: ->(name) { name.strip.presence }
   # A form sends a blank text as an empty string, which a product without the field must not store.
@@ -121,7 +124,7 @@ class AiAgent::Product < ApplicationRecord
   validates :price, presence: true, numericality: { greater_than_or_equal_to: 0, less_than: 10**13 }, unless: -> { contact_for_price? || variable? }
   validates :price, absence: true, if: :contact_for_price?
   validates :stock, numericality: { only_integer: true, greater_than_or_equal_to: 0, less_than: 2**31 }, allow_nil: true
-  validates :price, :price_type, :price_unit_id, :stock, :bonus, absence: true, if: :variable?
+  validates(*SALE_FIELDS, absence: true, if: :variable?)
   validates :variants, presence: true, on: :create, if: :variable?
   validates :parent, :variant_name, presence: true, if: :variant?
   validates :variant_name, length: { maximum: 255 }, if: :variant?
@@ -133,6 +136,7 @@ class AiAgent::Product < ApplicationRecord
   validate :sku_distinct_from_siblings, if: -> { variant? && parent&.new_record? }
   validate :name_distinct_from_active_siblings, if: -> { variant? && !archived_at? && parent&.new_record? }
   validate :options_of_this_agent
+  validate :type_changed_only_by_conversion, on: :update, if: :product_type_changed?
   validate :unchanged_while_archived
   validate :acceptable_image, if: -> { image.attached? && attachment_changes['image'].present? }
 
@@ -214,6 +218,10 @@ class AiAgent::Product < ApplicationRecord
     return unless archived && (new_record? || (changed - ['archived_at']).any? || attachment_changes.any?)
 
     errors.add(:base, I18n.t('ai_agents.products.errors.archived'))
+  end
+
+  def type_changed_only_by_conversion
+    errors.add(:product_type, :invalid) unless product_type_was == 'simple' && variable?
   end
 
   # Each option is named after its kind (brand, category, price_unit). One of another agent or another kind, or one that

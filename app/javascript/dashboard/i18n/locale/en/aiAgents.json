@@ -460,6 +460,31 @@
         "BULK_REJECTED": "{count} product could not be archived: | {count} products could not be archived:",
         "REJECTED_ITEM": "{name}: {reason}",
         "DISMISS": "Dismiss",
+        "CONVERT": {
+          "TITLE": "Convert {name} to a variable product",
+          "DESCRIPTION": "A variable product has variants, such as sizes or flavors, each with its own SKU, price, and stock. Enter its first variant.",
+          "IMPACT_TITLE": "What happens",
+          "KEEPS": "{name} keeps its SKU {sku}, name, description, brand, category, image, promotions, and history.",
+          "MOVES": "Its price, price type, price unit, stock, and bonus move to the first variant, which shows the image of the product.",
+          "ONE_WAY": "A variable product cannot be converted back to a simple product.",
+          "CONFIRM": "Convert",
+          "SUCCESS": "Converted to a variable product",
+          "ERROR": "Could not convert the product. Please try again."
+        },
+        "MOVE": {
+          "TITLE": "Move variant {name}",
+          "DESCRIPTION": "Move this variant from {name} to another variable product.",
+          "TARGET": "Move to",
+          "TARGET_PLACEHOLDER": "Choose a variable product",
+          "SEARCH_PLACEHOLDER": "Search products",
+          "TARGET_OPTION": "{name} (SKU {sku})",
+          "NO_TARGETS": "There is no other active variable product to move this variant to.",
+          "SHARES": "The variant shares the details of {name} from then on:",
+          "KEEPS": "{name} keeps its SKU {sku}, price, price type, price unit, stock, bonus, and image.",
+          "CONFIRM": "Move",
+          "SUCCESS": "Variant moved",
+          "ERROR": "Could not move the variant. Please try again."
+        },
         "FORM": {
           "CREATE_TITLE": "Add product",
           "EDIT_TITLE": "Edit product",
@@ -470,7 +495,7 @@
             "SIMPLE": "Simple product",
             "VARIABLE": "Variable product"
           },
-          "PRODUCT_TYPE_HINT": "A variable product has variants, such as sizes or flavors, each with its own SKU, price, and stock. The product type cannot be changed later.",
+          "PRODUCT_TYPE_HINT": "A variable product has variants, such as sizes or flavors, each with its own SKU, price, and stock. A simple product can be converted to a variable product later, but not back.",
           "NAME": "Name",
           "NAME_PLACEHOLDER": "e.g. Tune Up Throttle Body",
           "VARIANT_NAME": "Variant name",
@@ -541,7 +566,7 @@
         },
         "HISTORY": {
           "TITLE": "History of {name}",
-          "DESCRIPTION": "Who added, changed, archived, or restored this product and its variants, and when.",
+          "DESCRIPTION": "Who added, changed, archived, restored, converted, or moved this product and its variants, and when.",
           "CLOSE": "Close",
           "LOAD_ERROR": "Could not load the history. Please try again.",
           "EMPTY": "No history yet.",
@@ -552,6 +577,9 @@
           "UPDATED": "{actor} changed {target}",
           "ARCHIVED": "{actor} archived {target}",
           "RESTORED": "{actor} restored {target}",
+          "CONVERTED": "{actor} converted {target} to a variable product",
+          "MOVED": "{actor} moved {target}",
+          "PARENT": "Variable product",
           "FIELD_VALUE": "{field}: {value}",
           "FIELD_CHANGE": "{field}: {from} → {to}"
         }

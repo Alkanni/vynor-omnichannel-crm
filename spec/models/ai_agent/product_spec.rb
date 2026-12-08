@@ -242,13 +242,17 @@ RSpec.describe AiAgent::Product do
       expect(parent.build_variant(variant_name: 'Konsultasi', price_type: 'contact_for_price')).to be_valid
     end
 
-    it 'is simple, variable, or a variant, for good' do
-      product = create(:ai_agent_product, ai_agent: ai_agent)
+    it 'is simple, variable, or a variant, and changes its type only from simple to variable (#239)' do
+      simple = create(:ai_agent_product, ai_agent: ai_agent, price: nil, price_type: 'contact_for_price', stock: nil)
+      variant = parent.variants.sole
 
-      product.product_type = 'variable'
-      product.save!(validate: false)
-
-      expect(product.reload.product_type).to eq('simple')
+      [[parent, 'simple'], [variant, 'simple'], [variant, 'variable'], [simple, 'variant']].each do |product, product_type|
+        product.product_type = product_type
+        expect(product.tap(&:valid?).errors.attribute_names).to include(:product_type)
+      end
+      simple.product_type = 'variable'
+      simple.price_type = nil
+      expect(simple).to be_valid
       expect(build(:ai_agent_product, ai_agent: ai_agent, product_type: 'bundle').tap(&:valid?).errors.attribute_names).to eq([:product_type])
     end
 

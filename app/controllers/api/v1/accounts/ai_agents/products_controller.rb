@@ -1,4 +1,5 @@
-# The products of an AI agent. They are archived and restored (see AiAgents::Catalog::Lifecycle), never deleted (#238).
+# The products of an AI agent. They are archived and restored, never deleted (#238), and a simple product is converted to a
+# variable one and a variant moved to another variable product (#239), all through AiAgents::Catalog::Lifecycle.
 class Api::V1::Accounts::AiAgents::ProductsController < Api::V1::Accounts::AiAgents::BaseController
   RESULTS_PER_PAGE = 25
   STATUSES = %w[active archived].freeze
@@ -12,8 +13,10 @@ class Api::V1::Accounts::AiAgents::ProductsController < Api::V1::Accounts::AiAge
 
   before_action -> { authorize @ai_agent, :products_archive? }, only: [:archive, :bulk_archive]
   before_action -> { authorize @ai_agent, :products_restore? }, only: :restore
+  before_action -> { authorize @ai_agent, :products_convert? }, only: :convert
+  before_action -> { authorize @ai_agent, :products_move? }, only: :move
   before_action -> { authorize @ai_agent, :product_history? }, only: :history
-  before_action :fetch_product, only: [:update, :create_variant, :archive, :restore, :history]
+  before_action :fetch_product, only: [:update, :create_variant, :archive, :restore, :convert, :move, :history]
 
   # A page of the simple and variable products of status (active, the default, or archived) with page, as the product list
   # asks for, else all of them, as the product picker of promotions does. The active list has the active products, each
@@ -56,6 +59,18 @@ class Api::V1::Accounts::AiAgents::ProductsController < Api::V1::Accounts::AiAge
     render :update
   end
 
+  # The first variant has variant_name and sku (generated when blank).
+  def convert
+    AiAgents::Catalog::Lifecycle.new(@product).convert!(params.permit(:variant_name, :sku))
+    render :update
+  end
+
+  # parent_id is a variable product of this AI agent.
+  def move
+    AiAgents::Catalog::Lifecycle.new(@product).move!(@ai_agent.products.find(params.require(:parent_id)))
+    render :update
+  end
+
   # Archives each product of ids, of any type, on its own: one the rules refuse is rejected with the reason while the others
   # are archived.
   def bulk_archive
@@ -70,11 +85,14 @@ class Api::V1::Accounts::AiAgents::ProductsController < Api::V1::Accounts::AiAge
     render json: { archived: archived, rejected: rejected }
   end
 
-  # Oldest first: the changes of the product and, of a variable product, those of its variants.
+  # Oldest first: the changes of the product and, of a variable product, those of its variants while they were its own and
+  # the moves of those moved to another variable product.
   def history
-    @audits = Audited::Audit.where(auditable: @product).or(Audited::Audit.where(associated: @product))
+    moved_away = Audited::Audit.where(auditable_type: AiAgent::Product.name).where("audited_changes -> 'parent_id' ->> 0 = ?", @product.id.to_s)
+    @audits = Audited::Audit.where(auditable: @product).or(Audited::Audit.where(associated: @product)).or(moved_away)
                             .includes(:user, :auditable).reorder(:created_at, :id)
     @option_names = @ai_agent.product_options.pluck(:id, :name).to_h
+    @parent_names = @ai_agent.products.variable.pluck(:id, :name).to_h
   end
 
   private

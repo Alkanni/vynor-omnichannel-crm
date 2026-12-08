@@ -71,6 +71,8 @@ const mountPage = (stubs = {}) =>
         Spinner: true,
         ProductFormDialog: true,
         ProductHistoryDialog: true,
+        ConvertProductDialog: true,
+        MoveVariantDialog: true,
         TabBar: true,
         Dialog: true,
         PaginationFooter: {
@@ -511,6 +513,120 @@ describe('KnowledgeProductsPage', () => {
       await buttonsOf(wrapper, 'show-history')[0].vm.$emit('click');
 
       expect(openHistory).toHaveBeenCalledWith(stabill);
+    });
+  });
+
+  describe('convert and move (#239)', () => {
+    const openConvert = vi.fn();
+    const openMove = vi.fn();
+    const dialogs = {
+      ConvertProductDialog: {
+        name: 'ConvertProductDialog',
+        props: ['agentId'],
+        emits: ['converted'],
+        template: '<div />',
+        methods: { open: openConvert },
+      },
+      MoveVariantDialog: {
+        name: 'MoveVariantDialog',
+        props: ['agentId'],
+        emits: ['moved'],
+        template: '<div />',
+        methods: { open: openMove },
+      },
+    };
+    const stabill = product({ id: 1, name: 'Stabill', product_type: 'simple' });
+    const helix = product({
+      id: 5,
+      name: 'Helix Ultra',
+      product_type: 'variable',
+      variants: [
+        product({ id: 6, variant_name: '1L', product_type: 'variant' }),
+        product({ id: 7, variant_name: '4L', product_type: 'variant' }),
+      ],
+    });
+    const listOf = payload => ({
+      data: {
+        currency: 'IDR',
+        meta: { count: payload.length, current_page: 1 },
+        payload,
+      },
+    });
+    const buttonsOf = (wrapper, testId) =>
+      wrapper
+        .findAllComponents({ name: 'Button' })
+        .filter(button => button.attributes('data-testid') === testId);
+
+    beforeEach(() => {
+      AiAgentKnowledgeAPI.getProducts.mockResolvedValue(
+        listOf([stabill, helix])
+      );
+    });
+
+    it('converts a simple product, then lists it with its variants', async () => {
+      const wrapper = mountPage(dialogs);
+      await flushPromises();
+
+      const convert = buttonsOf(wrapper, 'convert-product');
+      expect(convert).toHaveLength(1);
+      await convert[0].vm.$emit('click');
+      expect(openConvert).toHaveBeenCalledWith(stabill);
+
+      const converted = {
+        ...stabill,
+        product_type: 'variable',
+        variants: [
+          product({ id: 2, variant_name: 'Standar', product_type: 'variant' }),
+        ],
+      };
+      AiAgentKnowledgeAPI.getProducts.mockResolvedValue(
+        listOf([converted, helix])
+      );
+      await wrapper
+        .findComponent({ name: 'ConvertProductDialog' })
+        .vm.$emit('converted', converted);
+      await flushPromises();
+
+      expect(AiAgentKnowledgeAPI.getProducts).toHaveBeenCalledTimes(2);
+      expect(
+        wrapper.findAll('[data-testid="variant-row"]').map(row => row.text())
+      ).toEqual([expect.stringContaining('Standar')]);
+      expect(wrapper.emitted('knowledgeChanged')).toHaveLength(1);
+    });
+
+    it('moves a variant with its variable product, then lists the target with its variants', async () => {
+      const wrapper = mountPage(dialogs);
+      await flushPromises();
+
+      await buttonsOf(wrapper, 'toggle-variants')[0].vm.$emit('click');
+      const move = buttonsOf(wrapper, 'move-variant');
+      expect(move).toHaveLength(2);
+      await move[1].vm.$emit('click');
+      expect(openMove).toHaveBeenCalledWith(helix.variants[1], helix);
+
+      await wrapper
+        .findComponent({ name: 'MoveVariantDialog' })
+        .vm.$emit('moved', { ...helix.variants[1], parent_id: 5 });
+      await flushPromises();
+
+      expect(AiAgentKnowledgeAPI.getProducts).toHaveBeenCalledTimes(2);
+      expect(wrapper.findAll('[data-testid="variant-row"]')).toHaveLength(2);
+      expect(wrapper.emitted('knowledgeChanged')).toHaveLength(1);
+    });
+
+    it('neither converts nor moves archived products', async () => {
+      const wrapper = mountPage({
+        ...dialogs,
+        TabBar: { name: 'TabBar', emits: ['tabChanged'], template: '<div />' },
+      });
+      await flushPromises();
+      await wrapper
+        .findComponent({ name: 'TabBar' })
+        .vm.$emit('tabChanged', { value: 'archived' });
+      await flushPromises();
+
+      expect(buttonsOf(wrapper, 'convert-product')).toHaveLength(0);
+      expect(buttonsOf(wrapper, 'move-variant')).toHaveLength(0);
     });
   });
 });
