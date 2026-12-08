@@ -1,0 +1,18 @@
+flowchart TB
+  api["Account / widget / public controllers"] -->|Commands| builders["Conversation and Message builders"]
+  hooks["Provider webhooks / ReplyMailbox"] -->|Normalized incoming data| inbound["Channel incoming services"]
+  inbound --> models["Contact, ContactInbox, Conversation, Message"]
+  builders --> models
+  models -->|Persist| db[("PostgreSQL")]
+  models -->|After-commit events| dispatcher["Dispatcher"]
+  dispatcher --> sync["SyncDispatcher
+ActionCableListener, AgentBotListener"]
+  dispatcher --> async["AsyncDispatcher
+EventDispatcherJob"]
+  async --> listeners["AI, automation, reporting, campaigns,
+notifications and webhooks"]
+  models -->|Schedule delivery| send["SendReplyJob"]
+  send --> adapters["Per-channel SendOn service"]
+  adapters --> provider["External channel provider"]
+  sync --> realtime["Broadcast job / ActionCable"]
+  realtime --> ui["Dashboard and widget state"]

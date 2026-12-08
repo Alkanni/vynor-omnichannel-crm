@@ -1,0 +1,95 @@
+{
+  "groups": {
+    "ai": {
+      "documents": [
+        "domains.md",
+        "flows.md",
+        "code-map.md",
+        "decisions/README.md"
+      ],
+      "review_note": "Reviewed initial atlas against source baseline and uncommitted documentation tooling: lifecycle/booking state corrections, source inventory pagination, schema coverage and physical-versus-ORM relationships. Runtime behavior remains unexecuted; review notes describe static evidence.",
+      "reviewed_commit": "003a53115edd040db4a5c70e780ea9e559d4bef1",
+      "source_count": 76,
+      "source_sha256": "f1e57455886ee060bee71a663026605767d218d411d2a471267adb1237dd7a88"
+    },
+    "bookings": {
+      "documents": [
+        "domains.md",
+        "flows.md",
+        "code-map.md"
+      ],
+      "review_note": "Reviewed initial atlas against source baseline and uncommitted documentation tooling: lifecycle/booking state corrections, source inventory pagination, schema coverage and physical-versus-ORM relationships. Runtime behavior remains unexecuted; review notes describe static evidence.",
+      "reviewed_commit": "003a53115edd040db4a5c70e780ea9e559d4bef1",
+      "source_count": 13,
+      "source_sha256": "57af8cb31d73a628a90c990f63c3f7680673360b8f8c56989e24f2596fe8afd3"
+    },
+    "catalog": {
+      "documents": [
+        "domains.md",
+        "flows.md",
+        "code-map.md"
+      ],
+      "review_note": "Reviewed initial atlas against source baseline and uncommitted documentation tooling: lifecycle/booking state corrections, source inventory pagination, schema coverage and physical-versus-ORM relationships. Runtime behavior remains unexecuted; review notes describe static evidence.",
+      "reviewed_commit": "003a53115edd040db4a5c70e780ea9e559d4bef1",
+      "source_count": 25,
+      "source_sha256": "3f9a2fcaa26947d5b32513e9e785d4495e240198c8b3429986b95e3ee1023b85"
+    },
+    "data": {
+      "documents": [
+        "data.md",
+        "domains.md",
+        "code-map.md"
+      ],
+      "review_note": "Reviewed initial atlas against source baseline and uncommitted documentation tooling: lifecycle/booking state corrections, source inventory pagination, schema coverage and physical-versus-ORM relationships. Runtime behavior remains unexecuted; review notes describe static evidence.",
+      "reviewed_commit": "003a53115edd040db4a5c70e780ea9e559d4bef1",
+      "source_count": 226,
+      "source_sha256": "9f64423beb30216f0910c3fa51bc095ee27993505f5e40a5f116096541c51f0b"
+    },
+    "frontend": {
+      "documents": [
+        "domains.md",
+        "access.md",
+        "runtime.md"
+      ],
+      "review_note": "Reviewed initial atlas against source baseline and uncommitted documentation tooling: lifecycle/booking state corrections, source inventory pagination, schema coverage and physical-versus-ORM relationships. Runtime behavior remains unexecuted; review notes describe static evidence.",
+      "reviewed_commit": "003a53115edd040db4a5c70e780ea9e559d4bef1",
+      "source_count": 4624,
+      "source_sha256": "9d9eee6c47e6f0d4079d58f08434d7284f7f2b7e904f8954658ed5e18c5637dc"
+    },
+    "identity": {
+      "documents": [
+        "domains.md",
+        "access.md",
+        "flows.md"
+      ],
+      "review_note": "Reviewed initial atlas against source baseline and uncommitted documentation tooling: lifecycle/booking state corrections, source inventory pagination, schema coverage and physical-versus-ORM relationships. Runtime behavior remains unexecuted; review notes describe static evidence.",
+      "reviewed_commit": "003a53115edd040db4a5c70e780ea9e559d4bef1",
+      "source_count": 404,
+      "source_sha256": "df938216500050f05d27fa0ff9763952cf13df6dda1f30b2e7b1343c36e80137"
+    },
+    "messaging": {
+      "documents": [
+        "domains.md",
+        "flows.md",
+        "code-map.md",
+        "access.md"
+      ],
+      "review_note": "Reviewed initial atlas against source baseline and uncommitted documentation tooling: lifecycle/booking state corrections, source inventory pagination, schema coverage and physical-versus-ORM relationships. Runtime behavior remains unexecuted; review notes describe static evidence.",
+      "reviewed_commit": "003a53115edd040db4a5c70e780ea9e559d4bef1",
+      "source_count": 1076,
+      "source_sha256": "ea9c662ec5df8b766881fa2c8f6fe4bdc3533bf367392cd09a3bce870a393a51"
+    },
+    "runtime": {
+      "documents": [
+        "README.md",
+        "runtime.md",
+        "maintenance.md"
+      ],
+      "review_note": "Reviewed generator FK edge grouping and root/build coverage, renderer config receipts and workflow. Multiple same-table same-nullability FKs share a label without hiding dictionary constraints; source includes uncommitted documentation tooling only.",
+      "reviewed_commit": "003a53115edd040db4a5c70e780ea9e559d4bef1",
+      "source_count": 276,
+      "source_sha256": "af5d114ba6c77dcf16233c250efca0de84ee2ae3e72f9a33ffb0300ac9ac2d4f"
+    }
+  },
+  "version": 1
+}

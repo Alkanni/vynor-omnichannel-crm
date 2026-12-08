@@ -1,0 +1,11 @@
+erDiagram
+  accounts ||--o{ portals : owns
+  portals ||--o{ articles : publishes
+  portals ||--o{ categories : organizes
+  categories |o--o{ articles : optional_category
+  accounts ||--o{ campaigns : owns
+  campaigns ||--o{ campaign_recipients : tracks
+  contacts ||--o{ campaign_recipients : target
+  inboxes ||--o{ campaign_recipients : channel_context
+  accounts ||--o{ reporting_events : measures
+  conversations |o--o{ reporting_events : optional_context

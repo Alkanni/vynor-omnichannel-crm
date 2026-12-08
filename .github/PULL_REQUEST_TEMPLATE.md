@@ -25,6 +25,12 @@ Refs #
 
 ## Documentation
 
+- [ ] Reviewed affected system-map domains (`docs/architecture/README.md`).
+- [ ] Updated diagrams/prose or explained why behavior and mapping are unchanged in the review receipt.
+- [ ] Regenerated inventory, rendered/inspected changed diagrams, and ran `python3 scripts/architecture/atlas.py check`.
+- [ ] Committed the source-review receipt with the corresponding source and documentation changes.
+
+
 ## Risks/Limitations & Rollback
 
 ## Review Notes

@@ -1,0 +1,24 @@
+erDiagram
+    direction LR
+    action_mailbox_inbound_emails {
+        integer id PK
+        integer status
+        string message_id
+    }
+    active_storage_attachments {
+        integer id PK
+        string name
+        string record_type
+        bigint record_id
+        bigint blob_id
+    }
+    active_storage_blobs {
+        integer id PK
+        string content_type
+    }
+    active_storage_variant_records {
+        integer id PK
+        bigint blob_id
+    }
+    active_storage_attachments }o--|| active_storage_blobs : "FK blob_id"
+    active_storage_variant_records }o--|| active_storage_blobs : "FK blob_id"

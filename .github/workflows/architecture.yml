@@ -1,0 +1,44 @@
+name: Architecture documentation
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: architecture-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  architecture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check source drift, generated inventory and references
+        run: python3 scripts/architecture/atlas.py check
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install isolated diagram renderer
+        run: npm install --prefix "$RUNNER_TEMP/atlas-render" --no-audit --no-fund @mermaid-js/mermaid-cli@11.12.0
+      - name: Validate all diagram renders
+        shell: bash
+        run: |
+          echo '{"args":["--no-sandbox"]}' > "$RUNNER_TEMP/puppeteer.json"
+          MERMAID_CLI="$RUNNER_TEMP/atlas-render/node_modules/.bin/mmdc" \
+          PUPPETEER_CONFIG="$RUNNER_TEMP/puppeteer.json" \
+            node scripts/architecture/render.mjs "$RUNNER_TEMP/atlas-diagrams"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: architecture-diagrams
+          path: ${{ runner.temp }}/atlas-diagrams

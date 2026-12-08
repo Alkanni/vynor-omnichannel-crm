@@ -1,0 +1,17 @@
+erDiagram
+  accounts ||--o{ account_users : memberships
+  users ||--o{ account_users : memberships
+  accounts ||--o{ contacts : owns
+  accounts ||--o{ inboxes : owns
+  contacts ||--o{ contact_inboxes : identities
+  inboxes ||--o{ contact_inboxes : identities
+  contact_inboxes ||--o{ conversations : threads
+  conversations ||--o{ messages : contains
+  accounts ||--o{ ai_agents : configures
+  ai_agents ||--o{ ai_agent_inboxes : connects
+  inboxes ||--o| ai_agent_inboxes : unique_connection
+  ai_agents ||--o{ ai_agent_products : catalog
+  ai_agent_products |o--o{ ai_agent_products : parent_variant
+  ai_agents ||--o{ ai_agent_knowledge_chunks : indexes
+  conversations ||--o{ bookings : records
+  contacts ||--o{ bookings : customer

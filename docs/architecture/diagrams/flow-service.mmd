@@ -1,0 +1,32 @@
+flowchart TB
+  subgraph customer["Customer"]
+    start(["Send message"])
+    receive(["Receive reply / continue conversation"])
+  end
+  subgraph platform["VYNOR ingestion and routing"]
+    ingest["Validate channel input and resolve identity"]
+    save["Save conversation / incoming message"]
+    active{"AI session active?"}
+  end
+  subgraph ai["AI assistance"]
+    eligible{"Latest turn and below limit?"}
+    scope{"Strict scope result?"}
+    refuse["Configured refusal / clarification"]
+    generate["Retrieve, generate and validate"]
+    handoff{"Handoff requested or error?"}
+  end
+  subgraph staff["Human service"]
+    queue["Open / assign / wait for staff"]
+    reply["Agent responds and resolves when appropriate"]
+  end
+  start --> ingest --> save --> active
+  active -->|No| queue
+  active -->|Yes| eligible
+  eligible -->|Limit| queue
+  eligible -->|Superseded| stop(["Newer job handles turn"])
+  eligible -->|Eligible| scope
+  scope -->|Refuse or clarify| refuse --> receive
+  scope -->|Continue / scope off| generate --> handoff
+  handoff -->|Yes| queue
+  handoff -->|No| receive
+  queue --> reply --> receive

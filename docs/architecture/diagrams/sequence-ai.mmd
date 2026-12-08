@@ -1,0 +1,37 @@
+sequenceDiagram
+  participant L as AiAgentListener
+  participant J as ReplyJob
+  participant S as ConversationSession
+  participant G as ReplyGenerator
+  participant K as Scope / Retrieval / Web / LLM / Validator
+  participant D as Message and diagnostics
+  L->>S: ai_active?
+  L->>J: Schedule after message_await when active
+  J->>S: Recheck state and newest incoming message
+  alt Ineligible or superseded message
+    J-->>J: No reply
+  else Message limit reached
+    J->>S: handoff!(message_limit)
+    J->>D: Trace limit outcome
+  else Eligible latest message
+    J->>G: History, bookings and session context
+    G->>K: Strict scope check when configured
+    alt Scope refusal or clarification
+      K-->>G: Configured short reply, skip retrieval/model
+    else Continue
+      G->>K: Retrieve context, eligible optional web search
+      G->>K: Generate structured reply, validate strict output
+      opt Invalid decision and deadline permits
+        G->>K: One additional reply attempt
+      end
+    end
+    G-->>J: Bubbles, actions, trace
+    J->>S: Recheck eligibility before delivery
+    J->>S: reply! and apply! when still answerable
+    S->>D: Outgoing messages / booking / label / handoff effects
+    J->>D: ReplyTrace and request log
+    opt Watcher enabled and applicable
+      J-->>J: Enqueue WatchJob
+    end
+  end
+  Note over J,S: Caught runtime error attempts error handoff and trace

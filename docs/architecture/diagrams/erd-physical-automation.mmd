@@ -1,0 +1,75 @@
+erDiagram
+    direction LR
+    agent_bot_inboxes {
+        integer id PK
+        integer inbox_id
+        integer agent_bot_id
+        integer status
+        integer account_id
+    }
+    agent_bots {
+        integer id PK
+        string name
+        bigint account_id
+        integer bot_type
+    }
+    automation_rule_pending_executions {
+        integer id PK
+        bigint automation_rule_id
+        bigint conversation_id
+        bigint account_id
+        bigint message_id
+        integer status
+    }
+    automation_rules {
+        integer id PK
+        bigint account_id
+        string name
+    }
+    campaign_recipients {
+        integer id PK
+        bigint account_id
+        bigint campaign_id
+        bigint contact_id
+        bigint inbox_id
+        string source_id
+    }
+    campaigns {
+        integer id PK
+        integer display_id
+        integer sender_id
+        bigint account_id
+        bigint inbox_id
+        integer campaign_type
+    }
+    canned_responses {
+        integer id PK
+        integer account_id
+        text content
+    }
+    csat_survey_responses {
+        integer id PK
+        bigint account_id
+        bigint conversation_id
+        bigint message_id
+        bigint contact_id
+        bigint assigned_agent_id
+    }
+    email_templates {
+        integer id PK
+        string name
+        integer account_id
+        integer template_type
+        integer inbox_id
+    }
+    macros {
+        integer id PK
+        bigint account_id
+        string name
+        bigint created_by_id
+        bigint updated_by_id
+    }
+    campaign_recipients }o--|| accounts : "FK account_id"
+    campaign_recipients }o--|| campaigns : "FK campaign_id"
+    campaign_recipients }o--|| contacts : "FK contact_id"
+    campaign_recipients }o--|| inboxes : "FK inbox_id"
