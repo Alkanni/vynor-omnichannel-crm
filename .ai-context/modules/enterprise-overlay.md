@@ -1,6 +1,6 @@
 # Enterprise removal and retained hooks
 
-Source baseline: `003a53115edd040db4a5c70e780ea9e559d4bef1`. Navigation reviewed on 8 December 2026; method: static source analysis. The current atlas supersedes the former mixed-baseline notes at this path. Git history preserves those historical notes.
+Source baseline: `738194673ed506c86d77695760f0a851857b3502`. Navigation reviewed on 8 December 2026; method: static source analysis. The current atlas supersedes the former mixed-baseline notes at this path. Git history preserves those historical notes.
 
 HISTORICAL CAPABILITY: the enterprise directory was removed in issue #16. Legacy frontend pages/tables and prepend_mod_with hooks can remain. They are not an implemented Enterprise/Captain feature in this baseline. Recheck if an extension tree is introduced in a later commit.
 

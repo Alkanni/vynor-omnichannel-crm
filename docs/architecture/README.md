@@ -2,7 +2,7 @@
 
 An evidence-based, as-is map of the VYNOR omnichannel customer-service application. Start here for business orientation; follow the source catalogs for implementation navigation.
 
-- Source baseline: `003a53115edd040db4a5c70e780ea9e559d4bef1` (fork `main`, 8 December 2026).
+- Source baseline: `738194673ed506c86d77695760f0a851857b3502` (fork `main`, 8 December 2026).
 - Method: static reading of source, schema, configuration and git/GitHub history. No application boot, production inspection, load test or end-to-end execution is asserted by this atlas.
 - **VERIFIED-SOURCE** means a claim was checked in source; **INFERRED** means an analyst's interpretation; **UNKNOWN** means evidence is missing. Generated inventories establish presence, not correctness or reachability.
 - The [review manifest](manifest.json) records exact source fingerprints and review provenance per area. A baseline date alone is not a freshness guarantee: run `python3 scripts/architecture/atlas.py check` from the repository root.

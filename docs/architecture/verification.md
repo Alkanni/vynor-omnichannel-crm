@@ -1,6 +1,6 @@
 # Verification and owner walkthrough
 
-Baseline: `003a53115edd040db4a5c70e780ea9e559d4bef1`. This page records documentation verification; application runtime/UAT was not executed for this documentation-only task. PR CI results are linked in the PR/issue, because workflow runs occur after the documentation commit.
+Baseline: `738194673ed506c86d77695760f0a851857b3502`. This page records documentation verification; application runtime/UAT was not executed for this documentation-only task. PR CI results are linked in the PR/issue, because workflow runs occur after the documentation commit.
 
 ## Acceptance evidence map
 
@@ -18,6 +18,8 @@ Baseline: `003a53115edd040db4a5c70e780ea9e559d4bef1`. This page records document
 | AC10 ongoing freshness | Workflow, source fingerprints, explicit review receipts, generator, contributor instructions and PR checklist |
 
 ## Documentation checks
+
+During PR preparation, main advanced through #255. Before refreshing receipts, the checker rejected AI/frontend source drift and the stale AI inventory. The four-file upstream delta was reviewed: Behavior validation/UI limits and their existing specs changed; relationships, reply sequencing and schema did not. The atlas baseline/navigation and Behavior traceability were updated, then the inventory and affected review receipts were refreshed. No new runtime change was authored in this documentation PR.
 
 Results of actual local checks are recorded in the PR Verification section and issue evidence comment. The following are reproducible commands, not an assertion that a future checkout passes:
 

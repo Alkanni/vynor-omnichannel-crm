@@ -1,6 +1,6 @@
 # Event bus
 
-Source baseline: `003a53115edd040db4a5c70e780ea9e559d4bef1`. Navigation reviewed on 8 December 2026; method: static source analysis. The current atlas supersedes the former mixed-baseline notes at this path. Git history preserves those historical notes.
+Source baseline: `738194673ed506c86d77695760f0a851857b3502`. Navigation reviewed on 8 December 2026; method: static source analysis. The current atlas supersedes the former mixed-baseline notes at this path. Git history preserves those historical notes.
 
 Dispatcher invokes SyncDispatcher and AsyncDispatcher. Sync listeners can schedule jobs; async listeners run via EventDispatcherJob. There is no assertion of global atomicity across downstream effects.
 

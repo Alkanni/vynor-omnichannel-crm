@@ -1,6 +1,6 @@
 # Database map
 
-Source baseline: `003a53115edd040db4a5c70e780ea9e559d4bef1`. Navigation reviewed on 8 December 2026; method: static source analysis. The current atlas supersedes the former mixed-baseline notes at this path. Git history preserves those historical notes.
+Source baseline: `738194673ed506c86d77695760f0a851857b3502`. Navigation reviewed on 8 December 2026; method: static source analysis. The current atlas supersedes the former mixed-baseline notes at this path. Git history preserves those historical notes.
 
 The baseline contains 111 schema tables and 12 explicit foreign-key declarations. Every table has a generated dictionary. ORM and polymorphic relations are separate from physical foreign keys; legacy tables are not proof of active features.
 

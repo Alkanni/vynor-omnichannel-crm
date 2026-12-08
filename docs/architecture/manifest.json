@@ -7,10 +7,10 @@
         "code-map.md",
         "decisions/README.md"
       ],
-      "review_note": "Reviewed initial atlas against source baseline and uncommitted documentation tooling: lifecycle/booking state corrections, source inventory pagination, schema coverage and physical-versus-ORM relationships. Runtime behavior remains unexecuted; review notes describe static evidence.",
-      "reviewed_commit": "003a53115edd040db4a5c70e780ea9e559d4bef1",
+      "review_note": "Reviewed pending merge of main 738194673ed506c86d77695760f0a851857b3502 (#255): Behavior skips generic text validation, other fields delegate unchanged; updated domain/code traceability and inventory. Reply flows and diagrams unchanged. Receipt includes uncommitted merge/documentation changes.",
+      "reviewed_commit": "52dc3e9197923c45d88ce997285f4043e955a156",
       "source_count": 76,
-      "source_sha256": "f1e57455886ee060bee71a663026605767d218d411d2a471267adb1237dd7a88"
+      "source_sha256": "adac7a75b8757fdbdf2c784ced7a7d946fd7f5ae68546b21f16c8d44b8d65844"
     },
     "bookings": {
       "documents": [
@@ -51,10 +51,10 @@
         "access.md",
         "runtime.md"
       ],
-      "review_note": "Reviewed initial atlas against source baseline and uncommitted documentation tooling: lifecycle/booking state corrections, source inventory pagination, schema coverage and physical-versus-ORM relationships. Runtime behavior remains unexecuted; review notes describe static evidence.",
-      "reviewed_commit": "003a53115edd040db4a5c70e780ea9e559d4bef1",
+      "review_note": "Reviewed pending merge of main 738194673ed506c86d77695760f0a851857b3502 (#255): General page removes Behavior max-length/counter; actor access, runtime and diagram interactions unchanged. Receipt includes uncommitted merge/documentation changes.",
+      "reviewed_commit": "52dc3e9197923c45d88ce997285f4043e955a156",
       "source_count": 4624,
-      "source_sha256": "9d9eee6c47e6f0d4079d58f08434d7284f7f2b7e904f8954658ed5e18c5637dc"
+      "source_sha256": "4fe11a7278c9a9c536cdf5ba7145ffd9c3e4c9ac839c5d67fe98c8c5fb113d26"
     },
     "identity": {
       "documents": [

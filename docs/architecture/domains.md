@@ -57,4 +57,6 @@ Each location below is a navigation anchor; the generated inventory supplies all
 
 Implemented in this baseline: AI Agent controls, strict scope/reply checks, knowledge and web search providers, request logs, booking review/history, products/variants/archive/history, promotions and campaign tracking. Bookings and WhatsApp campaign exposure depend on feature flags. AI also needs models/provider configuration and inbox linkage.
 
+AI Agent Behavior has no application character-length validator or textarea input cap after #254/#255. [AiAgent](../../app/models/ai_agent.rb) exempts only `behavior` from ApplicationRecord's generic text-length validation; other fields retain their limits. The [General page](../../app/javascript/dashboard/routes/dashboard/aiAgents/pages/AiAgentGeneralPage.vue) removes that field's max-length and character counter. This is not a claim of unlimited provider context or request capacity. The reply pipeline and domain relationships are unchanged.
+
 Not represented as implemented: future catalog conversion/import/export/release-gate work tracked by #239–#242, or the deployment kit proposed by #252. Re-evaluate these statements when their source changes; issue status alone cannot prove a feature is deployed. Enterprise backend removal is historical fact; leftover frontend/schema entries are classified as legacy surface in the data guide.

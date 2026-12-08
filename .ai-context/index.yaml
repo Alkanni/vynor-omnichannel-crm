@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "repository": "Alkanni/vynor-omnichannel-crm",
-  "last_analyzed_commit": "003a53115edd040db4a5c70e780ea9e559d4bef1",
+  "last_analyzed_commit": "738194673ed506c86d77695760f0a851857b3502",
   "analyzed_on": "2026-12-08",
   "method": "static source review; generated inventory; runtime not executed",
   "format_note": "JSON is a YAML 1.2 subset; stdlib checker validates this file.",
@@ -14,7 +14,7 @@
         "docs/architecture/README.md",
         "docs/architecture/manifest.json"
       ],
-      "last_analyzed_commit": "003a53115edd040db4a5c70e780ea9e559d4bef1",
+      "last_analyzed_commit": "738194673ed506c86d77695760f0a851857b3502",
       "verification": "VERIFIED-SOURCE navigation; see atlas for claim-level boundaries"
     },
     {
@@ -25,7 +25,7 @@
         "docs/architecture/runtime.md",
         "docs/architecture/manifest.json"
       ],
-      "last_analyzed_commit": "003a53115edd040db4a5c70e780ea9e559d4bef1",
+      "last_analyzed_commit": "738194673ed506c86d77695760f0a851857b3502",
       "verification": "VERIFIED-SOURCE navigation; see atlas for claim-level boundaries"
     },
     {
@@ -36,7 +36,7 @@
         "docs/architecture/runtime.md",
         "docs/architecture/manifest.json"
       ],
-      "last_analyzed_commit": "003a53115edd040db4a5c70e780ea9e559d4bef1",
+      "last_analyzed_commit": "738194673ed506c86d77695760f0a851857b3502",
       "verification": "VERIFIED-SOURCE navigation; see atlas for claim-level boundaries"
     },
     {
@@ -47,7 +47,7 @@
         "docs/architecture/domains.md",
         "docs/architecture/manifest.json"
       ],
-      "last_analyzed_commit": "003a53115edd040db4a5c70e780ea9e559d4bef1",
+      "last_analyzed_commit": "738194673ed506c86d77695760f0a851857b3502",
       "verification": "VERIFIED-SOURCE navigation; see atlas for claim-level boundaries"
     },
     {
@@ -58,7 +58,7 @@
         "docs/architecture/runtime.md",
         "docs/architecture/manifest.json"
       ],
-      "last_analyzed_commit": "003a53115edd040db4a5c70e780ea9e559d4bef1",
+      "last_analyzed_commit": "738194673ed506c86d77695760f0a851857b3502",
       "verification": "VERIFIED-SOURCE navigation; see atlas for claim-level boundaries"
     },
     {
@@ -69,7 +69,7 @@
         "docs/architecture/data.md",
         "docs/architecture/manifest.json"
       ],
-      "last_analyzed_commit": "003a53115edd040db4a5c70e780ea9e559d4bef1",
+      "last_analyzed_commit": "738194673ed506c86d77695760f0a851857b3502",
       "verification": "VERIFIED-SOURCE navigation; see atlas for claim-level boundaries"
     },
     {
@@ -80,7 +80,7 @@
         "docs/architecture/access.md",
         "docs/architecture/manifest.json"
       ],
-      "last_analyzed_commit": "003a53115edd040db4a5c70e780ea9e559d4bef1",
+      "last_analyzed_commit": "738194673ed506c86d77695760f0a851857b3502",
       "verification": "VERIFIED-SOURCE navigation; see atlas for claim-level boundaries"
     },
     {
@@ -91,7 +91,7 @@
         "docs/architecture/runtime.md",
         "docs/architecture/manifest.json"
       ],
-      "last_analyzed_commit": "003a53115edd040db4a5c70e780ea9e559d4bef1",
+      "last_analyzed_commit": "738194673ed506c86d77695760f0a851857b3502",
       "verification": "VERIFIED-SOURCE navigation; see atlas for claim-level boundaries"
     },
     {
@@ -102,7 +102,7 @@
         "docs/architecture/code-map.md",
         "docs/architecture/manifest.json"
       ],
-      "last_analyzed_commit": "003a53115edd040db4a5c70e780ea9e559d4bef1",
+      "last_analyzed_commit": "738194673ed506c86d77695760f0a851857b3502",
       "verification": "VERIFIED-SOURCE navigation; see atlas for claim-level boundaries"
     },
     {
@@ -113,7 +113,7 @@
         "docs/architecture/risks.md",
         "docs/architecture/manifest.json"
       ],
-      "last_analyzed_commit": "003a53115edd040db4a5c70e780ea9e559d4bef1",
+      "last_analyzed_commit": "738194673ed506c86d77695760f0a851857b3502",
       "verification": "VERIFIED-SOURCE navigation; see atlas for claim-level boundaries"
     },
     {
@@ -124,7 +124,7 @@
         "docs/architecture/generated/coverage.md",
         "docs/architecture/manifest.json"
       ],
-      "last_analyzed_commit": "003a53115edd040db4a5c70e780ea9e559d4bef1",
+      "last_analyzed_commit": "738194673ed506c86d77695760f0a851857b3502",
       "verification": "VERIFIED-SOURCE navigation; see atlas for claim-level boundaries"
     },
     {
@@ -135,7 +135,7 @@
         "docs/architecture/domains.md",
         "docs/architecture/manifest.json"
       ],
-      "last_analyzed_commit": "003a53115edd040db4a5c70e780ea9e559d4bef1",
+      "last_analyzed_commit": "738194673ed506c86d77695760f0a851857b3502",
       "verification": "VERIFIED-SOURCE navigation; see atlas for claim-level boundaries"
     },
     {
@@ -146,7 +146,7 @@
         "docs/architecture/runtime.md",
         "docs/architecture/manifest.json"
       ],
-      "last_analyzed_commit": "003a53115edd040db4a5c70e780ea9e559d4bef1",
+      "last_analyzed_commit": "738194673ed506c86d77695760f0a851857b3502",
       "verification": "VERIFIED-SOURCE navigation; see atlas for claim-level boundaries"
     },
     {
@@ -157,7 +157,7 @@
         "docs/architecture/flows.md",
         "docs/architecture/manifest.json"
       ],
-      "last_analyzed_commit": "003a53115edd040db4a5c70e780ea9e559d4bef1",
+      "last_analyzed_commit": "738194673ed506c86d77695760f0a851857b3502",
       "verification": "VERIFIED-SOURCE navigation; see atlas for claim-level boundaries"
     },
     {
@@ -168,7 +168,7 @@
         "docs/architecture/runtime.md",
         "docs/architecture/manifest.json"
       ],
-      "last_analyzed_commit": "003a53115edd040db4a5c70e780ea9e559d4bef1",
+      "last_analyzed_commit": "738194673ed506c86d77695760f0a851857b3502",
       "verification": "VERIFIED-SOURCE navigation; see atlas for claim-level boundaries"
     },
     {
@@ -179,7 +179,7 @@
         "docs/architecture/flows.md",
         "docs/architecture/manifest.json"
       ],
-      "last_analyzed_commit": "003a53115edd040db4a5c70e780ea9e559d4bef1",
+      "last_analyzed_commit": "738194673ed506c86d77695760f0a851857b3502",
       "verification": "VERIFIED-SOURCE navigation; see atlas for claim-level boundaries"
     },
     {
@@ -190,7 +190,7 @@
         "docs/architecture/flows.md",
         "docs/architecture/manifest.json"
       ],
-      "last_analyzed_commit": "003a53115edd040db4a5c70e780ea9e559d4bef1",
+      "last_analyzed_commit": "738194673ed506c86d77695760f0a851857b3502",
       "verification": "VERIFIED-SOURCE navigation; see atlas for claim-level boundaries"
     },
     {
@@ -201,7 +201,7 @@
         "docs/architecture/access.md",
         "docs/architecture/manifest.json"
       ],
-      "last_analyzed_commit": "003a53115edd040db4a5c70e780ea9e559d4bef1",
+      "last_analyzed_commit": "738194673ed506c86d77695760f0a851857b3502",
       "verification": "VERIFIED-SOURCE navigation; see atlas for claim-level boundaries"
     },
     {
@@ -212,7 +212,7 @@
         "docs/architecture/flows.md",
         "docs/architecture/manifest.json"
       ],
-      "last_analyzed_commit": "003a53115edd040db4a5c70e780ea9e559d4bef1",
+      "last_analyzed_commit": "738194673ed506c86d77695760f0a851857b3502",
       "verification": "VERIFIED-SOURCE navigation; see atlas for claim-level boundaries"
     },
     {
@@ -223,7 +223,7 @@
         "docs/architecture/flows.md",
         "docs/architecture/manifest.json"
       ],
-      "last_analyzed_commit": "003a53115edd040db4a5c70e780ea9e559d4bef1",
+      "last_analyzed_commit": "738194673ed506c86d77695760f0a851857b3502",
       "verification": "VERIFIED-SOURCE navigation; see atlas for claim-level boundaries"
     },
     {
@@ -234,7 +234,7 @@
         "docs/architecture/maintenance.md",
         "docs/architecture/manifest.json"
       ],
-      "last_analyzed_commit": "003a53115edd040db4a5c70e780ea9e559d4bef1",
+      "last_analyzed_commit": "738194673ed506c86d77695760f0a851857b3502",
       "verification": "VERIFIED-SOURCE navigation; see atlas for claim-level boundaries"
     }
   ]
