@@ -34,6 +34,8 @@ Covered inputs: application code/assets (including locale files), lib, config, d
 
    Available groups: identity, messaging, ai, bookings, catalog, frontend, data, runtime. `--group all` is for a genuinely repository-wide review. The receipt records the current full git SHA as review provenance and a content fingerprint of the exact working snapshot; the fingerprint, not branch name/SHA equality, is checked. This works across normal commits and squash merges. Note explicitly if reviewed source includes uncommitted changes.
 6. Commit source, authored documentation, generated files, rendered assets and review receipt in the same PR. Update `.ai-context/index.yaml` provenance when editing its navigation documents. Complete the PR documentation checklist and ask the owner to review the meaning, not merely the green check.
+
+   The application's source baseline and the navigation's `last_analyzed_commit` serve different purposes. Since navigation entries reference the atlas itself, record a commit that already contains the reviewed atlas and manifest. Commit those changes first, then record that SHA in the reviewed index entries in a subsequent commit in the same PR. Using the earlier application baseline would immediately mark newly created atlas references stale. After a squash merge, the source fingerprints remain the freshness authority; the review SHA remains historical provenance and may need fetching separately if it is not in local history.
 7. After merge, run the same check on main, re-check changed acceptance criteria, record CI/evidence in the issue and follow the project's owner-close workflow.
 
 ## Guarantees and limits
