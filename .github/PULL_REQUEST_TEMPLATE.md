@@ -28,3 +28,5 @@ Refs #
 ## Risks/Limitations & Rollback
 
 ## Review Notes
+
+<!-- Jalur cepat: mulai dengan "Fast lane: <criterion>" (Advisory, Docs, atau Tests; lihat AGENTS.md). Merge oleh pemilik sekaligus menjadi persetujuan Ready. -->
