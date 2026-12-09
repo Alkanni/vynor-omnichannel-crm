@@ -1,0 +1,12 @@
+erDiagram
+  ai_agents ||--o{ ai_agent_products : owns
+  ai_agents ||--o{ ai_agent_promotions : owns
+  ai_agent_products |o--o{ ai_agent_products : parent_variants
+  ai_agent_products ||--o{ ai_agent_promotion_products : links
+  ai_agent_promotions ||--o{ ai_agent_promotion_products : links
+  ai_agent_product_options |o--o{ ai_agent_products : brand_category_price_unit
+  accounts ||--o{ bookings : owns
+  conversations ||--o{ bookings : contains
+  contacts ||--o{ bookings : requests
+  ai_agents |o--o{ bookings : optional_agent
+  users |o--o{ bookings : optional_reviewer

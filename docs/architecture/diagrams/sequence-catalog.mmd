@@ -1,0 +1,24 @@
+sequenceDiagram
+  actor A as Administrator
+  participant C as Products / Promotions controllers
+  participant L as Product / Catalog::Lifecycle
+  participant I as IndexKnowledgeJob
+  participant R as KnowledgeRetriever
+  A->>C: Create/update or archive/restore product
+  C->>C: Authorize admin and account/agent scope
+  C->>L: Validate or lifecycle command
+  L->>L: Lock parent/product for lifecycle, validate siblings
+  alt Invalid lifecycle action
+    L-->>C: ProductLifecycle / validation error
+    C-->>A: Rejection
+  else Accepted change
+    L->>L: Persist change and audit history
+    L->>I: Schedule training through model callback
+    C-->>A: Updated product
+  end
+  A->>C: Save promotion linked to active products
+  C->>I: Promotion callback schedules training
+  I->>I: Index active products and non-archived promotions
+  R->>R: Filter effective active products / eligible promotions
+  R->>L: Read current product facts for matched hits
+  Note over R,L: Refresh matched product content, no guarantee a new item ranks before indexing

@@ -1,0 +1,50 @@
+# Runtime topology and C4 decomposition
+
+## C4 level 2: runtime containers
+
+![Containers](diagrams/c4-containers.svg)
+
+[Editable source](diagrams/c4-containers.mmd). “Container” means a running application/data store in C4, not necessarily a Docker container. The browser Vue dashboard/widget and Rails-served portal have different delivery surfaces. Rails web and Sidekiq load the same application/domain code. PostgreSQL persists business records; Redis supports queues, ActionCable and operational coordination. ActiveStorage can use local disk or a configured object store.
+
+Evidence: [Procfile](../../Procfile), [Procfile.dev](../../Procfile.dev), [application config](../../config/application.rb), [Sidekiq](../../config/sidekiq.yml), [ActionCable](../../config/cable.yml), [storage](../../config/storage.yml), [Gemfile](../../Gemfile), [package](../../package.json).
+
+## C4 level 3: components inside the application
+
+![Messaging components](diagrams/c4-messaging.svg)
+
+[Editable source](diagrams/c4-messaging.mmd). REST controllers and webhook/mail handlers enter different paths. Builders/services normalize commands and data. Model callbacks dispatch events and schedule delivery; synchronous and asynchronous listeners have different execution contexts. Do not infer transactional ordering between all background effects.
+
+![AI and business components](diagrams/c4-ai-business.svg)
+
+[Editable source](diagrams/c4-ai-business.mmd). The two diagrams decompose the busiest application areas; supporting domains and their components are cataloged in [domains](domains.md) and [code map](code-map.md), not implied to be independent services.
+
+![Supporting components](diagrams/c4-supporting.svg)
+
+[Editable source](diagrams/c4-supporting.mmd). Cross-cutting identity/configuration and supporting content, search, reporting, import, notification and integration components share the Rails runtime.
+
+## Frontend composition
+
+Vue entrypoints deliver dashboard, widget, SDK, portal, authentication and super-admin assets. Dashboard routing lives under `app/javascript/dashboard/routes`; API wrappers under `dashboard/api`; state is split between Vuex `store` and Pinia `stores`. ActionCable updates feed frontend state after server events. `components-next/` is the development target for message bubbles. Brand-aware labels use the shared branding composable. Route metadata/feature flags control exposure, while backend policies remain authoritative. Locale and UI presence are not proof of a backend implementation.
+
+## Events, jobs and operational dependencies
+
+[SyncDispatcher](../../app/dispatchers/sync_dispatcher.rb) publishes to ActionCableListener and AgentBotListener in-process. [AsyncDispatcher](../../app/dispatchers/async_dispatcher.rb) enqueues EventDispatcherJob and supplies AI, automation, campaigns, CSAT, hooks, notification, participation, unread counts, reporting and webhook listeners. A synchronous listener may itself enqueue further work (for example a broadcast), so “sync” describes listener invocation, not guaranteed immediate client delivery.
+
+Sidekiq queues are ordered in `config/sidekiq.yml`: critical/high precede lower queues. Reply delivery and AI reply jobs use high; knowledge processing/indexing and campaign trigger jobs use low. Defaults in the file include concurrency 10 and max retries 3, but jobs can override retry policies and environment values can override concurrency. `config/schedule.yml` declares periodic maintenance, reporting, assignment and cleanup. These defaults are not measured throughput or a production SLA.
+
+| Dependency | Responsibility | Configuration / evidence | Runtime certainty |
+|---|---|---|---|
+| PostgreSQL | Accounts, conversation history, catalog, bookings, knowledge chunks | schema, database.yml; vector/pg_trgm extensions | Required by source; production size unknown |
+| Redis | Sidekiq, cable, presence, locks, AI coordination | cable.yml, Redis::Alfred, Sidekiq initializers | Required paths; topology/HA unknown |
+| ActiveStorage | Attachments, source files, product images | storage.yml; Disk/S3/GCS/Azure/S3-compatible choices | Selected provider unknown |
+| LLM / embedding gateway | AI scope/reply/watcher calls and optional embeddings | AiAgents::LlmClient; installation config | Provider/model/availability unknown |
+| Web search | External evidence for eligible strict-agent turns | WebSearch/provider classes: Exa, Tavily, Brave, Perplexity | Optional and configured; no live request made |
+| Channel APIs | Message ingress/egress and status | channel models, webhook controllers, send services | Enabled channels unknown |
+| Mail / push / outbound webhook | Notification and integration effects | mailers/jobs/integration registry | Credential-dependent |
+| Google Sheets | AI-triggered row writes | GoogleSheetsClient / AppendSheetRowJob | Optional; failure and credentials require operational follow-up |
+
+## Hosting and observability
+
+The repository contains Dockerfiles/compose and upstream installation scripts. At this baseline the production compose references upstream Chatwoot imagery; #252 addresses fork distribution but is outside this atlas. Repository topology must not be presented as evidence of what runs on the owner's VPS. No hosts, domains, secrets or production data were inspected.
+
+ReplyTrace provides status, retrieved references, policy version, latency and token fields; RequestRecorder/RequestLog can store request inputs, step outputs and content. [Request-log cleanup](../../app/jobs/ai_agents/remove_old_request_logs_job.rb) is scheduled; settings determine actual retention. Rails logs, exception tracking and optional APM integrations exist in source; their live enablement is UNKNOWN. Failure paths include extraction/indexing failure, model error leading to handoff, provider delivery failure and job retries. Do not equate a successfully saved outgoing Message with successful delivery to a provider.

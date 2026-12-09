@@ -1,0 +1,28 @@
+flowchart LR
+  customer["«actor» Customer"]
+  agent["«actor» Agent"]
+  admin["«actor» Account administrator"]
+  superadmin["«actor» Super admin"]
+  provider["«actor» Provider / integration"]
+  subgraph system["VYNOR system boundary"]
+    chat(["Exchange messages"])
+    assist(["Handle conversation / handoff"])
+    booking(["Request or change booking through chat"])
+    review(["Record, review, edit or cancel booking"])
+    delivery(["Report delivery status"])
+    knowledge(["Manage AI and knowledge"])
+    catalog(["Manage products and promotions"])
+    campaign(["Run campaign and inspect results"])
+    settings(["Configure installation"])
+  end
+  customer --- chat
+  customer --- booking
+  agent --- chat
+  agent --- assist
+  agent --- review
+  admin --- knowledge
+  admin --- catalog
+  admin --- campaign
+  superadmin --- settings
+  provider --- chat
+  provider --- delivery

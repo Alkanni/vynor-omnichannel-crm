@@ -1,0 +1,95 @@
+# Processes, sequences and state
+
+VERIFIED-SOURCE for the described main paths; diagrams deliberately collapse low-level helper calls. Arrows crossing job boundaries are asynchronous and do not establish a global transaction. Flowcharts use actor swimlanes where useful; **they are not BPMN 2.0 diagrams**.
+
+## 1. Account authentication and scope
+
+See [access boundary sequence](access.md). Account context, role, feature availability and record visibility are separate checks. Booking scope and conversation show policy are not identical. A successful login does not authorize every account resource.
+
+## 2. Inbound customer message
+
+![Inbound sequence](diagrams/sequence-inbound.svg)
+
+[Editable sequence](diagrams/sequence-inbound.mmd). This sequence traces the WhatsApp path: provider authentication policy, inactive/tracking-only handling, accepted event enqueue, channel lookup and incoming/echo/status branches. The worker can serialize events by inbox/sender. Widget creation enters through `Api::V1::Widget::MessagesController`; verified inbound email routes through `ApplicationMailbox` to `ReplyMailbox`, with default routing for other mail. Those paths share conversation/message effects but not identical auth or normalization.
+
+Evidence: [WhatsApp controller](../../app/controllers/webhooks/whatsapp_controller.rb), [events job](../../app/jobs/webhooks/whatsapp_events_job.rb), [incoming base](../../app/services/whatsapp/incoming_message_base_service.rb), [widget](../../app/controllers/api/v1/widget/messages_controller.rb), [mailbox](../../app/mailboxes/application_mailbox.rb).
+
+## 3. Staff reply and external delivery
+
+![Outbound sequence](diagrams/sequence-outbound.svg)
+
+[Editable sequence](diagrams/sequence-outbound.mmd). The account conversation controller delegates construction to MessageBuilder. Committed model behavior emits events and schedules delivery. SendReplyJob selects the channel service; base validation excludes private notes and source-identified external echoes to avoid loops. The widget/API channel uses its own delivery/realtime behavior, not a remote provider call identical to WhatsApp.
+
+Evidence: [messages controller](../../app/controllers/api/v1/accounts/conversations/messages_controller.rb), [builder](../../app/builders/messages/message_builder.rb), [Message callbacks](../../app/models/message.rb), [channel base](../../app/services/base/send_on_channel_service.rb).
+
+## 4. AI reply, refusal and handoff
+
+![AI sequence](diagrams/sequence-ai.svg)
+
+[Editable sequence](diagrams/sequence-ai.mmd). Incoming events schedule only when the conversation's AI session is active; otherwise the session may send its configured pending message. ReplyJob checks that the message is still newest and that the session remains answerable, both before generation and before delivery. A message limit triggers handoff and a trace. Strict agents use ScopeGuard; refused/ambiguous turns return configured text without retrieval/reply model. Other turns use retrieved knowledge, optionally eligible web results, structured model output and strict reply validation. Invalid decision output can trigger one more model attempt, respecting a synchronous playground deadline.
+
+A validation failure can replace customer text with a knowledge-gap reply; structured actions are parsed separately and are not globally disabled by every text-validation failure. Deliver applies labels, Sheets/booking commands and handoff, records trace/log, then optionally queues WatchJob. Errors caught by the job attempt an error handoff/trace. This documents code paths, not a guarantee of LLM factuality.
+
+Evidence: [listener](../../app/listeners/ai_agent_listener.rb), [ReplyJob](../../app/jobs/ai_agents/reply_job.rb), [ReplyGenerator](../../app/services/ai_agents/reply_generator.rb), [ConversationSession](../../app/services/ai_agents/conversation_session.rb).
+
+![Customer service flowchart](diagrams/flow-service.svg)
+
+[Editable flowchart](diagrams/flow-service.mmd). Human handoff ultimately uses `Conversation#bot_handoff!`; assignment/availability still determines which staff member responds. `Conversation.status` values are open, resolved, pending and snoozed. Pending can belong to AI/bot handling; open does not by itself prove an agent has replied.
+
+### Inbox ON/OFF and takeover
+
+`AiAgentInbox#switch!` locks the connection and increments generation. Turning ON can enqueue TakeoverJob for none/unassigned/all according to the command; OFF enqueues RestoreJob. Generation checks stop work from an older switch. OFF stops taking new/reopened work but does not simply suppress every pre-existing pending conversation: ConversationSession handles ordinary pending versus takeover-owned work. After handoff, continued AI answers depend on stop/silent settings and whether a human has answered. Review [AiAgentInbox](../../app/models/ai_agent_inbox.rb), [TakeoverJob](../../app/jobs/ai_agents/takeover_job.rb), [RestoreJob](../../app/jobs/ai_agents/restore_job.rb) before simplifying these rules.
+
+## 5. Knowledge processing and retrieval
+
+![Knowledge sequence](diagrams/sequence-knowledge.svg)
+
+[Editable sequence](diagrams/sequence-knowledge.mmd). Text/Q&A can be ready immediately; file/website inputs are processed asynchronously and record ready/failed state. Indexing uses a per-agent lock and schedules a later attempt if the lock is held. Ready sources, effectively active products and non-archived promotions form the index input. Embedding configuration selects vector-capable versus keyword-only storage/search. Retrieval fuses rankings and can expand neighboring context. It filters eligible catalog/promotion hits and refreshes product text from current product records.
+
+This current-facts refresh applies to **matched product hits**; it does not guarantee immediate discoverability of a newly created product before indexing. Indexing failure and extraction failure are separate conditions exposed in source/agent status.
+
+Evidence: [processing job](../../app/jobs/ai_agents/process_knowledge_source_job.rb), [index job](../../app/jobs/ai_agents/index_knowledge_job.rb), [indexer](../../app/services/ai_agents/knowledge_indexer.rb), [retriever](../../app/services/ai_agents/knowledge_retriever.rb).
+
+## 6. Booking request, review, change and cancellation
+
+![Booking sequence](diagrams/sequence-booking.svg)
+
+[Editable sequence](diagrams/sequence-booking.mmd). The AI validates structured fields and, when configured, renders a system booking summary for customer confirmation. ConversationSession locks the conversation when applying commands and records either a booking or a staff-visible rejection. Staff commands pass feature/scope checks and expected version to Booking mutation methods. Slot conflicts and stale versions are explicit errors.
+
+| State dimension | Meaning in current source |
+|---|---|
+| `status = nil` | New AI booking that no staff member has booked yet; holds no confirmed slot |
+| `confirmed = 1` | Booked; slot rules apply |
+| `cancelled = 2` | Cancelled; review condition is not applicable |
+| `rescheduled = 5` | AI moved the time; staff should check it again |
+| `reviewed_version = nil` | Unchecked |
+| `reviewed_version == version` | Checked current version |
+| Different reviewed/current version | Recheck required |
+
+A staff-created booking starts confirmed and reviewed. A staff edit increments version and preserves a checked state when it was checked; an AI change increments version and can require recheck. Cancellation and notification behavior differ for staff versus AI commands. Do not use obsolete requested/completed/no_show enum values from historical migrations.
+
+![Booking process flowchart](diagrams/flow-booking.svg)
+
+[Editable flowchart](diagrams/flow-booking.mmd). Evidence: [controller](../../app/controllers/api/v1/accounts/bookings_controller.rb), [model](../../app/models/booking.rb), [ActionSchema](../../app/services/ai_agents/action_schema.rb), [BookingSummary](../../app/services/ai_agents/booking_summary.rb), [session](../../app/services/ai_agents/conversation_session.rb).
+
+## 7. Product lifecycle and promotion knowledge
+
+![Catalog sequence](diagrams/sequence-catalog.svg)
+
+[Editable sequence](diagrams/sequence-catalog.mmd). Administrator mutations are scoped to an AI agent. Archive/restore locks the variable parent or product; the last active variant cannot be archived, an archived parent prevents independent variant lifecycle changes, and restore still obeys active-sibling name validation. Archiving a parent preserves variants' own archived flags, so restore does not resurrect individually archived variants. Audited history records mutations. Bulk archive returns per-item accepted/rejected outcomes rather than promising a single atomic batch.
+
+Promotion eligibility uses the agent's current date and session mention state. Promotion status is computed from its date range (inclusive); an offer becomes archived after its end date without a background archive job and can become active again when its dates change. This differs from product archived_at. Time-expired/archived offers and effectively archived products are excluded by their current eligibility rules. Promotion links can remain stored while product presentation excludes inactive products. Knowledge indexing and retrieval are projections of these authoring records, not the authority for current product prices.
+
+![Knowledge/catalog process](diagrams/flow-knowledge-catalog.svg)
+
+[Editable flowchart](diagrams/flow-knowledge-catalog.mmd). Evidence: [Product](../../app/models/ai_agent/product.rb), [Lifecycle](../../app/services/ai_agents/catalog/lifecycle.rb), [Promotion](../../app/models/ai_agent/promotion.rb), [products controller](../../app/controllers/api/v1/accounts/ai_agents/products_controller.rb), [PromotionPrompt](../../app/services/ai_agents/promotion_prompt.rb).
+
+## 8. Campaign and delivery analytics
+
+![Campaign sequence](diagrams/sequence-campaign.svg)
+
+[Editable sequence](diagrams/sequence-campaign.mmd). One-off WhatsApp outreach validates campaign/provider/feature conditions, processes its audience, creates tracked outgoing template messages and marks campaign processing complete. SendReplyJob handles outbound delivery. Later provider status updates change Message; CampaignListener resolves the scoped recipient and synchronizes its status. “Campaign completed” is not a guarantee all recipients received the message.
+
+![Campaign process](diagrams/flow-campaign.svg)
+
+[Editable flowchart](diagrams/flow-campaign.mmd). Evidence: [Campaign](../../app/models/campaign.rb), [trigger job](../../app/jobs/campaigns/trigger_oneoff_campaign_job.rb), [WhatsApp campaign service](../../app/services/whatsapp/oneoff_campaign_service.rb), [listener](../../app/listeners/campaign_listener.rb), [recipient](../../app/models/campaign_recipient.rb).

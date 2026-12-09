@@ -1,0 +1,28 @@
+erDiagram
+    direction LR
+    ai_agent_product_options {
+        integer id PK
+        bigint account_id
+        bigint ai_agent_id
+        string name
+    }
+    ai_agent_products {
+        integer id PK
+        bigint account_id
+        bigint ai_agent_id
+        string name
+        string product_type
+        bigint brand_id
+    }
+    ai_agent_promotion_products {
+        integer id PK
+        bigint promotion_id
+        bigint product_id
+    }
+    ai_agent_promotions {
+        integer id PK
+        bigint account_id
+        bigint ai_agent_id
+    }
+    ai_agent_products }o--|o ai_agent_product_options : "FK brand_id / category_id / price_unit_id"
+    ai_agent_products }o--|o ai_agent_products : "FK parent_id"

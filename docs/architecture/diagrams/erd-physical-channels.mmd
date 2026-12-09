@@ -1,0 +1,86 @@
+erDiagram
+    direction LR
+    assignment_policies {
+        integer id PK
+        bigint account_id
+        string name
+    }
+    channel_api {
+        integer id PK
+        integer account_id
+    }
+    channel_email {
+        integer id PK
+        integer account_id
+        string email
+    }
+    channel_facebook_pages {
+        integer id PK
+        string page_id
+        integer account_id
+        string instagram_id
+    }
+    channel_instagram {
+        integer id PK
+        integer account_id
+        string instagram_id
+    }
+    channel_line {
+        integer id PK
+        integer account_id
+        string line_channel_id
+    }
+    channel_sms {
+        integer id PK
+        integer account_id
+    }
+    channel_telegram {
+        integer id PK
+        integer account_id
+    }
+    channel_tiktok {
+        integer id PK
+        integer account_id
+        string business_id
+    }
+    channel_twilio_sms {
+        integer id PK
+        integer account_id
+    }
+    channel_twitter_profiles {
+        integer id PK
+        string profile_id
+        integer account_id
+    }
+    channel_web_widgets {
+        integer id PK
+        integer account_id
+    }
+    channel_whatsapp {
+        integer id PK
+        integer account_id
+    }
+    inbox_assignment_policies {
+        integer id PK
+        bigint inbox_id
+        bigint assignment_policy_id
+    }
+    inbox_members {
+        integer id PK
+        integer user_id
+        integer inbox_id
+    }
+    inboxes {
+        integer id PK
+        integer channel_id
+        integer account_id
+        string name
+        string channel_type
+        bigint portal_id
+    }
+    working_hours {
+        integer id PK
+        bigint inbox_id
+        bigint account_id
+    }
+    inboxes }o--|o portals : "FK portal_id"

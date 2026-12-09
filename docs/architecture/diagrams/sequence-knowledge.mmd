@@ -1,0 +1,20 @@
+sequenceDiagram
+  actor A as Administrator
+  participant C as Knowledge controller / source
+  participant P as ProcessKnowledgeSourceJob
+  participant I as IndexKnowledgeJob / Indexer
+  participant D as Knowledge chunks
+  participant R as KnowledgeRetriever
+  A->>C: Save text, Q&A, URL or file
+  opt Website or file source
+    C->>P: Enqueue extraction
+    P->>P: Processing -> ready or failed
+    P->>C: Persist extracted content or error
+  end
+  C->>I: Schedule training after committed change
+  I->>I: Acquire per-agent lock, select ready/active records
+  I->>D: Chunk and optionally embed changed records
+  Note over I,D: Failed processing sources excluded, training errors recorded
+  R->>D: Search eligible chunks using keyword / hybrid ranking
+  R->>R: Expand context, refresh active product text
+  R-->>A: Retrieval test / context used by reply path

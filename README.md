@@ -1,3 +1,7 @@
+## VYNOR system map
+
+The fork's current [system atlas](docs/architecture/README.md) maps business domains, architecture, code, data and workflows with editable diagrams. Contributors must follow the [mapping maintenance procedure](docs/architecture/maintenance.md) when changing the system.
+
 <img src="./.github/screenshots/header.png#gh-light-mode-only" width="100%" alt="Header light mode"/>
 <img src="./.github/screenshots/header-dark.png#gh-dark-mode-only" width="100%" alt="Header dark mode"/>
 

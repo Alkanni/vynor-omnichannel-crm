@@ -1,0 +1,26 @@
+flowchart LR
+  request["Rails controller layer"] --> identity["Devise / token helpers / Pundit
+Account and membership boundary"]
+  request --> content["Portal / Article / Category
+Help center authoring and public content"]
+  request --> config["GlobalConfig / InstallationConfig
+Feature and model configuration"]
+  request --> reports["Report builders / ReportingEvent
+Account metrics"]
+  request --> imports["DataImport and import jobs
+Customer import workflow"]
+  request --> search["SearchService
+Account-scoped lookup"]
+  events["Domain event dispatcher"] --> notify["NotificationListener / mailers / jobs"]
+  events --> automation["AutomationRuleListener / ActionService"]
+  events --> integration["HookListener / WebhookListener
+Integration jobs"]
+  events --> reports
+  automation --> core["Conversation and Message models"]
+  content --> pg[("Shared PostgreSQL database")]
+  config --> pg
+  reports --> pg
+  imports --> pg
+  search --> pg
+  notify --> external["Email / push providers"]
+  integration --> apps["External apps and customer webhooks"]

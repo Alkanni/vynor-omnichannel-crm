@@ -1,0 +1,53 @@
+classDiagram
+  class AiAgent {
+    +scope_mode
+    +model
+    +schedule_training()
+    +scope_strict?()
+  }
+  class AiAgentInbox {
+    +status
+    +generation
+    +switch!()
+  }
+  class ReplyGenerator {
+    +perform()
+  }
+  class ConversationSession {
+    +ai_active?()
+    +reply!()
+    +apply!()
+    +handoff!()
+  }
+  class Product {
+    +product_type
+    +parent_id
+    +archived_at
+    +add_variant!()
+  }
+  class CatalogLifecycle {
+    +archive!()
+    +restore!()
+  }
+  class KnowledgeChunk {
+    +chunkable_type
+    +content
+    +embedding_model
+  }
+  class Booking {
+    +status
+    +version
+    +reviewed_version
+    +edit!()
+    +review!()
+    +cancel!()
+  }
+  AiAgent "1" --> "0..*" AiAgentInbox
+  AiAgent "1" --> "0..*" Product
+  AiAgent "1" --> "0..*" KnowledgeChunk
+  Product "0..1" --> "0..*" Product : parent / variants
+  CatalogLifecycle --> Product : locks and mutates
+  ReplyGenerator --> AiAgent : configuration
+  ReplyGenerator --> KnowledgeChunk : retrieved context
+  ConversationSession --> AiAgent
+  ConversationSession --> Booking : customer actions

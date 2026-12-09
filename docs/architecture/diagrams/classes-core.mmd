@@ -1,0 +1,45 @@
+classDiagram
+  class Account {
+    +id
+    +feature_flags
+  }
+  class User {
+    +id
+    +email
+  }
+  class AccountUser {
+    +role
+    +availability
+  }
+  class Inbox {
+    +channel_type
+    +channel_id
+  }
+  class Contact {
+    +id
+    +name
+  }
+  class ContactInbox {
+    +source_id
+    +pubsub_token
+  }
+  class Conversation {
+    +display_id
+    +status
+    +bot_handoff!()
+  }
+  class Message {
+    +content
+    +message_type
+    +private
+  }
+  Account "1" --> "0..*" AccountUser
+  User "1" --> "0..*" AccountUser
+  Account "1" --> "0..*" Inbox
+  Account "1" --> "0..*" Contact
+  Contact "1" --> "0..*" ContactInbox
+  Inbox "1" --> "0..*" ContactInbox
+  ContactInbox "1" --> "0..*" Conversation
+  Inbox "1" --> "0..*" Conversation
+  Conversation "1" --> "0..*" Message
+  Conversation "0..*" --> "0..1" User : assignee

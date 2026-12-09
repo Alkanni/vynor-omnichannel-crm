@@ -1,17 +1,12 @@
-# Claude Code context snippet
+# Agent orientation
 
-Paste the block below into `AGENTS.md` (which `CLAUDE.md` symlinks to) or a local `CLAUDE.local.md`. It was **not** added automatically.
+Source baseline: `738194673ed506c86d77695760f0a851857b3502`. Navigation reviewed on 8 December 2026; method: static source analysis. The current atlas supersedes the former mixed-baseline notes at this path. Git history preserves those historical notes.
 
----
+Start at .ai-context/README.md and docs/architecture/README.md. Read only relevant domains, verify source, preserve issue/Ready/worktree workflow, and update maps plus review receipts with source changes. Never auto-attest a review just to clear CI.
 
-```markdown
-## Codebase Intelligence (.ai-context/)
+- [Current guide](../docs/architecture/maintenance.md)
+- [Atlas entry point](../docs/architecture/README.md)
+- [All source and table coverage](../docs/architecture/generated/coverage.md)
+- [Update procedure and freshness limits](../docs/architecture/maintenance.md)
 
-An architectural knowledge base lives in `.ai-context/` (analyzed at commit 9f920b54, upstream Chatwoot v4.18.0).
-
-- Read `.ai-context/README.md` for orientation; use `.ai-context/index.yaml` to pick only the docs relevant to the task. Do not load the whole folder.
-- Compare `git rev-parse HEAD` with `last_analyzed_commit` in `index.yaml`. If they differ, run `git diff --stat 9f920b54..HEAD` and treat docs whose `source_refs` changed as stale.
-- Docs are navigation aids: verify cited files, symbols, and line numbers in source before relying on them. Claims are tagged VERIFIED / INFERRED / UNKNOWN.
-- Before modifying code, consult `.ai-context/change-impact-guide.md` (model callbacks → event bus → listeners; EE `prepend_mod_with` overrides; jbuilder + push_event_data + webhook_data).
-- After a verified change that alters architecture, flows, schema, or extension points, update the affected `.ai-context/` docs and their `index.yaml` entries.
-```
+Run `python3 scripts/architecture/atlas.py check` before relying on freshness. VERIFIED-SOURCE means source evidence only; inferred boundaries and runtime unknowns are labeled in the atlas. Baseline revisions and content fingerprints live in `docs/architecture/manifest.json`.
