@@ -72,6 +72,8 @@ Every repository change follows, without skipping stages:
 
 - Work happens in the fork `Alkanni/vynor-omnichannel-crm` (`origin`, default branch `main`). `upstream` (chatwoot/chatwoot) is read-only: never push, open issues, or open PRs there.
 - No `gh` default repo is set, so always pass `--repo Alkanni/vynor-omnichannel-crm` to `gh issue`/`gh pr` commands.
+- The repository ruleset `main: PR + green CE spec` enforces `main`: changes land only through a squash-merged PR, the eight "Run Chatwoot CE spec" jobs (`lint-backend`, `security-scan`, `lint-frontend`, `frontend-tests`, `backend-tests (4, 0)` to `(4, 3)`) are required checks, and force-pushes and deletion are blocked. A PR that renames those jobs or changes the shard count updates the ruleset's required checks in the same PR. A `security-scan` failure caused by a newly published advisory blocks every merge until the dependency fix lands.
+- CI runs on the owner's self-hosted runner `pc-acc`, installed as the systemd service `actions.runner.Alkanni-vynor-omnichannel-crm.pc-acc.service`. While the runner is offline, required checks stay pending and merges wait.
 - Only use labels that already exist (`gh label list`). Never create forks, change remotes, deploy, or publish releases unless explicitly asked.
 - Write issues, PR bodies, and final reports in professional Indonesian; keep English technical terms. Code, commit messages, and docs stay in English.
 
@@ -137,7 +139,8 @@ Every repository change follows, without skipping stages:
 ### 6. Review, Merge & Post-Merge Verification
 
 - Re-check the PR diff against the issue, the acceptance criteria, CI status, conflicts, and unresolved comments. The agent acts through the owner's GitHub account, so AI self-review is never presented as human approval.
-- The agent never merges PRs; the owner reviews and squash-merges. Flag HIGH risk (auth/authorization, payments, destructive migrations, sensitive data, security controls, infrastructure, secrets, major architecture, breaking API changes) at the top of the PR's Review Notes.
+- The agent never merges PRs; the owner reviews and squash-merges. Only the owner may bypass the ruleset (repository admin, when merging a PR), and only in an emergency. Each bypass is recorded in a comment on the related issue. The agent never bypasses it, for example with `gh pr merge --admin`.
+- Flag HIGH risk (auth/authorization, payments, destructive migrations, sensitive data, security controls, infrastructure, secrets, major architecture, breaking API changes) at the top of the PR's Review Notes.
 - After the owner merges: confirm the merge commit and CI on `main`, re-check each acceptance criterion on `main` (UAT/smoke test when relevant), post the evidence as an issue comment, and move the item to `08 Post-Merge Verification`. If verification fails, keep the issue open, comment the failure, and move the item back to `04 In Progress`.
 - CI on `main` is a green `push` run of "Run Chatwoot CE spec" for the merge SHA; link the run. If a newer merge cancelled that run, a green run for a later `main` SHA that contains the merge SHA counts instead.
 - The owner closes the issue once the Definition of Done is met. The agent closes an issue only when the owner explicitly asks in chat to close that specific issue: first quote the instruction in an issue comment, then run `gh api -X PATCH repos/Alkanni/vynor-omnichannel-crm/issues/<n> -f state=closed -f state_reason=completed`. The guard hook keeps blocking `gh issue close` as a safeguard against unrequested closes.
