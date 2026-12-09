@@ -14,6 +14,8 @@ import Input from 'dashboard/components-next/input/Input.vue';
 import PaginationFooter from 'dashboard/components-next/pagination/PaginationFooter.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import TabBar from 'dashboard/components-next/tabbar/TabBar.vue';
+import ConvertProductDialog from '../../components/ConvertProductDialog.vue';
+import MoveVariantDialog from '../../components/MoveVariantDialog.vue';
 import ProductFormDialog from '../../components/ProductFormDialog.vue';
 import ProductHistoryDialog from '../../components/ProductHistoryDialog.vue';
 
@@ -60,6 +62,8 @@ const isSubmitting = ref(false);
 const rejectedItems = ref([]);
 const formDialogRef = ref(null);
 const historyDialogRef = ref(null);
+const convertDialogRef = ref(null);
+const moveDialogRef = ref(null);
 const confirmDialogRef = ref(null);
 
 const isArchivedList = computed(() => status.value === 'archived');
@@ -262,6 +266,14 @@ const runAction = async () => {
 const onProductSaved = async () => {
   await fetchProducts();
   emit('knowledgeChanged');
+};
+
+// A converted product and the target of a move show their variants, among them the new or moved one.
+const onVariantsChanged = async variableProductId => {
+  if (!expandedIds.value.includes(variableProductId)) {
+    expandedIds.value = [...expandedIds.value, variableProductId];
+  }
+  await onProductSaved();
 };
 
 watch(searchQuery, debouncedFetch);
@@ -562,6 +574,25 @@ watch(
               @click="openVariantDialog(product)"
             />
             <Button
+              v-if="!isArchivedList && product.product_type === 'simple'"
+              v-tooltip.top="
+                t('AI_AGENTS.KNOWLEDGE.PRODUCT.CONVERT.TITLE', {
+                  name: product.name,
+                })
+              "
+              :aria-label="
+                t('AI_AGENTS.KNOWLEDGE.PRODUCT.CONVERT.TITLE', {
+                  name: product.name,
+                })
+              "
+              data-testid="convert-product"
+              icon="i-lucide-layers"
+              color="slate"
+              variant="ghost"
+              size="sm"
+              @click="convertDialogRef.open(product)"
+            />
+            <Button
               v-tooltip.top="
                 t('AI_AGENTS.KNOWLEDGE.PRODUCT.SHOW_HISTORY', {
                   name: product.name,
@@ -689,6 +720,25 @@ watch(
               <Button
                 v-if="!isArchivedList"
                 v-tooltip.top="
+                  t('AI_AGENTS.KNOWLEDGE.PRODUCT.MOVE.TITLE', {
+                    name: variant.variant_name,
+                  })
+                "
+                :aria-label="
+                  t('AI_AGENTS.KNOWLEDGE.PRODUCT.MOVE.TITLE', {
+                    name: variant.variant_name,
+                  })
+                "
+                data-testid="move-variant"
+                icon="i-lucide-folder-input"
+                color="slate"
+                variant="ghost"
+                size="sm"
+                @click="moveDialogRef.open(variant, product)"
+              />
+              <Button
+                v-if="!isArchivedList"
+                v-tooltip.top="
                   t('AI_AGENTS.KNOWLEDGE.PRODUCT.ARCHIVE', {
                     name: variant.variant_name,
                   })
@@ -748,6 +798,16 @@ watch(
       ref="historyDialogRef"
       :agent-id="agent.id"
       :currency="currency"
+    />
+    <ConvertProductDialog
+      ref="convertDialogRef"
+      :agent-id="agent.id"
+      @converted="product => onVariantsChanged(product.id)"
+    />
+    <MoveVariantDialog
+      ref="moveDialogRef"
+      :agent-id="agent.id"
+      @moved="variant => onVariantsChanged(variant.parent_id)"
     />
     <Dialog
       ref="confirmDialogRef"

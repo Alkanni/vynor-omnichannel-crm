@@ -56,4 +56,13 @@ class AiAgentPolicy < ApplicationPolicy
   def product_history?
     @account_user.administrator?
   end
+
+  # Converting a simple product to a variable one and moving a variant to another variable product (#239).
+  def products_convert?
+    @account_user.administrator?
+  end
+
+  def products_move?
+    @account_user.administrator?
+  end
 end

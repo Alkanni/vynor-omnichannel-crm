@@ -482,6 +482,10 @@ en:
         not_archived: 'This product is not archived'
         parent_archived: 'Its variable product is archived. Restore the variable product first'
         last_active_variant: 'This is the last active variant of its product. Add or restore another variant first, or archive the whole product'
+        not_simple: 'Only a simple product can be converted to a variable product'
+        not_variant: 'Only a variant can be moved to another product'
+        same_parent: 'The variant already belongs to this product'
+        changed: 'This product was changed meanwhile. Reload the list and try again'
     bookings:
       requested: '%{agent} recorded booking request #%{id}: %{service}, %{scheduled_at}'
       rescheduled: "%{agent} rescheduled booking #%{id} at the customer's request, for the staff to check: %{changes}"

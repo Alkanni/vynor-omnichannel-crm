@@ -83,9 +83,10 @@ class AiAgentKnowledgeAPI extends ApiClient {
   // A page of the simple and variable products of status (active, the default, or archived) with page, else all of them,
   // each variable product with the variants listed with it; query matches the name or the SKU of a product or of one of
   // those variants.
-  getProducts(agentId, { query, page, status } = {}) {
+  getProducts(agentId, { query, page, status, signal } = {}) {
     return axios.get(this.productsUrl(agentId), {
       params: { q: query, page, status },
+      signal,
     });
   }
 
@@ -110,6 +111,22 @@ class AiAgentKnowledgeAPI extends ApiClient {
 
   restoreProduct(agentId, id) {
     return axios.post(`${this.productsUrl(agentId)}/${id}/restore`);
+  }
+
+  // Makes the simple product a variable one whose first variant, of variantName and sku (generated when blank), takes
+  // its price, price type, price unit, stock, and bonus; the response is the product with that variant.
+  convertProduct(agentId, id, { variantName, sku }) {
+    return axios.post(`${this.productsUrl(agentId)}/${id}/convert`, {
+      variant_name: variantName,
+      sku,
+    });
+  }
+
+  // Moves the variant to the variable product parentId; the response is the variant.
+  moveProductVariant(agentId, id, parentId) {
+    return axios.post(`${this.productsUrl(agentId)}/${id}/move`, {
+      parent_id: parentId,
+    });
   }
 
   // Archives each product of ids it can; the response lists those archived and, with the reason, those it could not.

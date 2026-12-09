@@ -106,6 +106,8 @@ Rails.application.routes.draw do
                   post :variants, action: :create_variant
                   post :archive
                   post :restore
+                  post :convert
+                  post :move
                   get :history
                 end
               end
