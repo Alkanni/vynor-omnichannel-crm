@@ -35,7 +35,6 @@ const props = defineProps({
 const TRAINING_POLL_INTERVAL = 5000;
 const TRAINING_POLL_ATTEMPTS = 24;
 const TEXT_LIMITS = {
-  behavior: 15000,
   welcomeMessage: 5000,
   transferConditions: 3000,
   pendingMessage: 200,
@@ -496,8 +495,6 @@ onMounted(async () => {
               id="ai-agent-behavior"
               v-model="form.behavior"
               :placeholder="t('AI_AGENTS.GENERAL.BEHAVIOR.PLACEHOLDER')"
-              :max-length="TEXT_LIMITS.behavior"
-              show-character-count
               auto-height
               resize
               min-height="10rem"
