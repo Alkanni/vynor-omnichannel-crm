@@ -20,11 +20,34 @@ defaults:
     shell: bash
 
 jobs:
+  # A pull request that only touches documentation skips the jobs below. They
+  # still report success, so the required checks never wait in Pending. If this
+  # job fails, docs_only stays empty and every job runs in full.
+  changes:
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: read
+    outputs:
+      docs_only: ${{ steps.filter.outputs.docs_only }}
+    steps:
+      - id: filter
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          files=$(gh api --paginate "repos/$REPO/pulls/$PR_NUMBER/files" \
+            --jq '.[] | .filename, (.previous_filename // empty)')
+          if [ -n "$files" ] && ! grep -qvE '(\.md$|^docs/|^\.ai-context/)' <<< "$files"; then
+            echo "docs_only=true" >> "$GITHUB_OUTPUT"
+          fi
+
   # Separate linting jobs for faster feedback
   lint-backend:
-    runs-on: self-hosted
-    # Self-hosted runner: never run code from fork PRs on the owner's machine
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' }}
     # Keep the Ruby version in sync with .ruby-version
     container: ruby:3.4.4-bookworm
     steps:
@@ -34,9 +57,9 @@ jobs:
         run: bundle exec rubocop --parallel
 
   security-scan:
-    runs-on: self-hosted
-    # Self-hosted runner: never run code from fork PRs on the owner's machine
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' }}
     # Keep the Ruby version in sync with .ruby-version
     container: ruby:3.4.4-bookworm
     steps:
@@ -54,9 +77,9 @@ jobs:
           bundle exec bundle-audit check
 
   lint-frontend:
-    runs-on: self-hosted
-    # Self-hosted runner: never run code from fork PRs on the owner's machine
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' }}
     container: node:24-bookworm
     steps:
       - uses: actions/checkout@v4
@@ -72,9 +95,9 @@ jobs:
 
   # Frontend tests run in parallel with backend
   frontend-tests:
-    runs-on: self-hosted
-    # Self-hosted runner: never run code from fork PRs on the owner's machine
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' }}
     container: node:24-bookworm
     steps:
       - uses: actions/checkout@v4
@@ -90,15 +113,15 @@ jobs:
 
   # Backend tests with parallelization
   backend-tests:
-    runs-on: self-hosted
-    # Self-hosted runner: never run code from fork PRs on the owner's machine
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    needs: changes
+    if: ${{ !cancelled() }}
     # Keep the Ruby version in sync with .ruby-version
     container: ruby:3.4.4-bookworm
     strategy:
       fail-fast: false
-      # A single self-hosted runner executes shards one after another,
-      # so fewer shards keep the per-shard setup overhead down
+      # Shards run in parallel. The main ruleset requires the checks
+      # backend-tests (4, 0) to (4, 3), so change it together with the count
       matrix:
         ci_node_total: [4]
         ci_node_index: [0, 1, 2, 3]
@@ -121,41 +144,53 @@ jobs:
         image: redis:alpine
         options: --entrypoint redis-server
 
-    # Services are reached by name from the job container, so no host ports
-    # are published (they would clash with other stacks on the runner host)
+    # Services are reached by name from the job container
     env:
       POSTGRES_HOST: postgres
       REDIS_URL: redis://redis:6379
+      # Skipping this matrix job with a job-level `if` would not report the
+      # required backend-tests (4, N) checks, so a docs-only pull request runs
+      # the job and skips its steps instead
+      DOCS_ONLY: ${{ needs.changes.outputs.docs_only }}
 
     steps:
       - uses: actions/checkout@v4
+        if: env.DOCS_ONLY != 'true'
       - uses: pnpm/action-setup@v4
+        if: env.DOCS_ONLY != 'true'
         with:
           ref: ${{ github.event.pull_request.head.ref }}
           repository: ${{ github.event.pull_request.head.repo.full_name }}
 
       - uses: ./.github/actions/bundle-install
+        if: env.DOCS_ONLY != 'true'
 
       - uses: actions/setup-node@v4
+        if: env.DOCS_ONLY != 'true'
         with:
           node-version: 24
           cache: 'pnpm'
 
       - name: Install pnpm dependencies
+        if: env.DOCS_ONLY != 'true'
         run: pnpm i
 
       - name: Strip enterprise code
+        if: env.DOCS_ONLY != 'true'
         run: |
           rm -rf enterprise
           rm -rf spec/enterprise
 
       - name: Create database
+        if: env.DOCS_ONLY != 'true'
         run: bundle exec rake db:create
 
       - name: Seed database
+        if: env.DOCS_ONLY != 'true'
         run: bundle exec rake db:schema:load
 
       - name: Run backend tests (parallelized)
+        if: env.DOCS_ONLY != 'true'
         run: |
           # Get all spec files and split them using round-robin distribution
           # This ensures slow tests are distributed evenly across all nodes
@@ -178,7 +213,7 @@ jobs:
 
       - name: Upload test results
         uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && env.DOCS_ONLY != 'true'
         with:
           name: rspec-results-${{ matrix.ci_node_index }}
           path: tmp/rspec_results.json
