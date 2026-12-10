@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_04_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_10_000000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_stat_statements"
@@ -231,6 +231,27 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_120000) do
     t.jsonb "metadata", default: {}, null: false
     t.index ["account_id"], name: "index_ai_agent_knowledge_sources_on_account_id"
     t.index ["ai_agent_id", "source_type"], name: "index_ai_agent_knowledge_sources_on_agent_and_type"
+  end
+
+  create_table "ai_agent_product_imports", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "ai_agent_id", null: false
+    t.bigint "user_id"
+    t.string "filename", null: false
+    t.string "file_format", null: false
+    t.string "status", null: false
+    t.jsonb "summary", default: {}, null: false
+    t.jsonb "rows", default: [], null: false
+    t.jsonb "groups", default: [], null: false
+    t.datetime "expires_at", null: false
+    t.datetime "confirmed_at"
+    t.datetime "completed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_ai_agent_product_imports_on_account_id"
+    t.index ["ai_agent_id", "status"], name: "index_ai_agent_product_imports_on_ai_agent_id_and_status"
+    t.check_constraint "file_format::text = ANY (ARRAY['xlsx'::character varying, 'csv'::character varying]::text[])", name: "ai_agent_product_imports_file_format"
+    t.check_constraint "status::text = ANY (ARRAY['previewed'::character varying, 'queued'::character varying, 'processing'::character varying, 'completed'::character varying, 'failed'::character varying]::text[])", name: "ai_agent_product_imports_status"
   end
 
   create_table "ai_agent_product_options", force: :cascade do |t|
