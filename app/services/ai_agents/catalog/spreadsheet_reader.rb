@@ -11,7 +11,9 @@
 # a file exported that way imports unchanged.
 #
 # A file that is not one of those, cannot be read, is too big, has too many rows, or has no product row is refused with
-# CustomExceptions::AiAgent::ProductImportFile.
+# CustomExceptions::AiAgent::ProductImportFile. Both formats are read a row at a time, and the reading stops at
+# MAX_LINES rows, blank ones included, and at an XLSX value right of MAX_COLUMNS, so that a small file cannot make the
+# preview read millions of empty rows or cells.
 class AiAgents::Catalog::SpreadsheetReader
   MAX_FILE_SIZE = 5.megabytes
   MAX_ROWS = 2_000
@@ -19,6 +21,10 @@ class AiAgents::Catalog::SpreadsheetReader
   # refused before it is read (rubyzip then refuses an entry bigger than it is listed).
   MAX_UNPACKED_SIZE = 50.megabytes
   MAX_CELL_LENGTH = 5_000
+  # The rows of the file read at most, blank ones included.
+  MAX_LINES = 10_000
+  # The columns of an XLSX row read (A to Z); a value further right refuses the file.
+  MAX_COLUMNS = 26
   SHEET = 'Products'.freeze
   NUMBER_FORMATS = { 'price' => /\A\d+(\.\d{1,2})?\z/, 'stock' => /\A\d+\z/ }.freeze
   # The apostrophe CSVSafe puts before a value that a spreadsheet could take for a formula.
@@ -57,8 +63,14 @@ class AiAgents::Catalog::SpreadsheetReader
     refuse(:too_big) if @file.size > MAX_FILE_SIZE
   end
 
-  def each_line(&)
-    format == 'xlsx' ? each_xlsx_line(&) : each_csv_line(&)
+  # Each row that is not blank, after counting it against MAX_LINES like the blank ones.
+  def each_line
+    lines = 0
+    read = lambda do |number, cells|
+      refuse(:too_many_lines) if (lines += 1) > MAX_LINES
+      yield number, cells unless cells.all?(&:blank?)
+    end
+    format == 'xlsx' ? each_xlsx_line(&read) : each_csv_line(&read)
   end
 
   # Cells are nil when blank, :formula for a formula, a number for a cell of type number, and text otherwise. Roo reads a
@@ -69,13 +81,21 @@ class AiAgents::Catalog::SpreadsheetReader
 
     workbook = Roo::Excelx.new(@file.path, file_warning: :ignore)
     refuse(:no_sheet) unless workbook.sheets.include?(SHEET)
-    workbook.each_row_streaming(sheet: SHEET, pad_cells: true) do |cells|
-      cell = cells.compact.first or next
-      yield cell.coordinate.row, cells.map { |each| xlsx_cell(each) }
-    end
+    workbook.each_row_streaming(sheet: SHEET) { |cells| yield cells.first&.coordinate&.row, xlsx_line(cells) }
   # Roo raises ArgumentError for a zip without a workbook in it.
   rescue Zip::Error, ArgumentError
     refuse(:unreadable)
+  end
+
+  # The values of the row by column, up to the last one with a value; the cells roo lists are only those the sheet has.
+  def xlsx_line(cells)
+    cells.each_with_object([]) do |cell, line|
+      value = xlsx_cell(cell)
+      next if value.nil?
+
+      refuse(:too_wide) if cell.coordinate.column > MAX_COLUMNS
+      line[cell.coordinate.column - 1] = value
+    end
   end
 
   def xlsx_cell(cell)
@@ -89,7 +109,7 @@ class AiAgents::Catalog::SpreadsheetReader
     text = File.binread(@file.path).force_encoding(Encoding::UTF_8)
     refuse(:encoding) unless text.valid_encoding?
 
-    CSV.parse(text.delete_prefix(BYTE_ORDER_MARK)).each.with_index(1) { |cells, number| yield number, cells }
+    CSV.new(text.delete_prefix(BYTE_ORDER_MARK)).each.with_index(1) { |cells, number| yield number, cells }
   rescue CSV::MalformedCSVError => e
     refuse(:malformed_csv, detail: e.message)
   end

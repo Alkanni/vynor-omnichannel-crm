@@ -92,6 +92,23 @@ RSpec.describe AiAgents::Catalog::SpreadsheetReader do
     expect(refusal("#{header}\n#{rows * 3}", 'products.csv')).to start_with('The file has more than 2,000 product rows')
   end
 
+  it 'stops reading at its limit of rows, blank ones included, and at a value right of column Z' do
+    stub_const("#{described_class}::MAX_LINES", 4)
+    blank_rows = workbook([{ 'product_type' => 'simple', 'sku' => 'A', 'name' => 'A', 'price' => 1 }, {}, {}, {}])
+    wide = Axlsx::Package.new.tap do |package|
+      package.workbook.add_worksheet(name: 'Products') do |sheet|
+        sheet.add_row(columns)
+        sheet.add_row(['simple', nil, 'A', 'A'] + ([nil] * 22) + ['x'])
+      end
+    end
+
+    expect(described_class.new(upload("\n#{header}\nsimple,,A,A,,,,,1,,,,\n\n", 'products.csv')).rows.pluck('row')).to eq([3])
+    expect(refusal("#{header}\nsimple,,A,A,,,,,1,,,,\n\n\n\n", 'products.csv'))
+      .to eq('The file has more than 10,000 rows, blank ones included. Delete the empty rows below the products')
+    expect(refusal(blank_rows, 'products.xlsx')).to start_with('The file has more than 10,000 rows')
+    expect(refusal(wide.to_stream.read, 'products.xlsx')).to eq('The Products sheet has values after column Z. Keep only the template columns')
+  end
+
   it 'refuses a file that cannot be imported, with the reason (AC1)' do
     expect(refusal('a,b', 'products.xls')).to eq('Upload an .xlsx or .csv file')
     expect(refusal('', 'products.csv')).to eq('The file is empty')
