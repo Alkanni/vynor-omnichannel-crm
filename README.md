@@ -3,6 +3,21 @@
 
 ___
 
+# VYNOR Omnichannel CRM
+
+This repository is VYNOR, a fork of Chatwoot Community Edition with an AI Agent (knowledge, products, promotions,
+web search, playground), Bookings, WhatsApp campaign tracking and other additions for internal company use.
+
+- **Install or upgrade a server:** follow [deploy/vynor/README.md](deploy/vynor/README.md). It pulls the image
+  `ghcr.io/alkanni/vynor-omnichannel-crm:main-<sha7>`, which is published from every push to `main`.
+- **Load the company setup into a new install:** [deploy/vynor/preset/README.md](deploy/vynor/preset/README.md).
+- The Heroku and DigitalOcean buttons, the Linux installer under `deployment/` (`cwctl`), and the `chatwoot/chatwoot`
+  images below install upstream Chatwoot without the VYNOR features. They are not supported for VYNOR.
+
+The rest of this file is the upstream Chatwoot README.
+
+___
+
 # Chatwoot
 
 The modern customer support platform, an open-source alternative to Intercom, Zendesk, Salesforce Service Cloud etc.

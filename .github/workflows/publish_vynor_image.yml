@@ -1,0 +1,94 @@
+# Publishes the VYNOR application image to GitHub Container Registry, so a new server can pull it
+# instead of building it (deploy/vynor/README.md).
+#
+# - Push to main: ghcr.io/<owner>/<repo>:main-<sha7>, plus :latest while that commit is still the main tip.
+# - Manual run from another branch: ghcr.io/<owner>/<repo>:dev-<sha7> only, for testing before merge.
+name: Publish VYNOR image
+
+on:
+  push:
+    branches:
+      - main
+      - chore/252-install-from-github # TEMP: test before merge; removed before review
+  workflow_dispatch:
+
+# Actions are pinned to commit SHAs because this job holds a token that can publish packages.
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      # Full .git directory (not a tarball): docker/Dockerfile writes `git rev-parse HEAD` to /app/.git_sha.
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Set image tags
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          sha7="${GITHUB_SHA::7}"
+          if [ "$GITHUB_REF" = refs/heads/main ]; then
+            tag="main-$sha7"
+          else
+            tag="dev-$sha7"
+          fi
+          {
+            echo "IMAGE=$image"
+            echo "IMAGE_TAG=$image:$tag"
+          } >> "$GITHUB_ENV"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
+
+      - name: Build image
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
+        with:
+          context: .
+          file: docker/Dockerfile
+          platforms: linux/amd64
+          load: true
+          push: false
+          tags: ${{ env.IMAGE_TAG }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.title=VYNOR Omnichannel CRM
+          cache-from: type=gha,scope=vynor-image
+          cache-to: type=gha,mode=max,scope=vynor-image
+
+      - name: Check the image commit
+        run: |
+          built_sha=$(docker run --rm --entrypoint cat "$IMAGE_TAG" /app/.git_sha)
+          if [ "$built_sha" != "$GITHUB_SHA" ]; then
+            echo "::error::$IMAGE_TAG contains commit $built_sha, expected $GITHUB_SHA"
+            exit 1
+          fi
+          echo "$IMAGE_TAG contains commit $built_sha"
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Push image
+        run: |
+          docker push "$IMAGE_TAG"
+          echo "Published \`$IMAGE_TAG\`" >> "$GITHUB_STEP_SUMMARY"
+
+      # Runs for overlapping main pushes can finish out of order; only the current main tip may become :latest.
+      - name: Push latest
+        if: github.ref == 'refs/heads/main'
+        run: |
+          main_tip=$(git ls-remote origin refs/heads/main | cut -f1)
+          if [ "$main_tip" != "$GITHUB_SHA" ]; then
+            echo "main moved on to $main_tip; leaving :latest to that run" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          docker tag "$IMAGE_TAG" "$IMAGE:latest"
+          docker push "$IMAGE:latest"
+          echo "Published \`$IMAGE:latest\`" >> "$GITHUB_STEP_SUMMARY"
