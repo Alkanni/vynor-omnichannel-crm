@@ -1,9 +1,9 @@
 # VYNOR Omnichannel CRM (Chatwoot CE fork) on a single server. See README.md.
 # Caddy terminates HTTPS (automatic Let's Encrypt) and is the only service with public ports.
 # Behind an existing reverse proxy, copy docker-compose.override.example.yaml to docker-compose.override.yaml.
-# The project name prefixes the volume names; an install made with the older kit keeps its data by setting
-# COMPOSE_PROJECT_NAME=vynor-pilot in .env.
-name: vynor
+# The project name prefixes the volume names (vynor-pilot_postgres, ...). Keep it: installs made with the earlier
+# pilot kit use it, and a different name would start an empty database next to theirs.
+name: vynor-pilot
 
 x-logging: &logging
   driver: json-file
