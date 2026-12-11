@@ -169,6 +169,15 @@ class AiAgentKnowledgeAPI extends ApiClient {
     });
   }
 
+  // Smart Export of the active products as an import file of format (xlsx or csv): mode all, selected (the products of
+  // ids, of any type; a variant brings its variable product), or filtered (every product query finds, on all pages).
+  exportProducts(agentId, { format, mode, ids, query }) {
+    return axios.get(`${this.productsUrl(agentId)}/export.${format}`, {
+      params: { mode, ids, q: query },
+      responseType: 'blob',
+    });
+  }
+
   // Previews file without changing any product; the response is the import with its rows and groups.
   previewProductImport(agentId, file) {
     const formData = new FormData();

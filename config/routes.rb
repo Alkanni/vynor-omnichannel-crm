@@ -104,6 +104,7 @@ Rails.application.routes.draw do
                 collection do
                   post :bulk_archive
                   get :template, to: 'product_imports#template'
+                  get :export
                 end
                 member do
                   post :variants, action: :create_variant

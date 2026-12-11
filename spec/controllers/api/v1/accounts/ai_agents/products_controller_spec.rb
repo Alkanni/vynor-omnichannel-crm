@@ -608,4 +608,67 @@ RSpec.describe 'AI Agent products API', type: :request do
       )
     end
   end
+
+  describe 'GET export (#241)' do
+    let(:export_url) { "#{base_url}/export" }
+    let!(:oil) do
+      build(:ai_agent_variable_product, ai_agent: ai_agent, sku: 'SHL', name: 'Shell Helix', variant_names: %w[1L 4L]).tap do |product|
+        product.variants.each_with_index { |variant, index| variant.sku = "SHL-#{index + 1}" }
+        product.save!
+      end
+    end
+    let!(:filter) { create(:ai_agent_product, ai_agent: ai_agent, sku: 'FLT', name: 'Filter Oli') }
+    let!(:wiper) { create(:ai_agent_product, ai_agent: ai_agent, sku: 'WPR', name: 'Wiper') }
+    let(:other_product) { create(:ai_agent_product, ai_agent: create(:ai_agent, account: account), name: 'Filter Lain') }
+
+    def exported_skus
+      CSV.parse(response.body, headers: true).pluck('sku')
+    end
+
+    it 'exports all active products as XLSX or CSV (AC1)' do
+      get "#{export_url}.csv", params: { mode: 'all' }, headers: admin.create_new_auth_token
+      expect(response).to have_http_status(:success)
+      expect(response.headers['Content-Disposition']).to include("products-#{Time.zone.today.iso8601}.csv")
+      expect(exported_skus).to eq([wiper.sku, filter.sku, oil.sku, *oil.variants.map(&:sku)])
+
+      get "#{export_url}.xlsx", params: { mode: 'all' }, headers: admin.create_new_auth_token
+      expect(response.body).to start_with('PK')
+      expect(response.headers['Content-Disposition']).to include('.xlsx')
+    end
+
+    it 'exports the chosen products, ignoring those of another agent or account (AC1, AC4)' do
+      get "#{export_url}.csv", params: { mode: 'selected', ids: [oil.variants.second.id, wiper.id, other_product.id] },
+                               headers: admin.create_new_auth_token
+
+      expect(exported_skus).to eq([wiper.sku, oil.sku, oil.variants.second.sku])
+    end
+
+    it 'exports every product the search finds, on all pages of the list (AC1)' do
+      stub_const('Api::V1::Accounts::AiAgents::ProductsController::RESULTS_PER_PAGE', 1)
+      other_product
+
+      get "#{export_url}.csv", params: { mode: 'filtered', q: 'fil' }, headers: admin.create_new_auth_token
+      expect(exported_skus).to eq([filter.sku])
+
+      get "#{export_url}.csv", params: { mode: 'filtered', q: '4l' }, headers: admin.create_new_auth_token
+      expect(exported_skus).to eq([oil.sku, *oil.variants.map(&:sku)])
+
+      get "#{export_url}.csv", params: { mode: 'filtered', q: 'shl-1' }, headers: admin.create_new_auth_token
+      expect(exported_skus).to eq(%w[SHL SHL-1 SHL-2])
+    end
+
+    it 'refuses an unknown format or mode, and a selection without ids' do
+      requests = [["#{export_url}.xls", { mode: 'all' }], ["#{export_url}.csv", { mode: 'archived' }], ["#{export_url}.csv", { mode: 'selected' }]]
+      requests.each do |url, params|
+        get url, params: params, headers: admin.create_new_auth_token
+        expect(response).to have_http_status(:unprocessable_entity)
+      end
+    end
+
+    it 'returns unauthorized for agents (AC4)' do
+      get "#{export_url}.csv", params: { mode: 'all' }, headers: agent.create_new_auth_token
+
+      expect(response).to have_http_status(:unauthorized)
+    end
+  end
 end
