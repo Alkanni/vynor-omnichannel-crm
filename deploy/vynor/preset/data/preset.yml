@@ -1,0 +1,62 @@
+---
+installation_configs:
+  AI_AGENT_EMBEDDING_ENDPOINT: ''
+  AI_AGENT_EMBEDDING_MAX_DISTANCE: ''
+  AI_AGENT_EMBEDDING_MODEL: openrouter/qwen/qwen3-embedding-8b
+  AI_AGENT_MODELS: cx/gpt-6-luna
+  AI_AGENT_PRODUCT_CURRENCY: IDR
+  AI_AGENT_PROMOTION_OFFER_MAX_DISTANCE: '0.40'
+  AI_AGENT_REQUEST_LOG_ENABLED: 'true'
+  AI_AGENT_REQUEST_LOG_MASK_PII: 'false'
+  AI_AGENT_WEB_SEARCH_MONTHLY_BUDGET: '8'
+  AI_AGENT_WEB_SEARCH_PROVIDER: tavily
+  CAPTAIN_OPEN_AI_ENDPOINT: https://router.gemasehat.com
+  CAPTAIN_OPEN_AI_MODEL: cx/gpt-6-luna
+account:
+  locale: en
+  auto_resolve_duration:
+  settings:
+    auto_resolve_after: 720
+    auto_resolve_label:
+  features:
+  - inbound_emails
+  - channel_email
+  - channel_facebook
+  - help_center
+  - agent_bots
+  - macros
+  - agent_management
+  - team_management
+  - inbox_management
+  - labels
+  - custom_attributes
+  - automations
+  - canned_responses
+  - integrations
+  - voice_recorder
+  - channel_website
+  - campaigns
+  - reports
+  - crm
+  - auto_resolve_conversations
+  - chatwoot_v4
+  - contact_chatwoot_support_team
+  - channel_instagram
+  - whatsapp_campaign
+  - assignment_v2
+  - channel_tiktok
+  - captain_tasks
+  - api_and_webhooks
+  - bookings
+labels:
+- title: booking
+  description: ''
+  color: "#0042FF"
+  show_on_sidebar: true
+- title: tes-reschedule
+  description: ''
+  color: "#6BDE56"
+  show_on_sidebar: true
+canned_responses: []
+agents:
+- vynor-testing-v2
