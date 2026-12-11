@@ -1,8 +1,7 @@
 name: Bundle install
 description: >-
   Install gems into vendor/bundle with a cache. Used by jobs that run inside
-  the Ruby container on the self-hosted runner, where ruby/setup-ruby cannot
-  install prebuilt Rubies.
+  the Ruby container, where ruby/setup-ruby cannot install prebuilt Rubies.
 runs:
   using: composite
   steps:
