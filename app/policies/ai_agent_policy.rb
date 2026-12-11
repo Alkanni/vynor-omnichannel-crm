@@ -70,4 +70,9 @@ class AiAgentPolicy < ApplicationPolicy
   def products_import?
     @account_user.administrator?
   end
+
+  # Exporting products to a spreadsheet (#241).
+  def products_export?
+    @account_user.administrator?
+  end
 end

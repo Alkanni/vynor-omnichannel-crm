@@ -3,6 +3,7 @@
 class Api::V1::Accounts::AiAgents::ProductsController < Api::V1::Accounts::AiAgents::BaseController
   RESULTS_PER_PAGE = 25
   STATUSES = %w[active archived].freeze
+  EXPORT_MODES = %w[all selected filtered].freeze
   # What a create or an edit sets; the SKU and the product type are set once, on create (see AiAgent::Product), and each type
   # takes only its own fields.
   PRODUCT_FIELDS = %i[name variant_name description price price_type stock bonus brand_id category_id price_unit_id image].freeze
@@ -16,6 +17,7 @@ class Api::V1::Accounts::AiAgents::ProductsController < Api::V1::Accounts::AiAge
   before_action -> { authorize @ai_agent, :products_convert? }, only: :convert
   before_action -> { authorize @ai_agent, :products_move? }, only: :move
   before_action -> { authorize @ai_agent, :product_history? }, only: :history
+  before_action -> { authorize @ai_agent, :products_export? }, only: :export
   before_action :fetch_product, only: [:update, :create_variant, :archive, :restore, :convert, :move, :history]
 
   # A page of the simple and variable products of status (active, the default, or archived) with page, as the product list
@@ -95,7 +97,30 @@ class Api::V1::Accounts::AiAgents::ProductsController < Api::V1::Accounts::AiAge
     @parent_names = @ai_agent.products.variable.pluck(:id, :name).to_h
   end
 
+  # Smart Export (#241, see AiAgents::Catalog::ExportSelection) of the active products as an import file. The format, xlsx or
+  # csv, is the extension of the path (products/export.xlsx), as of the import template. mode is all, selected (the products
+  # of ids, of any type), or filtered (every product the active list finds with q, on all its pages).
+  def export
+    format = params[:format]
+    return render_could_not_create_error('Invalid format') unless AiAgent::ProductImport::FILE_FORMATS.include?(format)
+    return render_could_not_create_error('Invalid mode') unless EXPORT_MODES.include?(params[:mode])
+
+    send_data AiAgents::Catalog::SpreadsheetWriter.products(format, export_families), filename: "products-#{Time.zone.today.iso8601}.#{format}"
+  end
+
   private
+
+  def export_families
+    selection = AiAgents::Catalog::ExportSelection.new(@ai_agent)
+    case params[:mode]
+    when 'all' then selection.families(selection.active_heads)
+    when 'selected' then selection.chosen(params.require(:ids))
+    else
+      @status = 'active'
+      @products = selection.active_heads
+      selection.families(params[:q].present? ? matching(params[:q]) : @products)
+    end
+  end
 
   def fetch_product
     @product = @ai_agent.products.find(params[:id])
