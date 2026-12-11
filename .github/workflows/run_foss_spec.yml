@@ -64,6 +64,10 @@ jobs:
     container: ruby:3.4.4-bookworm
     steps:
       - uses: actions/checkout@v4
+        with:
+          # HEAD^1 is the base branch on a pull request's merge commit and the
+          # previous commit on a push to main
+          fetch-depth: 2
       - uses: ./.github/actions/bundle-install
       - name: Run Brakeman
         # Non-blocking for now: Brakeman surfaces 35 pre-existing findings
@@ -72,9 +76,21 @@ jobs:
         continue-on-error: true
         run: bundle exec brakeman -q --no-pager
       - name: Run bundle-audit
+        env:
+          EVENT_NAME: ${{ github.event_name }}
         run: |
           bundle exec bundle-audit update
-          bundle exec bundle-audit check
+          if [ "$EVENT_NAME" = workflow_dispatch ]; then
+            bundle exec bundle-audit check
+          else
+            # Fail only on advisories this change adds. A newly published
+            # advisory is reported by the daily Security audit workflow instead.
+            mkdir -p tmp
+            git show HEAD^1:Gemfile.lock > tmp/base-Gemfile.lock
+            bundle exec bundle-audit check -G tmp/base-Gemfile.lock -F json -o tmp/bundle-audit-base.json || true
+            bundle exec bundle-audit check -F json -o tmp/bundle-audit-head.json || true
+            ruby .github/scripts/bundle_audit_diff.rb tmp/bundle-audit-base.json tmp/bundle-audit-head.json
+          fi
 
   lint-frontend:
     runs-on: ubuntu-latest

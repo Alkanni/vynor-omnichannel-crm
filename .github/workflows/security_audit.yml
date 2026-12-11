@@ -1,0 +1,23 @@
+name: Security audit
+permissions:
+  contents: read
+# security-scan in "Run Chatwoot CE spec" fails only on advisories that a
+# change adds, so this daily full audit of main reports newly published ones.
+# GitHub emails a failed scheduled run to the account that last changed the
+# schedule.
+on:
+  schedule:
+    # 07:00 WIB
+    - cron: '0 0 * * *'
+  workflow_dispatch:
+
+jobs:
+  bundle-audit:
+    runs-on: ubuntu-latest
+    # Keep the Ruby version in sync with .ruby-version
+    container: ruby:3.4.4-bookworm
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/bundle-install
+      - name: Run bundle-audit
+        run: bundle exec bundle-audit check --update
