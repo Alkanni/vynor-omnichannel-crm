@@ -86,7 +86,9 @@ jobs:
             # Fail only on advisories this change adds. A newly published
             # advisory is reported by the daily Security audit workflow instead.
             mkdir -p tmp
-            git show HEAD^1:Gemfile.lock > tmp/base-Gemfile.lock
+            # The checkout is owned by the runner user, not by root in this
+            # container, so git needs it marked as a safe directory
+            git -c safe.directory="$PWD" show HEAD^1:Gemfile.lock > tmp/base-Gemfile.lock
             bundle exec bundle-audit check -G tmp/base-Gemfile.lock -F json -o tmp/bundle-audit-base.json || true
             bundle exec bundle-audit check -F json -o tmp/bundle-audit-head.json || true
             ruby .github/scripts/bundle_audit_diff.rb tmp/bundle-audit-base.json tmp/bundle-audit-head.json
