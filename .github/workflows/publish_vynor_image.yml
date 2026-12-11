@@ -9,6 +9,7 @@ on:
   push:
     branches:
       - main
+      - chore/252-install-from-github # TEMP: test before merge; removed before review
   workflow_dispatch:
 
 permissions:
