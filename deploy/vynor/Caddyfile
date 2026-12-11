@@ -3,8 +3,8 @@
 }
 
 {$DOMAIN} {
-	# No `log` directive on purpose: Caddy then writes no access log. Telegram webhook paths
-	# contain the bot token (/webhooks/telegram/<token>), so access logs would leak it.
+	# No `log` directive on purpose: Caddy then writes no access log. Telegram webhooks registered before
+	# the secret_token change still post to /webhooks/telegram/<bot token>, so access logs could leak it.
 
 	encode zstd gzip
 

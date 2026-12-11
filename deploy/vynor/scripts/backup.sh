@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Daily backup ON THE VPS: database (pg_dump custom format) + uploaded files. Keeps BACKUP_KEEP_DAYS days,
-# optionally copies to BACKUP_REMOTE. Cron: 15 2 * * * /opt/vynor-pilot/scripts/backup.sh >> /var/log/vynor-backup.log 2>&1
+# optionally copies to BACKUP_REMOTE. Cron: see README "Deploy".
 # The .env file is NOT included: keep it in a password manager. Without its encryption keys, encrypted
 # columns (e.g. the Telegram bot token) in a restored database cannot be read.
 set -euo pipefail

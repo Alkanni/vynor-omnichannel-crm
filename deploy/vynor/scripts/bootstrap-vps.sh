@@ -10,7 +10,7 @@ set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
 apt-get update
 apt-get -y upgrade
-apt-get install -y ca-certificates curl gnupg ufw fail2ban unattended-upgrades rsync
+apt-get install -y ca-certificates curl git gnupg ufw fail2ban unattended-upgrades rsync
 
 # Docker Engine + compose plugin from the official apt repository
 install -m 0755 -d /etc/apt/keyrings
@@ -39,6 +39,6 @@ fi
 
 # Owned by the sudo user who will run the stack (backup.sh runs as that user, not as root).
 OWNER="${SUDO_USER:-root}"
-install -d -m 700 -o "$OWNER" -g "$OWNER" /var/backups/vynor-pilot
+install -d -m 700 -o "$OWNER" -g "$OWNER" /var/backups/vynor
 docker --version && docker compose version
-echo "VPS ready. Next: copy this kit to /opt/vynor-pilot and follow README step 3."
+echo "VPS ready. Next: clone the repository to /opt/vynor and follow README \"Get the kit\"."

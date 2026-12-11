@@ -7,11 +7,11 @@
 3. BotFather replies with the **bot token** (`123456789:AA...`). Treat it like a password: it gives full control of the bot.
    Don't paste it into chat, email, tickets or screenshots.
 4. Recommended BotFather settings:
-   - `/setdescription`: shown before a customer presses Start. Say that this is a customer-service pilot,
+   - `/setdescription`: shown before a customer presses Start. Say that this is customer service,
      that messages are handled by your team, and link your privacy notice.
    - `/setabouttext`: a short line, e.g. "Layanan pelanggan Toko Vynor".
    - `/setuserpic`: your logo.
-   - `/setjoingroups` → **Disable**, so the bot can't be added to groups (the pilot is for 1-to-1 chats).
+   - `/setjoingroups` → **Disable**, so the bot can't be added to groups (the CRM is for 1-to-1 chats).
 
 ## 2. Connect it in the CRM
 
@@ -21,7 +21,8 @@ Only after the server is live on HTTPS (Telegram refuses plain-HTTP webhooks):
    - The field shows the token in plain text, so make sure nobody is watching or recording the screen.
    - "Bot token invalid token" means the token is wrong or was revoked.
 2. Add the agents who handle Telegram, then finish.
-3. Behind the scenes the CRM calls Telegram `getMe`, then `setWebhook` to `https://<your domain>/webhooks/telegram/<token>`.
+3. Behind the scenes the CRM calls Telegram `getMe`, then `setWebhook` to `https://<your domain>/webhooks/telegram` with a random
+   `secret_token`. Telegram sends that secret in a header with every update, and the CRM rejects updates without it.
 4. Inbox settings: enable auto-assignment, and set a greeting / out-of-office message if wanted.
 
 ## 3. Check it (two phones)
@@ -41,7 +42,7 @@ Only after the server is live on HTTPS (Telegram refuses plain-HTTP webhooks):
 - **No delivery or read receipts.** "Sent" means Telegram accepted the message, not that the customer read it.
 - Text sent together with an attachment arrives as a separate message, not as the caption.
 - Customers without a username show only their display name; the CRM can't see phone numbers unless the customer shares a contact.
-- Group chats are out of scope for the pilot (keep `/setjoingroups` disabled).
+- Group chats are not supported here (keep `/setjoingroups` disabled).
 
 ## 5. If the token leaks
 

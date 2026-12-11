@@ -12,7 +12,7 @@ TS="${1:?timestamp required (see ls \$BACKUP_DIR)}"
 DB="$BACKUP_DIR/db-$TS.dump"; FILES="$BACKUP_DIR/storage-$TS.tgz"
 [ -f "$DB" ] && [ -f "$FILES" ] || { echo "Backup files for $TS not found in $BACKUP_DIR." >&2; exit 1; }
 
-docker compose stop caddy rails sidekiq
+docker compose stop rails sidekiq
 docker compose exec -T postgres dropdb -U "$POSTGRES_USERNAME" --if-exists "$POSTGRES_DATABASE"
 docker compose exec -T postgres createdb -U "$POSTGRES_USERNAME" "$POSTGRES_DATABASE"
 docker compose exec -T postgres pg_restore -U "$POSTGRES_USERNAME" -d "$POSTGRES_DATABASE" --no-owner < "$DB"

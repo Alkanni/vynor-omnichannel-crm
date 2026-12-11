@@ -42,7 +42,8 @@ config/                routes.rb (780 lines), features.yml, installation_config.
 db/                    schema.rb (98 tables), migrate/ (180 migrations, squashed at 20230426130150_init_schema.rb), seeds.rb
 swagger/               OpenAPI definitions (public API docs)
 spec/ tests/           RSpec (Ruby), Vitest specs live next to JS (specs/ dirs)
-docker/ deployment/ .devcontainer/ clevercloud/ app.json   Deployment artefacts
+docker/ deployment/ .devcontainer/ clevercloud/ app.json   Deployment artefacts (upstream; deployment/ and app.json install upstream Chatwoot)
+deploy/vynor/           VYNOR install kit (compose, Caddy, scripts, runbook) + preset/; image from .github/workflows/publish_vynor_image.yml (GHCR)
 ```
 
 Generated/vendored boundaries: `db/schema.rb` (generated), `app/javascript/dashboard/i18n/locale/*` and `config/locales/*` except `en` (Crowdin-managed), `pnpm-lock.yaml`, `Gemfile.lock`, `public/`.
