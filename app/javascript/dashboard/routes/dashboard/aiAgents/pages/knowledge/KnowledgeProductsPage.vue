@@ -18,6 +18,8 @@ import ConvertProductDialog from '../../components/ConvertProductDialog.vue';
 import MoveVariantDialog from '../../components/MoveVariantDialog.vue';
 import ProductFormDialog from '../../components/ProductFormDialog.vue';
 import ProductHistoryDialog from '../../components/ProductHistoryDialog.vue';
+import ProductImportDialog from '../../components/ProductImportDialog.vue';
+import ProductImportHistory from '../../components/ProductImportHistory.vue';
 
 const props = defineProps({
   agent: {
@@ -65,6 +67,8 @@ const historyDialogRef = ref(null);
 const convertDialogRef = ref(null);
 const moveDialogRef = ref(null);
 const confirmDialogRef = ref(null);
+const importDialogRef = ref(null);
+const importHistoryRef = ref(null);
 
 const isArchivedList = computed(() => status.value === 'archived');
 const tabs = computed(() =>
@@ -356,6 +360,22 @@ watch(
         @click="
           openConfirmation({ kind: 'bulkArchive', ids: [...selectedIds] })
         "
+      />
+      <Button
+        :label="t('AI_AGENTS.KNOWLEDGE.PRODUCT.IMPORT.HISTORY_BUTTON')"
+        data-testid="import-history"
+        icon="i-lucide-history"
+        color="slate"
+        variant="faded"
+        @click="importHistoryRef.open()"
+      />
+      <Button
+        :label="t('AI_AGENTS.KNOWLEDGE.PRODUCT.IMPORT.BUTTON')"
+        data-testid="import-products"
+        icon="i-lucide-file-up"
+        color="slate"
+        variant="faded"
+        @click="importDialogRef.open()"
       />
       <Button
         :label="t('AI_AGENTS.KNOWLEDGE.PRODUCT.ADD')"
@@ -808,6 +828,17 @@ watch(
       ref="moveDialogRef"
       :agent-id="agent.id"
       @moved="variant => onVariantsChanged(variant.parent_id)"
+    />
+    <ProductImportDialog
+      ref="importDialogRef"
+      :agent-id="agent.id"
+      :currency="currency"
+      @imported="onProductSaved"
+    />
+    <ProductImportHistory
+      ref="importHistoryRef"
+      :agent-id="agent.id"
+      :currency="currency"
     />
     <Dialog
       ref="confirmDialogRef"

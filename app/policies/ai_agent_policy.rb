@@ -65,4 +65,9 @@ class AiAgentPolicy < ApplicationPolicy
   def products_move?
     @account_user.administrator?
   end
+
+  # Importing products from a spreadsheet and reading the import history (#240).
+  def products_import?
+    @account_user.administrator?
+  end
 end

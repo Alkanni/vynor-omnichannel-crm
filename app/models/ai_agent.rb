@@ -82,6 +82,7 @@ class AiAgent < ApplicationRecord
   has_many :products, class_name: 'AiAgent::Product', dependent: :destroy
   # After products, which reference them.
   has_many :product_options, class_name: 'AiAgent::ProductOption', dependent: :destroy
+  has_many :product_imports, class_name: 'AiAgent::ProductImport', dependent: :delete_all
   has_many :promotions, class_name: 'AiAgent::Promotion', dependent: :destroy
   has_many :knowledge_chunks, class_name: 'AiAgent::KnowledgeChunk', dependent: :delete_all
   has_many :reply_traces, class_name: 'AiAgent::ReplyTrace', dependent: :delete_all

@@ -158,6 +158,44 @@ class AiAgentKnowledgeAPI extends ApiClient {
     return axios.delete(`${this.productOptionsUrl(agentId)}/${id}`);
   }
 
+  productImportsUrl(agentId) {
+    return `${this.url}/${agentId}/product_imports`;
+  }
+
+  // The template of a product import file, as format (xlsx or csv).
+  getProductImportTemplate(agentId, format) {
+    return axios.get(`${this.productsUrl(agentId)}/template.${format}`, {
+      responseType: 'blob',
+    });
+  }
+
+  // Previews file without changing any product; the response is the import with its rows and groups.
+  previewProductImport(agentId, file) {
+    const formData = new FormData();
+    formData.append('file', file);
+    return axios.post(this.productImportsUrl(agentId), formData);
+  }
+
+  getProductImport(agentId, id, { signal } = {}) {
+    return axios.get(`${this.productImportsUrl(agentId)}/${id}`, { signal });
+  }
+
+  confirmProductImport(agentId, id) {
+    return axios.post(`${this.productImportsUrl(agentId)}/${id}/confirm`);
+  }
+
+  cancelProductImport(agentId, id) {
+    return axios.delete(`${this.productImportsUrl(agentId)}/${id}`);
+  }
+
+  // A page of the confirmed imports, newest first, without their rows.
+  getProductImports(agentId, { page, signal } = {}) {
+    return axios.get(this.productImportsUrl(agentId), {
+      params: { page },
+      signal,
+    });
+  }
+
   // status is active, scheduled, or archived; blank returns every promotion.
   getPromotions(agentId, { query, status } = {}) {
     return axios.get(this.promotionsUrl(agentId), {

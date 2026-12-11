@@ -73,6 +73,8 @@ const mountPage = (stubs = {}) =>
         ProductHistoryDialog: true,
         ConvertProductDialog: true,
         MoveVariantDialog: true,
+        ProductImportDialog: true,
+        ProductImportHistory: true,
         TabBar: true,
         Dialog: true,
         PaginationFooter: {
@@ -627,6 +629,54 @@ describe('KnowledgeProductsPage', () => {
 
       expect(buttonsOf(wrapper, 'convert-product')).toHaveLength(0);
       expect(buttonsOf(wrapper, 'move-variant')).toHaveLength(0);
+    });
+  });
+
+  describe('import (#240)', () => {
+    const openImport = vi.fn();
+    const openImportHistory = vi.fn();
+    const dialogs = {
+      ProductImportDialog: {
+        name: 'ProductImportDialog',
+        props: ['agentId', 'currency'],
+        emits: ['imported'],
+        template: '<div />',
+        methods: { open: openImport },
+      },
+      ProductImportHistory: {
+        name: 'ProductImportHistory',
+        props: ['agentId', 'currency'],
+        template: '<div />',
+        methods: { open: openImportHistory },
+      },
+    };
+    const buttonOf = (wrapper, testId) =>
+      wrapper
+        .findAllComponents({ name: 'Button' })
+        .find(button => button.attributes('data-testid') === testId);
+
+    it('opens the import and its history, and lists the products again once an import is saved', async () => {
+      AiAgentKnowledgeAPI.getProducts.mockResolvedValue({
+        data: { currency: 'IDR', payload: [] },
+      });
+      const wrapper = mountPage(dialogs);
+      await flushPromises();
+
+      await buttonOf(wrapper, 'import-products').vm.$emit('click');
+      await buttonOf(wrapper, 'import-history').vm.$emit('click');
+      expect(openImport).toHaveBeenCalled();
+      expect(openImportHistory).toHaveBeenCalled();
+      expect(
+        wrapper.findComponent({ name: 'ProductImportDialog' }).props()
+      ).toEqual({ agentId: 7, currency: 'IDR' });
+
+      await wrapper
+        .findComponent({ name: 'ProductImportDialog' })
+        .vm.$emit('imported');
+      await flushPromises();
+
+      expect(AiAgentKnowledgeAPI.getProducts).toHaveBeenCalledTimes(2);
+      expect(wrapper.emitted('knowledgeChanged')).toHaveLength(1);
     });
   });
 });
