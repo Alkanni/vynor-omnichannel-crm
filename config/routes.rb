@@ -101,7 +101,10 @@ Rails.application.routes.draw do
                 end
               end
               resources :products, only: [:index, :create, :update] do
-                post :bulk_archive, on: :collection
+                collection do
+                  post :bulk_archive
+                  get :template, to: 'product_imports#template'
+                end
                 member do
                   post :variants, action: :create_variant
                   post :archive
@@ -112,6 +115,9 @@ Rails.application.routes.draw do
                 end
               end
               resources :product_options, only: [:index, :create, :update, :destroy]
+              resources :product_imports, only: [:index, :create, :show, :destroy] do
+                post :confirm, on: :member
+              end
               resources :promotions, only: [:index, :create, :update, :destroy] do
                 post :bulk_destroy, on: :collection
               end

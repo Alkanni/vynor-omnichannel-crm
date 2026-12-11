@@ -204,6 +204,9 @@ gem 'reverse_markdown'
 # Extract text from AI agent knowledge files (PDF, DOCX)
 gem 'pdf-reader'
 gem 'rubyzip', require: 'zip'
+# Read and write the AI agent product spreadsheets (XLSX)
+gem 'caxlsx', '~> 4.5'
+gem 'roo', '~> 4.0'
 
 gem 'iso-639'
 gem 'ruby-openai'
