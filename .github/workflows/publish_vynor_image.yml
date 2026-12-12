@@ -9,7 +9,6 @@ on:
   push:
     branches:
       - main
-      - chore/252-install-from-github # TEMP: test before merge; removed before review
   workflow_dispatch:
 
 # Actions are pinned to commit SHAs because this job holds a token that can publish packages.
