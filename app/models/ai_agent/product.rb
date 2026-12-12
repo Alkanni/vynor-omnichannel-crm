@@ -41,8 +41,7 @@
 #
 # The SKU identifies a product within its AI agent for good: it is normalized to capitals, generated when left blank, and
 # never changes. A price is required unless the price type is Contact for Price, which has none (a blank price type is a
-# fixed price); stock is optional, a blank one is not recorded while 0 is sold out. Weight is no longer used, and its
-# column goes once the catalog work is live (#235).
+# fixed price); stock is optional, a blank one is not recorded while 0 is sold out.
 #
 # A product is simple, variable, or a variant (#237); only a simple product changes its type, converted to a variable one
 # (#239, see AiAgents::Catalog::Lifecycle). A variable product is the parent of its variants, created with at least one: it
@@ -57,8 +56,6 @@
 # variable product, cannot be changed until restored, and an archived variable product cannot get a variant.
 class AiAgent::Product < ApplicationRecord
   include Rails.application.routes.url_helpers
-
-  self.ignored_columns += ['weight']
 
   IMAGE_CONTENT_TYPES = %w[image/jpeg image/png image/gif image/webp].freeze
   MAX_IMAGE_SIZE = 5.megabytes

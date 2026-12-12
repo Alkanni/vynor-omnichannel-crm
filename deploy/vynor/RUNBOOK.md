@@ -78,6 +78,9 @@ migrations, because that decides the rollback:
 git diff --stat <current-sha7>..<new-sha7> -- db/migrate   # in any clone with full history
 ```
 
+The AI Agent product catalog migrations (`20261203000000` to `20261212000000`) have their own preparation, checks,
+and rollback: [docs/ai-agent-product-catalog-rollout.md](../../docs/ai-agent-product-catalog-rollout.md).
+
 ## Rollback
 - **No database migrations in the new version:** `scripts/upgrade.sh "$(grep ^PREVIOUS_IMAGE= .env | cut -d= -f2)"`.
 - **With migrations:** the old image may not work with the new schema. Switch back to the previous image, then restore

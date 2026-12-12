@@ -1,5 +1,5 @@
 # Indexes the products of AI agents again after their chunk text changed: it left out blank fields and gained the price
-# currency (#121), then gained brand, category, price type, price unit, and bonus and lost weight (#236).
+# currency (#121), then gained brand, category, price type, price unit, and bonus (#236).
 # Their chunks are marked as made from an older version, so the indexer replaces them product by product and agents keep
 # answering from the old chunks until then.
 class Migration::ReindexAiAgentProductsJob < ApplicationJob
