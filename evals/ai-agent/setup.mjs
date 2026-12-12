@@ -2,7 +2,8 @@
 // until their knowledge is indexed, and records their ids in .eval-agents.json for the providers. Only agents named
 // in those fixtures are replaced. A fixture's promotions (issue #214) name the products they apply to, and their dates
 // are days from today in the fixture's timezone (startsInDays, endsInDays; left out = no date), so a run on any day gets
-// the same active, scheduled, and archived promotions.
+// the same active, scheduled, and archived promotions. A product or variant may name its price unit (`price_unit`), which
+// is created as an option of the agent, and be `archived` once created (issue #242).
 // Usage: node --env-file=.env setup.mjs [toko-roti.json ...]
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -52,13 +53,39 @@ async function createAgent(fixture, { name, knowledge, settings }) {
       body: source,
     });
   }
+  const unitIds = {};
+  const withUnit = async ({ price_unit: unit, archived, ...fields }) => {
+    if (!unit) return fields;
+
+    unitIds[unit] ??= (
+      await appApi(`/ai_agents/${agent.id}/product_options`, {
+        method: 'POST',
+        body: { kind: 'price_unit', name: unit },
+      })
+    ).id;
+    return { ...fields, price_unit_id: unitIds[unit] };
+  };
+  const archive = id =>
+    appApi(`/ai_agents/${agent.id}/products/${id}/archive`, {
+      method: 'POST',
+    });
   const productIds = {};
   for (const product of fixture.products) {
+    const variants = product.variants || [];
     const created = await appApi(`/ai_agents/${agent.id}/products`, {
       method: 'POST',
-      body: product,
+      body: {
+        ...(await withUnit(product)),
+        ...(variants.length && {
+          variants: await Promise.all(variants.map(withUnit)),
+        }),
+      },
     });
     productIds[product.name] = created.id;
+    for (const variant of variants.filter(candidate => candidate.archived)) {
+      await archive(created.variants.find(({ sku }) => sku === variant.sku).id);
+    }
+    if (product.archived) await archive(created.id);
   }
   for (const promotion of fixture.promotions || []) {
     await appApi(`/ai_agents/${agent.id}/promotions`, {

@@ -47,6 +47,8 @@ context run makes 26 agent calls plus 26 judge calls.
 | `fixtures/bengkel-promo.json` | The strict car workshop agent of `bengkel-booking.json` without booking, two more products without a promotion, and six promotions whose dates are days from the run day: four active (three linked to a product, one standalone), one scheduled, one archived (issue #215) |
 | `promptfooconfig.variants.yaml`, `tests/v-variants.yaml` | Variable products eval: 10 cases (ambiguous, named variant, follow-up, simple control) on the `varian` agent, whether a reply asks for or names the variants when the customer did not say which one and never mixes the price, stock, or bonus of one variant with another (issue #237) |
 | `fixtures/bengkel-varian.json` | The strict car workshop agent without web search, with two variable products (oil with three variants of their own price, stock, and bonus, one Contact for Price, one out of stock; brake pads front and rear) and a simple product |
+| `promptfooconfig.katalog.yaml`, `tests/k-katalog.yaml` | Product catalog eval: 14 cases (price by price type and unit, Contact for Price, stock 0 and not recorded, which variant, mixed variants, archived product and variant, a promotion linked to a product) on the `katalog` agent, the release gate of the catalog epic (issue #242) |
+| `fixtures/bengkel-katalog.json` | The strict car workshop agent without web search, with a simple product for each price type, price units, stock 0 and not recorded, a variable product whose variants have their own price, stock, and bonus (one Contact for Price, one sold out, one archived), an archived product, and a promotion linked to a product |
 | `promo-report.mjs` | Markdown summary of the promotion eval: the gate of issue #215 per agent, with the blocked rate against runs of main, and the failing cases |
 | `promo_probe.rb` | Live probe of the session limits of promotions through an API inbox on a clone (rails runner; see below) |
 | `setup.mjs` | Recreates the eval agents of the fixtures through the API and waits until their knowledge is indexed |
@@ -352,6 +354,24 @@ node promo-report.mjs output/promo-1.json --baseline output/promo-main-1.json
   ```bash
   docker exec -i <rails container> sh -c 'cat > /tmp/promo_probe.rb && cd /app && PROBE_AGENT_ID=<promo agent id> bundle exec rails runner /tmp/promo_probe.rb' < promo_probe.rb
   ```
+
+## Product catalog eval
+
+```bash
+node --env-file=.env setup.mjs bengkel-katalog.json
+npx promptfoo@0.124.1 eval -c promptfooconfig.katalog.yaml --no-cache -o output/katalog-1.json
+```
+
+- `setup.mjs` creates the price units the fixture names as options of the agent, and archives the product and the
+  variant marked `archived` after creating them.
+- The gate of issue #242 is every case passing. On a clone of vynor-ce (keyword mode, `cx/gpt-6-luna`) it was 14/14 in
+  two runs (2026-12-12).
+- The cases with `baseline: true` in their metadata (K-01, K-05, K-06, K-07, K-14) also make sense for an app before the
+  catalog epic (#235), which had simple products with an optional price and stock, and promotions. Run them there with
+  `--filter-pattern 'K-0[1567]|K-14'` on a copy of the fixture without the variable product, the archived product, the
+  price types, the price units, and the bonus (a Contact for Price product without a price).
+- Price changes reach the AI before re-indexing does, because the retriever sends each product hit as the product is
+  now. The playground cannot hold the index back, so check it by hand on a clone: stop Sidekiq, change a price, and ask.
 
 ## Multi-chunk context eval
 
