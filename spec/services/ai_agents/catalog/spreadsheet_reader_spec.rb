@@ -118,8 +118,8 @@ RSpec.describe AiAgents::Catalog::SpreadsheetReader do
   end
 
   it 'refuses a CSV file with a wrong header, encoding, or quoting (AC1)' do
-    expect(refusal("#{header},weight,sku\n", 'products.csv'))
-      .to eq('The first row must name each template column once. Missing: -. Unknown or repeated: weight, sku')
+    expect(refusal("#{header},color,sku\n", 'products.csv'))
+      .to eq('The first row must name each template column once. Missing: -. Unknown or repeated: color, sku')
     expect(refusal("sku,name\n", 'products.csv'))
       .to start_with('The first row must name each template column once. Missing: product_type, parent_sku')
     expect(refusal("#{header}\n\xFF\xFE", 'products.csv')).to eq('The CSV file is not UTF-8 text. Save it as CSV UTF-8')

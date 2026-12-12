@@ -5,7 +5,7 @@ RSpec.describe AddCatalogFieldsToAiAgentProducts do
   let(:migration) { described_class.new.tap { |migration| migration.verbose = false } }
   let(:connection) { ActiveRecord::Base.connection }
   let(:ai_agent) { create(:ai_agent) }
-  let(:legacy_columns) { 'SELECT id, name, description, price, weight, stock, updated_at FROM ai_agent_products ORDER BY id' }
+  let(:legacy_columns) { 'SELECT id, name, description, price, stock, updated_at FROM ai_agent_products ORDER BY id' }
 
   after { [AiAgent::Product, AiAgent::ProductOption].each(&:reset_column_information) }
 
@@ -16,10 +16,10 @@ RSpec.describe AddCatalogFieldsToAiAgentProducts do
 
     migration.migrate(:down)
     expect(connection.columns(:ai_agent_products).map(&:name)).not_to include('sku', 'product_type', 'price_type', 'bonus', 'brand_id')
-    # A product without a price, with weight and stock 0, as the code before #236 made them, with an id of 7 digits.
+    # A product without a price and with stock 0, as the code before #236 made them, with an id of 7 digits.
     connection.execute(<<~SQL.squish)
-      INSERT INTO ai_agent_products (id, account_id, ai_agent_id, name, price, weight, stock, created_at, updated_at)
-      VALUES (1234567, #{ai_agent.account_id}, #{ai_agent.id}, 'Konsultasi', NULL, 400, 0, now(), now())
+      INSERT INTO ai_agent_products (id, account_id, ai_agent_id, name, price, stock, created_at, updated_at)
+      VALUES (1234567, #{ai_agent.account_id}, #{ai_agent.id}, 'Konsultasi', NULL, 0, now(), now())
     SQL
     legacy = connection.select_rows(legacy_columns)
 

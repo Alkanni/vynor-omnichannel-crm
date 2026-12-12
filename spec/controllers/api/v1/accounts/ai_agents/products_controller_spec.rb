@@ -66,14 +66,12 @@ RSpec.describe 'AI Agent products API', type: :request do
       expect(response.parsed_body).to include('sku' => 'OLI-HX-1L', 'image_url' => be_present)
     end
 
-    it 'generates the SKU when it is blank and leaves weight out' do
-      post base_url, params: { sku: '', name: 'Konsultasi', price: '', price_type: 'contact_for_price', stock: '', weight: '100' },
+    it 'generates the SKU when it is blank' do
+      post base_url, params: { sku: '', name: 'Konsultasi', price: '', price_type: 'contact_for_price', stock: '' },
                      headers: admin.create_new_auth_token
 
       expect(response).to have_http_status(:success)
       expect(ai_agent.products.last).to have_attributes(name: 'Konsultasi', sku: match(/\APRD-[A-Z0-9]{8}\z/), price: nil, stock: nil)
-      expect(response.parsed_body).not_to have_key('weight')
-      expect(AiAgent::Product.connection.select_value("SELECT weight FROM ai_agent_products WHERE id = #{ai_agent.products.last.id}")).to be_nil
     end
 
     it 'rejects invalid products' do

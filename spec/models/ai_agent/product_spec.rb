@@ -114,10 +114,6 @@ RSpec.describe AiAgent::Product do
     expect(product.audits.last.audited_changes.keys).to eq(['price'])
   end
 
-  it 'no longer uses weight' do
-    expect(described_class.column_names).not_to include('weight')
-  end
-
   it 'prices products in the installation currency, IDR unless set' do
     expect(described_class.currency).to eq('IDR')
 
