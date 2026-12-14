@@ -1,0 +1,31 @@
+sequenceDiagram
+  actor A as Account admin
+  participant C as ProductImportsController
+  participant P as Reader / ImportPlanner
+  participant D as ProductImport
+  participant J as ProductImportJob / ImportExecutor
+  A->>C: Upload CSV or XLSX
+  C->>C: Authorize and scope to account and agent
+  C->>P: Read and plan rows by product family
+  alt Invalid file
+    P-->>C: File error
+    C-->>A: 422
+  else Parsed file
+    P-->>C: Rows, errors and group fingerprints
+    C->>D: Save uploader-only preview
+    C-->>A: Preview
+    A->>C: Confirm an eligible preview
+    C->>D: Claim queued state once
+    C->>J: Enqueue job
+    loop Valid family without saved result
+      J->>J: Lock and compare preview fingerprint
+      alt Conflict or invalid family
+        J->>D: Record conflict or failure
+      else Valid group
+        J->>D: Save products and result in one transaction
+      end
+    end
+    J->>D: Finalize history
+    A->>C: Read import history
+    C-->>A: Row outcomes
+  end

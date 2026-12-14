@@ -6,23 +6,23 @@ The implicit primary key is NOT NULL; its type defaults to Rails bigint unless t
 
 | Table | Source | Table options |
 |---|---|---|
-| `assignment_policies` | [db/schema.rb](../../../db/schema.rb#L484) | `force: :cascade` |
-| `channel_api` | [db/schema.rb](../../../db/schema.rb#L856) | `force: :cascade` |
-| `channel_email` | [db/schema.rb](../../../db/schema.rb#L870) | `force: :cascade` |
-| `channel_facebook_pages` | [db/schema.rb](../../../db/schema.rb#L900) | `id: :serial, force: :cascade` |
-| `channel_instagram` | [db/schema.rb](../../../db/schema.rb#L913) | `force: :cascade` |
-| `channel_line` | [db/schema.rb](../../../db/schema.rb#L924) | `force: :cascade` |
-| `channel_sms` | [db/schema.rb](../../../db/schema.rb#L934) | `force: :cascade` |
-| `channel_telegram` | [db/schema.rb](../../../db/schema.rb#L944) | `force: :cascade` |
-| `channel_tiktok` | [db/schema.rb](../../../db/schema.rb#L955) | `force: :cascade` |
-| `channel_twilio_sms` | [db/schema.rb](../../../db/schema.rb#L968) | `force: :cascade` |
-| `channel_twitter_profiles` | [db/schema.rb](../../../db/schema.rb#L989) | `force: :cascade` |
-| `channel_web_widgets` | [db/schema.rb](../../../db/schema.rb#L1000) | `id: :serial, force: :cascade` |
-| `channel_whatsapp` | [db/schema.rb](../../../db/schema.rb#L1021) | `force: :cascade` |
-| `inbox_assignment_policies` | [db/schema.rb](../../../db/schema.rb#L1389) | `force: :cascade` |
-| `inbox_members` | [db/schema.rb](../../../db/schema.rb#L1409) | `id: :serial, force: :cascade` |
-| `inboxes` | [db/schema.rb](../../../db/schema.rb#L1418) | `id: :serial, force: :cascade` |
-| `working_hours` | [db/schema.rb](../../../db/schema.rb#L1865) | `force: :cascade` |
+| `assignment_policies` | [db/schema.rb](../../../db/schema.rb#L504) | `force: :cascade` |
+| `channel_api` | [db/schema.rb](../../../db/schema.rb#L876) | `force: :cascade` |
+| `channel_email` | [db/schema.rb](../../../db/schema.rb#L890) | `force: :cascade` |
+| `channel_facebook_pages` | [db/schema.rb](../../../db/schema.rb#L920) | `id: :serial, force: :cascade` |
+| `channel_instagram` | [db/schema.rb](../../../db/schema.rb#L933) | `force: :cascade` |
+| `channel_line` | [db/schema.rb](../../../db/schema.rb#L944) | `force: :cascade` |
+| `channel_sms` | [db/schema.rb](../../../db/schema.rb#L954) | `force: :cascade` |
+| `channel_telegram` | [db/schema.rb](../../../db/schema.rb#L964) | `force: :cascade` |
+| `channel_tiktok` | [db/schema.rb](../../../db/schema.rb#L975) | `force: :cascade` |
+| `channel_twilio_sms` | [db/schema.rb](../../../db/schema.rb#L988) | `force: :cascade` |
+| `channel_twitter_profiles` | [db/schema.rb](../../../db/schema.rb#L1009) | `force: :cascade` |
+| `channel_web_widgets` | [db/schema.rb](../../../db/schema.rb#L1020) | `id: :serial, force: :cascade` |
+| `channel_whatsapp` | [db/schema.rb](../../../db/schema.rb#L1041) | `force: :cascade` |
+| `inbox_assignment_policies` | [db/schema.rb](../../../db/schema.rb#L1409) | `force: :cascade` |
+| `inbox_members` | [db/schema.rb](../../../db/schema.rb#L1429) | `id: :serial, force: :cascade` |
+| `inboxes` | [db/schema.rb](../../../db/schema.rb#L1438) | `id: :serial, force: :cascade` |
+| `working_hours` | [db/schema.rb](../../../db/schema.rb#L1885) | `force: :cascade` |
 
 ## assignment_policies
 

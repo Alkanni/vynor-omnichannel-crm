@@ -10,11 +10,11 @@ The implicit primary key is NOT NULL; its type defaults to Rails bigint unless t
 | `account_users` | [db/schema.rb](../../../db/schema.rb#L43) | `force: :cascade` |
 | `accounts` | [db/schema.rb](../../../db/schema.rb#L62) | `id: :serial, force: :cascade` |
 | `agent_sessions` | [db/schema.rb](../../../db/schema.rb#L149) | `force: :cascade` |
-| `leaves` | [db/schema.rb](../../../db/schema.rb#L1481) | `force: :cascade` |
-| `team_members` | [db/schema.rb](../../../db/schema.rb#L1769) | `force: :cascade` |
-| `teams` | [db/schema.rb](../../../db/schema.rb#L1779) | `force: :cascade` |
-| `user_sessions` | [db/schema.rb](../../../db/schema.rb#L1792) | `force: :cascade` |
-| `users` | [db/schema.rb](../../../db/schema.rb#L1812) | `id: :serial, force: :cascade` |
+| `leaves` | [db/schema.rb](../../../db/schema.rb#L1501) | `force: :cascade` |
+| `team_members` | [db/schema.rb](../../../db/schema.rb#L1789) | `force: :cascade` |
+| `teams` | [db/schema.rb](../../../db/schema.rb#L1799) | `force: :cascade` |
+| `user_sessions` | [db/schema.rb](../../../db/schema.rb#L1812) | `force: :cascade` |
+| `users` | [db/schema.rb](../../../db/schema.rb#L1832) | `id: :serial, force: :cascade` |
 
 ## access_tokens
 

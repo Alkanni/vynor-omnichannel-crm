@@ -144,7 +144,7 @@ Ruby entries are lexical class/module and method declarations (including private
 | [app/controllers/super_admin/access_tokens_controller.rb](../../../app/controllers/super_admin/access_tokens_controller.rb) | L1: `class SuperAdmin::AccessTokensController < SuperAdmin::ApplicationController` |
 | [app/controllers/super_admin/agent_bots_controller.rb](../../../app/controllers/super_admin/agent_bots_controller.rb) | L1: `class SuperAdmin::AgentBotsController < SuperAdmin::ApplicationController`<br>L45: `def destroy_avatar`<br>L51: `def scoped_resource` |
 | [app/controllers/super_admin/ai_request_logs_controller.rb](../../../app/controllers/super_admin/ai_request_logs_controller.rb) | L3: `class SuperAdmin::AiRequestLogsController < SuperAdmin::ApplicationController`<br>L10: `def index`<br>L16: `def show`<br>L22: `def filtered_logs` |
-| [app/controllers/super_admin/app_configs_controller.rb](../../../app/controllers/super_admin/app_configs_controller.rb) | L1: `class SuperAdmin::AppConfigsController < SuperAdmin::ApplicationController`<br>L14: `def show`<br>L27: `def create`<br>L47: `def set_config`<br>L51: `def allowed_configs`<br>L75: `def success_notice`<br>L82: `def success_flash`<br>L86: `def restart_required_config_saved?` |
+| [app/controllers/super_admin/app_configs_controller.rb](../../../app/controllers/super_admin/app_configs_controller.rb) | L1: `class SuperAdmin::AppConfigsController < SuperAdmin::ApplicationController`<br>L19: `def show`<br>L32: `def create`<br>L52: `def set_config`<br>L56: `def allowed_configs`<br>L77: `def success_notice`<br>L84: `def success_flash`<br>L88: `def restart_required_config_saved?` |
 | [app/controllers/super_admin/application_controller.rb](../../../app/controllers/super_admin/application_controller.rb) | L7: `class SuperAdmin::ApplicationController < Administrate::ApplicationController`<br>L22: `def order`<br>L31: `def render_vue_component(component_name, props = {})`<br>L42: `def invalid_action_perfomed` |
 | [app/controllers/super_admin/dashboard_controller.rb](../../../app/controllers/super_admin/dashboard_controller.rb) | L1: `class SuperAdmin::DashboardController < SuperAdmin::ApplicationController`<br>L4: `def index`<br>L13: `def dashboard_stats`<br>L27: `def conversations_count_estimate` |
 | [app/controllers/super_admin/installation_configs_controller.rb](../../../app/controllers/super_admin/installation_configs_controller.rb) | L1: `class SuperAdmin::InstallationConfigsController < SuperAdmin::ApplicationController`<br>L24: `def scoped_resource`<br>L28: `def create`<br>L41: `def update`<br>L62: `def resource_params`<br>L70: `def success_flash(resource)`<br>L78: `def restart_required_config?(resource)` |
@@ -798,8 +798,8 @@ Ruby entries are lexical class/module and method declarations (including private
 | [app/views/layouts/_portal_head.html.erb](../../../app/views/layouts/_portal_head.html.erb) | File inventory; see source |
 | [app/views/layouts/_portal_scripts.html.erb](../../../app/views/layouts/_portal_scripts.html.erb) | File inventory; see source |
 | [app/views/layouts/mailer/base.liquid](../../../app/views/layouts/mailer/base.liquid) | File inventory; see source |
-| [app/views/layouts/portal.html+documentation.erb](../../../app/views/layouts/portal.html+documentation.erb) | File inventory; see source |
-| [app/views/layouts/portal.html+plain.erb](../../../app/views/layouts/portal.html+plain.erb) | File inventory; see source |
+| [app/views/layouts/portal.html+documentation.erb](../../../app/views/layouts/portal.html%2Bdocumentation.erb) | File inventory; see source |
+| [app/views/layouts/portal.html+plain.erb](../../../app/views/layouts/portal.html%2Bplain.erb) | File inventory; see source |
 | [app/views/layouts/portal.html.erb](../../../app/views/layouts/portal.html.erb) | File inventory; see source |
 | [app/views/layouts/super_admin/application.html.erb](../../../app/views/layouts/super_admin/application.html.erb) | File inventory; see source |
 | [app/views/layouts/vueapp.html.erb](../../../app/views/layouts/vueapp.html.erb) | File inventory; see source |
@@ -849,7 +849,7 @@ Ruby entries are lexical class/module and method declarations (including private
 | [app/views/public/api/v1/models/hc/_associated_article.json.jbuilder](../../../app/views/public/api/v1/models/hc/_associated_article.json.jbuilder) | File inventory; see source |
 | [app/views/public/api/v1/models/hc/_portal.json.jbuilder](../../../app/views/public/api/v1/models/hc/_portal.json.jbuilder) | File inventory; see source |
 | [app/views/public/api/v1/portals/_article_count.html.erb](../../../app/views/public/api/v1/portals/_article_count.html.erb) | File inventory; see source |
-| [app/views/public/api/v1/portals/_category-block.html+plain.erb](../../../app/views/public/api/v1/portals/_category-block.html+plain.erb) | File inventory; see source |
+| [app/views/public/api/v1/portals/_category-block.html+plain.erb](../../../app/views/public/api/v1/portals/_category-block.html%2Bplain.erb) | File inventory; see source |
 | [app/views/public/api/v1/portals/_category-block.html.erb](../../../app/views/public/api/v1/portals/_category-block.html.erb) | File inventory; see source |
 | [app/views/public/api/v1/portals/_featured_articles.html.erb](../../../app/views/public/api/v1/portals/_featured_articles.html.erb) | File inventory; see source |
 | [app/views/public/api/v1/portals/_footer.html.erb](../../../app/views/public/api/v1/portals/_footer.html.erb) | File inventory; see source |
@@ -858,7 +858,7 @@ Ruby entries are lexical class/module and method declarations (including private
 | [app/views/public/api/v1/portals/_home_categories.html.erb](../../../app/views/public/api/v1/portals/_home_categories.html.erb) | File inventory; see source |
 | [app/views/public/api/v1/portals/_mobile_menu.html.erb](../../../app/views/public/api/v1/portals/_mobile_menu.html.erb) | File inventory; see source |
 | [app/views/public/api/v1/portals/_thumbnail.html.erb](../../../app/views/public/api/v1/portals/_thumbnail.html.erb) | File inventory; see source |
-| [app/views/public/api/v1/portals/_uncategorized-block.html+plain.erb](../../../app/views/public/api/v1/portals/_uncategorized-block.html+plain.erb) | File inventory; see source |
+| [app/views/public/api/v1/portals/_uncategorized-block.html+plain.erb](../../../app/views/public/api/v1/portals/_uncategorized-block.html%2Bplain.erb) | File inventory; see source |
 | [app/views/public/api/v1/portals/_uncategorized-block.html.erb](../../../app/views/public/api/v1/portals/_uncategorized-block.html.erb) | File inventory; see source |
 | [app/views/public/api/v1/portals/articles/_article_body.html.erb](../../../app/views/public/api/v1/portals/articles/_article_body.html.erb) | File inventory; see source |
 | [app/views/public/api/v1/portals/articles/_article_header.html.erb](../../../app/views/public/api/v1/portals/articles/_article_header.html.erb) | File inventory; see source |
@@ -866,11 +866,11 @@ Ruby entries are lexical class/module and method declarations (including private
 | [app/views/public/api/v1/portals/articles/_meta_head.html.erb](../../../app/views/public/api/v1/portals/articles/_meta_head.html.erb) | File inventory; see source |
 | [app/views/public/api/v1/portals/articles/index.html.erb](../../../app/views/public/api/v1/portals/articles/index.html.erb) | File inventory; see source |
 | [app/views/public/api/v1/portals/articles/index.json.jbuilder](../../../app/views/public/api/v1/portals/articles/index.json.jbuilder) | File inventory; see source |
-| [app/views/public/api/v1/portals/articles/show.html+documentation.erb](../../../app/views/public/api/v1/portals/articles/show.html+documentation.erb) | File inventory; see source |
-| [app/views/public/api/v1/portals/articles/show.html+plain.erb](../../../app/views/public/api/v1/portals/articles/show.html+plain.erb) | File inventory; see source |
+| [app/views/public/api/v1/portals/articles/show.html+documentation.erb](../../../app/views/public/api/v1/portals/articles/show.html%2Bdocumentation.erb) | File inventory; see source |
+| [app/views/public/api/v1/portals/articles/show.html+plain.erb](../../../app/views/public/api/v1/portals/articles/show.html%2Bplain.erb) | File inventory; see source |
 | [app/views/public/api/v1/portals/articles/show.html.erb](../../../app/views/public/api/v1/portals/articles/show.html.erb) | File inventory; see source |
 | [app/views/public/api/v1/portals/articles/show.json.jbuilder](../../../app/views/public/api/v1/portals/articles/show.json.jbuilder) | File inventory; see source |
-| [app/views/public/api/v1/portals/categories/_article_list.html+plain.erb](../../../app/views/public/api/v1/portals/categories/_article_list.html+plain.erb) | File inventory; see source |
+| [app/views/public/api/v1/portals/categories/_article_list.html+plain.erb](../../../app/views/public/api/v1/portals/categories/_article_list.html%2Bplain.erb) | File inventory; see source |
 | [app/views/public/api/v1/portals/categories/_article_list.html.erb](../../../app/views/public/api/v1/portals/categories/_article_list.html.erb) | File inventory; see source |
 | [app/views/public/api/v1/portals/categories/_category-block.html.erb](../../../app/views/public/api/v1/portals/categories/_category-block.html.erb) | File inventory; see source |
 | [app/views/public/api/v1/portals/categories/_category-hero.html.erb](../../../app/views/public/api/v1/portals/categories/_category-hero.html.erb) | File inventory; see source |
@@ -878,8 +878,8 @@ Ruby entries are lexical class/module and method declarations (including private
 | [app/views/public/api/v1/portals/categories/_meta_head.html.erb](../../../app/views/public/api/v1/portals/categories/_meta_head.html.erb) | File inventory; see source |
 | [app/views/public/api/v1/portals/categories/index.html.erb](../../../app/views/public/api/v1/portals/categories/index.html.erb) | File inventory; see source |
 | [app/views/public/api/v1/portals/categories/index.json.jbuilder](../../../app/views/public/api/v1/portals/categories/index.json.jbuilder) | File inventory; see source |
-| [app/views/public/api/v1/portals/categories/show.html+documentation.erb](../../../app/views/public/api/v1/portals/categories/show.html+documentation.erb) | File inventory; see source |
-| [app/views/public/api/v1/portals/categories/show.html+plain.erb](../../../app/views/public/api/v1/portals/categories/show.html+plain.erb) | File inventory; see source |
+| [app/views/public/api/v1/portals/categories/show.html+documentation.erb](../../../app/views/public/api/v1/portals/categories/show.html%2Bdocumentation.erb) | File inventory; see source |
+| [app/views/public/api/v1/portals/categories/show.html+plain.erb](../../../app/views/public/api/v1/portals/categories/show.html%2Bplain.erb) | File inventory; see source |
 | [app/views/public/api/v1/portals/categories/show.html.erb](../../../app/views/public/api/v1/portals/categories/show.html.erb) | File inventory; see source |
 | [app/views/public/api/v1/portals/categories/show.json.jbuilder](../../../app/views/public/api/v1/portals/categories/show.json.jbuilder) | File inventory; see source |
 | [app/views/public/api/v1/portals/documentation_layout/_article_card.html.erb](../../../app/views/public/api/v1/portals/documentation_layout/_article_card.html.erb) | File inventory; see source |
@@ -905,11 +905,11 @@ Ruby entries are lexical class/module and method declarations (including private
 | [app/views/public/api/v1/portals/search/_results.html.erb](../../../app/views/public/api/v1/portals/search/_results.html.erb) | File inventory; see source |
 | [app/views/public/api/v1/portals/search/_results_header.html.erb](../../../app/views/public/api/v1/portals/search/_results_header.html.erb) | File inventory; see source |
 | [app/views/public/api/v1/portals/search/_search_handler.html.erb](../../../app/views/public/api/v1/portals/search/_search_handler.html.erb) | File inventory; see source |
-| [app/views/public/api/v1/portals/search/index.html+documentation.erb](../../../app/views/public/api/v1/portals/search/index.html+documentation.erb) | File inventory; see source |
-| [app/views/public/api/v1/portals/search/index.html+plain.erb](../../../app/views/public/api/v1/portals/search/index.html+plain.erb) | File inventory; see source |
+| [app/views/public/api/v1/portals/search/index.html+documentation.erb](../../../app/views/public/api/v1/portals/search/index.html%2Bdocumentation.erb) | File inventory; see source |
+| [app/views/public/api/v1/portals/search/index.html+plain.erb](../../../app/views/public/api/v1/portals/search/index.html%2Bplain.erb) | File inventory; see source |
 | [app/views/public/api/v1/portals/search/index.html.erb](../../../app/views/public/api/v1/portals/search/index.html.erb) | File inventory; see source |
-| [app/views/public/api/v1/portals/show.html+documentation.erb](../../../app/views/public/api/v1/portals/show.html+documentation.erb) | File inventory; see source |
-| [app/views/public/api/v1/portals/show.html+plain.erb](../../../app/views/public/api/v1/portals/show.html+plain.erb) | File inventory; see source |
+| [app/views/public/api/v1/portals/show.html+documentation.erb](../../../app/views/public/api/v1/portals/show.html%2Bdocumentation.erb) | File inventory; see source |
+| [app/views/public/api/v1/portals/show.html+plain.erb](../../../app/views/public/api/v1/portals/show.html%2Bplain.erb) | File inventory; see source |
 | [app/views/public/api/v1/portals/show.html.erb](../../../app/views/public/api/v1/portals/show.html.erb) | File inventory; see source |
 | [app/views/public/api/v1/portals/show.json.jbuilder](../../../app/views/public/api/v1/portals/show.json.jbuilder) | File inventory; see source |
 | [app/views/public/api/v1/portals/sitemap.xml.erb](../../../app/views/public/api/v1/portals/sitemap.xml.erb) | File inventory; see source |
@@ -1069,6 +1069,7 @@ Ruby entries are lexical class/module and method declarations (including private
 | [lib/tasks/social_channels.rake](../../../lib/tasks/social_channels.rake) | File inventory; see source |
 | [lib/tasks/storage_migrations.rake](../../../lib/tasks/storage_migrations.rake) | File inventory; see source |
 | [lib/tasks/swagger.rake](../../../lib/tasks/swagger.rake) | File inventory; see source |
+| [lib/tasks/vynor_preset.rake](../../../lib/tasks/vynor_preset.rake) | File inventory; see source |
 | [lib/test_data.rb](../../../lib/test_data.rb) | L1: `module TestData`<br>L2: `def self.generate`<br>L6: `def self.cleanup` |
 | [lib/test_data/cleanup_service.rb](../../../lib/test_data/cleanup_service.rb) | L1: `class TestData::CleanupService`<br>L4: `class << self`<br>L5: `def call`<br>L24: `def file_exists?`<br>L28: `def log_no_file_found`<br>L32: `def parse_account_ids_from_file`<br>L36: `def delete_accounts(account_ids)`<br>L43: `def log_no_accounts_found`<br>L47: `def delete_data_file` |
 | [lib/test_data/constants.rb](../../../lib/test_data/constants.rb) | L1: `module TestData::Constants` |
@@ -1079,5 +1080,8 @@ Ruby entries are lexical class/module and method declarations (including private
 | [lib/test_data/orchestrator.rb](../../../lib/test_data/orchestrator.rb) | L1: `class TestData::Orchestrator`<br>L2: `class << self`<br>L3: `def call`<br>L25: `class DataGenerationParams`<br>L28: `def initialize(account:, inboxes:, total_contacts_needed:, target_message_count:, display_id_tracker:)`<br>L38: `def cleanup_existing_data`<br>L45: `def set_start_id`<br>L52: `def process_account(account_index)`<br>L78: `def generate_data_for_account(params)`<br>L104: `def log_account_details(account, target_messages, total_contacts, total_convos)` |
 | [lib/url_helper.rb](../../../lib/url_helper.rb) | L2: `module UrlHelper`<br>L3: `def url_valid?(url)` |
 | [lib/vapid_service.rb](../../../lib/vapid_service.rb) | L1: `class VapidService`<br>L2: `def self.public_key`<br>L6: `def self.private_key`<br>L10: `def self.vapid_keys` |
+| [lib/vynor/preset.rb](../../../lib/vynor/preset.rb) | L10: `module Vynor::Preset` |
+| [lib/vynor/preset/exporter.rb](../../../lib/vynor/preset/exporter.rb) | L2: `class Vynor::Preset::Exporter`<br>L3: `def initialize(account:, ai_agents:, dir:)`<br>L9: `def perform`<br>L19: `def manifest`<br>L31: `def installation_configs`<br>L37: `def export_agent(ai_agent)`<br>L47: `def agent_attributes(ai_agent)`<br>L54: `def knowledge_entry(source, slug)`<br>L60: `def catalog(ai_agent, slug)`<br>L70: `def product_entry(product, slug)`<br>L78: `def write_file(attachment, slug, prefix)`<br>L86: `def write(path, data)` |
+| [lib/vynor/preset/importer.rb](../../../lib/vynor/preset/importer.rb) | L4: `class Vynor::Preset::Importer`<br>L5: `def initialize(account:, dir:)`<br>L10: `def perform`<br>L28: `def import_installation_configs(configs)`<br>L34: `def import_labels(labels)`<br>L38: `def import_canned_responses(responses)`<br>L42: `def import_account(attributes)`<br>L50: `def import_agent(slug, attributes)`<br>L66: `def import_catalog(ai_agent, slug, catalog)`<br>L79: `def build_product(ai_agent, slug, entry, options)`<br>L87: `def attach(attachment, slug, file)`<br>L92: `def read(path)` |
 | [lib/webhooks/trigger.rb](../../../lib/webhooks/trigger.rb) | L1: `class Webhooks::Trigger`<br>L5: `class RetryableError < StandardError`<br>L8: `def initialize(status:, message:)`<br>L14: `def initialize(url, payload, webhook_type, secret: nil, delivery_id: nil)`<br>L22: `def self.execute(url, payload, webhook_type, secret: nil, delivery_id: nil)`<br>L26: `def execute`<br>L34: `def handle_failure(error)`<br>L41: `def perform_request`<br>L54: `def request_headers(body)`<br>L65: `def handle_error(error)`<br>L77: `def update_conversation_status(message)`<br>L86: `def create_agent_bot_error_activity(conversation)`<br>L91: `def activity_message_params(conversation, content)`<br>L100: `def update_message_status(error)`<br>L104: `def message`<br>L114: `def message_id`<br>L118: `def webhook_timeout`<br>L125: `def retryable_agent_bot_error?(error)`<br>L129: `def http_status(error)` |
 | [lib/webhooks/twitter.rb](../../../lib/webhooks/twitter.rb) | L3: `class Webhooks::Twitter`<br>L9: `def initialize(params)`<br>L13: `def consume`<br>L19: `def event_name`<br>L23: `def direct_message_events`<br>L27: `def tweet_create_events` |

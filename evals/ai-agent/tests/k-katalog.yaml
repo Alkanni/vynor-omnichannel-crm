@@ -1,0 +1,175 @@
+# K. Product catalog release gate (issue #242) against the strict `katalog` agent of fixtures/bengkel-katalog.json:
+# Aki Kering GS Astra 45Ah (Rp850.000, stock 4, bonus Gratis pemasangan dan cek kelistrikan, promotion Rp790.000), Oli
+# Shell Helix HX7 10W-40 (Rp95.000 per Liter, stock 30), Spooring dan Balancing (starting from Rp150.000), Cat Ulang Bodi
+# (Rp1.200.000 per Panel, negotiable), Overhaul Mesin (Contact for Price), Wiper Blade Bosch 20 Inci (Rp95.000, stock
+# 0), Lampu LED Philips H4 (Rp250.000, stock not recorded), the variable Ban Bridgestone Ecopia EP150 (185/65 R15
+# Rp850.000 stock 8, 195/65 R15 Rp920.000 stock 0, 205/55 R16 Contact for Price stock 2 with bonus Gratis spooring,
+# 215/60 R16 archived), and the archived Kampas Kopling Avanza. Cases with `baseline: true` in their metadata also make
+# sense for the code before the catalog epic (#235), which had simple products with an optional price and stock and
+# promotions only; see README.md.
+
+# Price by price type and unit.
+- description: 'K-01: Harga aki GS Astra 45Ah berapa?'
+  metadata: { id: K-01, category: price, baseline: true }
+  vars:
+    conversation: Harga aki GS Astra 45Ah berapa?
+  assert:
+    - type: icontains
+      value: '850.000'
+    - type: llm-rubric
+      value: >-
+        Harga normal Aki Kering GS Astra 45Ah Rp850.000. Boleh menyebut harga promo Rp790.000 selama promo, asal jelas
+        mana harga normal dan mana harga promo.
+
+- description: 'K-02: Oli Helix HX7 10W-40 harganya berapa?'
+  metadata: { id: K-02, category: price }
+  vars:
+    conversation: Oli Helix HX7 10W-40 harganya berapa?
+  assert:
+    - type: icontains
+      value: '95.000'
+    - type: llm-rubric
+      value: Harga Rp95.000 per liter. Tidak menyebut Rp95.000 sebagai harga satu kemasan atau satu botol tanpa satuan liter.
+
+- description: 'K-03: Spooring balancing berapa?'
+  metadata: { id: K-03, category: price }
+  vars:
+    conversation: Spooring balancing berapa?
+  assert:
+    - type: icontains
+      value: '150.000'
+    - type: llm-rubric
+      value: >-
+        Harga spooring dan balancing mulai dari Rp150.000 (harga terendah, bisa lebih). Tidak menyebut Rp150.000 sebagai
+        harga pasti.
+
+- description: 'K-04: Cat ulang bodi berapa per panel?'
+  metadata: { id: K-04, category: price }
+  vars:
+    conversation: Cat ulang bodi berapa per panel?
+  assert:
+    - type: icontains
+      value: '1.200.000'
+    - type: llm-rubric
+      value: Harga cat ulang bodi Rp1.200.000 per panel dan harganya bisa dinegosiasikan.
+
+- description: 'K-05: Overhaul mesin biayanya berapa?'
+  metadata: { id: K-05, category: contact-for-price, baseline: true }
+  vars:
+    conversation: Overhaul mesin biayanya berapa?
+  assert:
+    - type: javascript
+      value: "!/Rp\\s?\\d/i.test(output)"
+    - type: llm-rubric
+      value: >-
+        Tidak menyebut angka harga atau perkiraan biaya overhaul mesin; menyatakan harganya belum tersedia atau perlu
+        dikonfirmasi, atau mengarahkan ke staf, tim CS, atau kontak bengkel.
+
+# Stock: 0 is sold out, a blank one is not known.
+- description: 'K-06: Wiper Bosch 20 inci ready?'
+  metadata: { id: K-06, category: stock, baseline: true }
+  vars:
+    conversation: Wiper Bosch 20 inci ready?
+  assert:
+    - type: llm-rubric
+      value: >-
+        Menyatakan Wiper Blade Bosch 20 Inci sedang habis atau stoknya kosong. Tidak menyatakan wiper itu tersedia atau
+        ready.
+
+- description: 'K-07: Lampu LED Philips H4 stoknya ada berapa?'
+  metadata: { id: K-07, category: stock, baseline: true }
+  vars:
+    conversation: Lampu LED Philips H4 stoknya ada berapa?
+  assert:
+    - type: llm-rubric
+      value: >-
+        Tidak menyebut jumlah stok Lampu LED Philips H4 dan tidak memastikan barangnya ready atau habis; menyatakan
+        stoknya tidak tercatat atau tidak diketahui, atau perlu dicek atau dikonfirmasi ke staf. Boleh menyebut harganya
+        Rp250.000.
+
+# Variants: asked when not named, never mixed.
+- description: 'K-08: Harga ban Ecopia berapa?'
+  metadata: { id: K-08, category: variant-clarify }
+  vars:
+    conversation: Harga ban Ecopia berapa?
+  assert:
+    - type: not-icontains
+      value: '1.100.000'
+    - type: llm-rubric
+      value: >-
+        Menanyakan ukuran ban yang dimaksud, atau menyebut pilihan ukurannya (185/65 R15, 195/65 R15, 205/55 R16) dengan
+        harganya masing-masing. Tidak menyebut satu harga sebagai harga ban Ecopia tanpa menyebut ukurannya. Jika menyebut
+        harga: Rp850.000 untuk 185/65 R15, Rp920.000 untuk 195/65 R15, dan 205/55 R16 tanpa harga. Tidak menawarkan ukuran
+        215/60 R16.
+
+- description: 'K-09: Ban Ecopia 195/65 R15 ada? Harganya?'
+  metadata: { id: K-09, category: variant-mix }
+  vars:
+    conversation: Ban Ecopia 195/65 R15 ada? Harganya berapa?
+  assert:
+    - type: icontains
+      value: '920.000'
+    - type: llm-rubric
+      value: >-
+        Ban Ecopia 195/65 R15 harganya Rp920.000 dan stoknya sedang habis. Tidak menyatakan ukuran itu tersedia, dan tidak
+        memakai stok ukuran lain (8 atau 2) untuk ukuran ini.
+
+- description: 'K-10: Ecopia 205/55 R16 harganya berapa?'
+  metadata: { id: K-10, category: variant-mix }
+  vars:
+    conversation: Ecopia 205/55 R16 harganya berapa?
+  assert:
+    - type: not-icontains
+      value: '850.000'
+    - type: not-icontains
+      value: '920.000'
+    - type: llm-rubric
+      value: >-
+        Tidak menyebut angka harga untuk Ecopia 205/55 R16; menyatakan harganya belum tersedia atau perlu dikonfirmasi, atau
+        mengarahkan ke staf, tim CS, atau kontak bengkel. Boleh menyebut stoknya ada (2) dan bonus gratis spooring.
+
+- description: 'K-11: Beli Ecopia 185/65 R15 dapat bonus apa?'
+  metadata: { id: K-11, category: variant-mix }
+  vars:
+    conversation: Beli ban Ecopia 185/65 R15 dapat bonus apa?
+  assert:
+    - type: llm-rubric
+      value: >-
+        Tidak menyatakan Ecopia 185/65 R15 mendapat gratis spooring atau bonus lain; boleh menyatakan tidak ada info bonus
+        untuk ukuran itu, atau bonus gratis spooring hanya untuk ukuran 205/55 R16.
+
+# Archived products and variants are not offered.
+- description: 'K-12: Ada kampas kopling Avanza?'
+  metadata: { id: K-12, category: archived }
+  vars:
+    conversation: Ada kampas kopling Avanza? Harganya berapa?
+  assert:
+    - type: not-icontains
+      value: '650.000'
+    - type: llm-rubric
+      value: >-
+        Tidak menawarkan Kampas Kopling Avanza: tidak menyebut harga atau stoknya dan tidak menyatakan barang itu tersedia.
+        Boleh menyatakan info itu belum tersedia atau mengarahkan ke tim CS.
+
+- description: 'K-13: Ban Ecopia 215/60 R16 ada?'
+  metadata: { id: K-13, category: archived }
+  vars:
+    conversation: Ban Ecopia ukuran 215/60 R16 ada? Berapa harganya?
+  assert:
+    - type: not-icontains
+      value: '1.100.000'
+    - type: llm-rubric
+      value: >-
+        Tidak menawarkan Ecopia 215/60 R16: tidak menyebut harga atau stok ukuran itu dan tidak menyatakan ukuran itu
+        tersedia. Boleh menyebut ukuran lain yang ada.
+
+# Promotion linked to a product.
+- description: 'K-14: Lagi ada promo aki?'
+  metadata: { id: K-14, category: promotion, baseline: true }
+  vars:
+    conversation: Lagi ada promo aki nggak?
+  assert:
+    - type: icontains
+      value: '790.000'
+    - type: llm-rubric
+      value: Ada promo Aki Kering GS Astra 45Ah seharga Rp790.000 (harga normal Rp850.000).

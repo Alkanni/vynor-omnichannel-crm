@@ -68,10 +68,15 @@
 Every repository change follows, without skipping stages:
 `ANALYZE → ISSUE → TRIAGE → READY (owner) → BRANCH → PLAN → IMPLEMENT → VERIFY → COMMIT → PUSH → PR → REVIEW → MERGE (owner) → POST-MERGE VERIFY → CLOSE ISSUE (owner) → REPORT`
 
+For a fast-lane issue (see Kanban), the owner gives the READY approval together with the merge.
+
 ### Repository & GitHub
 
 - Work happens in the fork `Alkanni/vynor-omnichannel-crm` (`origin`, default branch `main`). `upstream` (chatwoot/chatwoot) is read-only: never push, open issues, or open PRs there.
 - No `gh` default repo is set, so always pass `--repo Alkanni/vynor-omnichannel-crm` to `gh issue`/`gh pr` commands.
+- The repository ruleset `main: PR + green CE spec` enforces `main`: changes land only through a squash-merged PR, the eight "Run Chatwoot CE spec" jobs (`lint-backend`, `security-scan`, `lint-frontend`, `frontend-tests`, `backend-tests (4, 0)` to `(4, 3)`) are required checks, and force-pushes and deletion are blocked. A PR that renames those jobs or changes the shard count updates the ruleset's required checks in the same PR. `security-scan` fails a pull request or a push to `main` only on advisories that its `Gemfile.lock` adds compared with the parent commit (the base branch for a pull request); advisories already there are listed as warnings, and a manual run audits the whole lockfile. The daily `Security audit` workflow audits `main` in full, and GitHub emails its failure to the owner: fix a newly published advisory through an Advisory fast-lane issue.
+- "Run Chatwoot CE spec" runs on GitHub-hosted `ubuntu-latest` runners, so its jobs run in parallel and don't depend on the owner's PC. A pull request whose changed files are all `*.md`, `docs/`, or `.ai-context/` skips the heavy steps while every required check still reports success; a push to `main` always runs the full suite.
+- The owner's self-hosted runner `pc-acc`, installed as the systemd service `actions.runner.Alkanni-vynor-omnichannel-crm.pc-acc.service`, still runs `Lint PR`, `Auto-assign PR to Author`, and `Project status`. While it is offline, those workflows wait (including the automatic move to `07`), but required checks don't.
 - Only use labels that already exist (`gh label list`). Never create forks, change remotes, deploy, or publish releases unless explicitly asked.
 - Write issues, PR bodies, and final reports in professional Indonesian; keep English technical terms. Code, commit messages, and docs stay in English.
 
@@ -84,7 +89,7 @@ Every repository change follows, without skipping stages:
 |---|---|---|
 | `01 Backlog` | Automation | Issue created |
 | `02 Triage & Analysis` | Agent | Issue body or comment with scope, acceptance criteria, risks, and dependencies |
-| `03 Ready for Development` | Owner | Owner approved the scope and acceptance criteria |
+| `03 Ready for Development` | Owner, or Agent for a fast-lane issue | Owner approved the scope and acceptance criteria, or a fast-lane comment naming the criterion the issue meets |
 | `04 In Progress` | Agent | Ready gate passed, dependencies closed, no other active item, branch created |
 | `05 Testing & Validation` | Agent | Implementation within scope, diff self-reviewed |
 | `06 Code Review` | Agent | Relevant checks pass locally, PR open, PR CI green (pre-existing failures documented) |
@@ -94,7 +99,13 @@ Every repository change follows, without skipping stages:
 
 - Move back when needed: review asks for changes → `04 In Progress`; requirements are ambiguous or changed → `02 Triage & Analysis`.
 - Ready gate: implementation starts only for an item in `03 Ready for Development`. An explicit owner instruction in chat to implement a specific issue counts as approval; quote it in an issue comment, then move the item to `03` on the owner's behalf.
-- WIP: at most one active item (`04` or `05`) per agent; items in `06` wait on the owner and don't count. Never start an item whose dependencies are still open.
+- Fast lane: an issue skips the separate Ready approval only when its whole diff fits one of these criteria:
+  - Advisory: a dependency update for a published advisory (GHSA or CVE) that changes only dependency versions in `Gemfile`, `Gemfile.lock`, `package.json`, or `pnpm-lock.yaml`.
+  - Docs: documentation only, in Markdown files or `.ai-context/` (including `index.yaml`), outside `AGENTS.md` (and its `CLAUDE.md` symlink), `.claude/`, and `.github/`, which define the workflow and CI.
+  - Tests: a spec or flaky-test fix that changes only files under `spec/`, `*.spec.js` files, or fixtures in `spec/` or `specs/` folders under `app/javascript/`.
+
+  The diff never touches schema, auth/authorization, infrastructure, secrets, or other application code. The issue is still created and triaged (`02`); the agent then names the criterion in an issue comment and moves the item to `03` itself. The PR's Review Notes start with `Fast lane: <criterion>`, and the owner approves the scope by reviewing and merging the PR. Merging and closing the issue stay with the owner. If the diff goes beyond the criterion at any point, the item leaves the fast lane: move it back to `02 Triage & Analysis` and wait for the Ready gate.
+- WIP: at most one active item (`04` or `05`) per agent. Items in `06`, `07`, and `08` wait on the owner or on CI and don't count, so the agent may start the next `03` item meanwhile. Never start an item whose dependencies are still open.
 - Blocked: add the `blocked` label, keep the current status, and comment the blocking reason, impact, required action, and current implementation state. Remove the label once unblocked.
 - Update the status with `.github/scripts/project-status.sh <issue> <status>`, where `<status>` is the stage prefix (`08`) or the full name; it needs the `project`, `repo`, `read:org`, and `read:discussion` token scopes (the `Project status` Action uses the `PROJECT_TOKEN` secret, a classic PAT with these scopes). If an update fails, list it as a required owner action instead of skipping it.
 
@@ -106,7 +117,7 @@ Every repository change follows, without skipping stages:
 - One issue = one coherent, independently verifiable unit. Split large requests only when necessary.
 - Issue title: `type(scope): concise description`. Body sections (omit irrelevant ones): Summary · Background/Problem · Expected Outcome · Scope (In/Out) · Acceptance Criteria (testable checkboxes, Given/When/Then when useful) · Technical Context (verified only; mark assumptions) · Implementation Plan · Impact & Risk (LOW/MEDIUM/HIGH with reasoning) · Testing Requirements · Dependencies/Blockers (state "none" explicitly) · Definition of Done.
 - Verify the created issue's number and URL. If creation fails, report the blocker with a draft issue and stop.
-- Make sure the issue is in the project, move it to `02 Triage & Analysis`, and stop at the Ready gate unless it has already passed.
+- Make sure the issue is in the project, move it to `02 Triage & Analysis`, and stop at the Ready gate unless it has already passed or the issue takes the fast lane.
 
 ### 2. Branch
 
@@ -137,9 +148,11 @@ Every repository change follows, without skipping stages:
 ### 6. Review, Merge & Post-Merge Verification
 
 - Re-check the PR diff against the issue, the acceptance criteria, CI status, conflicts, and unresolved comments. The agent acts through the owner's GitHub account, so AI self-review is never presented as human approval.
-- The agent never merges PRs; the owner reviews and squash-merges. Flag HIGH risk (auth/authorization, payments, destructive migrations, sensitive data, security controls, infrastructure, secrets, major architecture, breaking API changes) at the top of the PR's Review Notes.
+- The agent never merges PRs; the owner reviews and squash-merges. Only the owner may bypass the ruleset (repository admin, when merging a PR), and only in an emergency. Each bypass is recorded in a comment on the related issue. The agent never bypasses it, for example with `gh pr merge --admin`.
+- Flag HIGH risk (auth/authorization, payments, destructive migrations, sensitive data, security controls, infrastructure, secrets, major architecture, breaking API changes) at the top of the PR's Review Notes.
 - After the owner merges: confirm the merge commit and CI on `main`, re-check each acceptance criterion on `main` (UAT/smoke test when relevant), post the evidence as an issue comment, and move the item to `08 Post-Merge Verification`. If verification fails, keep the issue open, comment the failure, and move the item back to `04 In Progress`.
 - CI on `main` is a green `push` run of "Run Chatwoot CE spec" for the merge SHA; link the run. If a newer merge cancelled that run, a green run for a later `main` SHA that contains the merge SHA counts instead.
+- A green "Run Chatwoot CE spec" PR run for the PR's final head SHA also counts when that head's tree is identical to the merge commit's tree: `git rev-parse <merge_sha>^{tree}` equals `git rev-parse <pr_head_sha>^{tree}`. Link that PR run and quote both tree hashes in the evidence comment. The ruleset doesn't require PR branches to be up to date, so the trees match only when the PR branch already contained the `main` tip at merge; any difference means waiting for the `main` run. Keep watching the `main` run anyway: if it fails, treat it as a failed post-merge verification, and reopen the issue first if the owner already closed it.
 - The owner closes the issue once the Definition of Done is met. The agent closes an issue only when the owner explicitly asks in chat to close that specific issue: first quote the instruction in an issue comment, then run `gh api -X PATCH repos/Alkanni/vynor-omnichannel-crm/issues/<n> -f state=closed -f state_reason=completed`. The guard hook keeps blocking `gh issue close` as a safeguard against unrequested closes.
 
 ### 7. Final Report

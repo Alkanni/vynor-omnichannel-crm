@@ -1,10 +1,12 @@
 # VYNOR AI Agent
 
-Source baseline: `738194673ed506c86d77695760f0a851857b3502`. Navigation reviewed on 8 December 2026; method: static source analysis. The current atlas supersedes the former mixed-baseline notes at this path. Git history preserves those historical notes.
+Source baseline: `892b4e08081e78e8a20d743f998c13a0183fca96`. Navigation reviewed on 14 December 2026; method: static source analysis. The current atlas supersedes the former mixed-baseline notes at this path. Git history preserves those historical notes.
 
 The fork AiAgent is independent of removed Enterprise Captain. The current map covers scope checks, retrieval, validation, actions, handoff, takeover/restore, product/promotion knowledge, bookings, request logs and provider boundaries. Follow the code traceability table and generated source-ai catalog for methods.
 
 After #254/#255, Behavior has no application character cap; other fields retain their validations. See the atlas domain guide for the model exemption and General page changes. This does not remove provider context limits.
+
+The [catalog lifecycle and spreadsheet map](../../docs/architecture/flows.md#catalog-spreadsheet-exchange) covers conversion, variant moves, import preview/history and Smart Export. The [catalog rollout guide](../../docs/ai-agent-product-catalog-rollout.md) records the schema changes and release evaluation.
 
 - [Current guide](../../docs/architecture/flows.md)
 - [Atlas entry point](../../docs/architecture/README.md)

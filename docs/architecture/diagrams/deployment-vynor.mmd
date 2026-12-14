@@ -1,0 +1,16 @@
+flowchart LR
+  main["GitHub main / manual dispatch"] --> build["Publish image workflow"]
+  build --> ghcr[("GHCR image tags")]
+  browser["Browser / channel provider"] -->|HTTPS| proxy["Caddy"]
+  subgraph host["VYNOR Compose kit"]
+    image["Configured VYNOR image"]
+    proxy --> rails["Rails web"]
+    worker["Sidekiq worker"]
+    db[("PostgreSQL + pgvector")]
+    redis[("Redis")]
+    storage[("Shared attachment volume")]
+    rails --> db & redis & storage
+    worker --> db & redis & storage
+    image --> rails & worker
+  end
+  ghcr --> image

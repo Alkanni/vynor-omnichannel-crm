@@ -8,26 +8,26 @@ The implicit primary key is NOT NULL; its type defaults to Rails bigint unless t
 |---|---|---|
 | `account_saml_settings` | [db/schema.rb](../../../db/schema.rb#L31) | `force: :cascade` |
 | `agent_capacity_policies` | [db/schema.rb](../../../db/schema.rb#L139) | `force: :cascade` |
-| `applied_slas` | [db/schema.rb](../../../db/schema.rb#L432) | `force: :cascade` |
-| `article_embeddings` | [db/schema.rb](../../../db/schema.rb#L446) | `force: :cascade` |
-| `calls` | [db/schema.rb](../../../db/schema.rb#L603) | `force: :cascade` |
-| `captain_assistant_responses` | [db/schema.rb](../../../db/schema.rb#L690) | `force: :cascade` |
-| `captain_assistants` | [db/schema.rb](../../../db/schema.rb#L709) | `force: :cascade` |
-| `captain_custom_tools` | [db/schema.rb](../../../db/schema.rb#L721) | `force: :cascade` |
-| `captain_documents` | [db/schema.rb](../../../db/schema.rb#L740) | `force: :cascade` |
-| `captain_faq_observations` | [db/schema.rb](../../../db/schema.rb#L761) | `force: :cascade` |
-| `captain_faq_suggestions` | [db/schema.rb](../../../db/schema.rb#L777) | `force: :cascade` |
-| `captain_inboxes` | [db/schema.rb](../../../db/schema.rb#L794) | `force: :cascade` |
-| `captain_message_reports` | [db/schema.rb](../../../db/schema.rb#L804) | `force: :cascade` |
-| `captain_scenarios` | [db/schema.rb](../../../db/schema.rb#L819) | `force: :cascade` |
-| `companies` | [db/schema.rb](../../../db/schema.rb#L1038) | `force: :cascade` |
-| `conversation_outcomes` | [db/schema.rb](../../../db/schema.rb#L1101) | `force: :cascade` |
-| `copilot_messages` | [db/schema.rb](../../../db/schema.rb#L1194) | `force: :cascade` |
-| `copilot_threads` | [db/schema.rb](../../../db/schema.rb#L1205) | `force: :cascade` |
-| `custom_roles` | [db/schema.rb](../../../db/schema.rb#L1267) | `force: :cascade` |
-| `inbox_capacity_limits` | [db/schema.rb](../../../db/schema.rb#L1398) | `force: :cascade` |
-| `sla_events` | [db/schema.rb](../../../db/schema.rb#L1713) | `force: :cascade` |
-| `sla_policies` | [db/schema.rb](../../../db/schema.rb#L1730) | `force: :cascade` |
+| `applied_slas` | [db/schema.rb](../../../db/schema.rb#L452) | `force: :cascade` |
+| `article_embeddings` | [db/schema.rb](../../../db/schema.rb#L466) | `force: :cascade` |
+| `calls` | [db/schema.rb](../../../db/schema.rb#L623) | `force: :cascade` |
+| `captain_assistant_responses` | [db/schema.rb](../../../db/schema.rb#L710) | `force: :cascade` |
+| `captain_assistants` | [db/schema.rb](../../../db/schema.rb#L729) | `force: :cascade` |
+| `captain_custom_tools` | [db/schema.rb](../../../db/schema.rb#L741) | `force: :cascade` |
+| `captain_documents` | [db/schema.rb](../../../db/schema.rb#L760) | `force: :cascade` |
+| `captain_faq_observations` | [db/schema.rb](../../../db/schema.rb#L781) | `force: :cascade` |
+| `captain_faq_suggestions` | [db/schema.rb](../../../db/schema.rb#L797) | `force: :cascade` |
+| `captain_inboxes` | [db/schema.rb](../../../db/schema.rb#L814) | `force: :cascade` |
+| `captain_message_reports` | [db/schema.rb](../../../db/schema.rb#L824) | `force: :cascade` |
+| `captain_scenarios` | [db/schema.rb](../../../db/schema.rb#L839) | `force: :cascade` |
+| `companies` | [db/schema.rb](../../../db/schema.rb#L1058) | `force: :cascade` |
+| `conversation_outcomes` | [db/schema.rb](../../../db/schema.rb#L1121) | `force: :cascade` |
+| `copilot_messages` | [db/schema.rb](../../../db/schema.rb#L1214) | `force: :cascade` |
+| `copilot_threads` | [db/schema.rb](../../../db/schema.rb#L1225) | `force: :cascade` |
+| `custom_roles` | [db/schema.rb](../../../db/schema.rb#L1287) | `force: :cascade` |
+| `inbox_capacity_limits` | [db/schema.rb](../../../db/schema.rb#L1418) | `force: :cascade` |
+| `sla_events` | [db/schema.rb](../../../db/schema.rb#L1733) | `force: :cascade` |
+| `sla_policies` | [db/schema.rb](../../../db/schema.rb#L1750) | `force: :cascade` |
 
 ## account_saml_settings
 

@@ -2,7 +2,7 @@
 
 An evidence-based, as-is map of the VYNOR omnichannel customer-service application. Start here for business orientation; follow the source catalogs for implementation navigation.
 
-- Source baseline: `738194673ed506c86d77695760f0a851857b3502` (fork `main`, 8 December 2026).
+- Source baseline: `892b4e08081e78e8a20d743f998c13a0183fca96` (fork `main`, 14 December 2026).
 - Method: static reading of source, schema, configuration and git/GitHub history. No application boot, production inspection, load test or end-to-end execution is asserted by this atlas.
 - **VERIFIED-SOURCE** means a claim was checked in source; **INFERRED** means an analyst's interpretation; **UNKNOWN** means evidence is missing. Generated inventories establish presence, not correctness or reachability.
 - The [review manifest](manifest.json) records exact source fingerprints and review provenance per area. A baseline date alone is not a freshness guarantee: run `python3 scripts/architecture/atlas.py check` from the repository root.
@@ -30,7 +30,7 @@ VYNOR receives customer messages through channel-specific inboxes, associates co
 
 The package still identifies its Chatwoot lineage as 4.18.0. The current Gemfile pins Ruby 3.4.4 / Rails 8.1.4.1. The fork has substantial changes. There are **no tracked files under `enterprise/`** at this baseline: retained extension hooks, frontend pages and legacy tables do not mean Enterprise Captain, billing, SAML, SLA or premium features are operational. The independently implemented `AiAgent` is not `Captain::Assistant`.
 
-The schema contains 111 table declarations. That includes framework and legacy tables. The dictionary covers them all without treating each as a current capability. Deployment settings, tenant feature flags, provider credentials, enabled channels and production data are **UNKNOWN** unless explicitly verified elsewhere.
+The schema contains 112 table declarations. That includes framework and legacy tables. The dictionary covers them all without treating each as a current capability. Deployment settings, tenant feature flags, provider credentials, enabled channels and production data are **UNKNOWN** unless explicitly verified elsewhere.
 
 ## Coverage contract
 

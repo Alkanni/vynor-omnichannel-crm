@@ -28,6 +28,16 @@ classDiagram
   class CatalogLifecycle {
     +archive!()
     +restore!()
+    +convert!()
+    +move!()
+  }
+  class ProductImport {
+    +status
+    +expires_at
+    +expired?()
+  }
+  class ImportExecutor {
+    +perform()
   }
   class KnowledgeChunk {
     +chunkable_type
@@ -44,9 +54,12 @@ classDiagram
   }
   AiAgent "1" --> "0..*" AiAgentInbox
   AiAgent "1" --> "0..*" Product
+  AiAgent "1" --> "0..*" ProductImport
   AiAgent "1" --> "0..*" KnowledgeChunk
   Product "0..1" --> "0..*" Product : parent / variants
   CatalogLifecycle --> Product : locks and mutates
+  ImportExecutor --> ProductImport : records results
+  ImportExecutor --> Product : saves valid groups
   ReplyGenerator --> AiAgent : configuration
   ReplyGenerator --> KnowledgeChunk : retrieved context
   ConversationSession --> AiAgent

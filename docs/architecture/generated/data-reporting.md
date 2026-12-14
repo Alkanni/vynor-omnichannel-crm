@@ -6,11 +6,11 @@ The implicit primary key is NOT NULL; its type defaults to Rails bigint unless t
 
 | Table | Source | Table options |
 |---|---|---|
-| `notification_settings` | [db/schema.rb](../../../db/schema.rb#L1570) | `force: :cascade` |
-| `notification_subscriptions` | [db/schema.rb](../../../db/schema.rb#L1580) | `force: :cascade` |
-| `notifications` | [db/schema.rb](../../../db/schema.rb#L1591) | `force: :cascade` |
-| `reporting_events` | [db/schema.rb](../../../db/schema.rb#L1675) | `force: :cascade` |
-| `reporting_events_rollups` | [db/schema.rb](../../../db/schema.rb#L1697) | `force: :cascade` |
+| `notification_settings` | [db/schema.rb](../../../db/schema.rb#L1590) | `force: :cascade` |
+| `notification_subscriptions` | [db/schema.rb](../../../db/schema.rb#L1600) | `force: :cascade` |
+| `notifications` | [db/schema.rb](../../../db/schema.rb#L1611) | `force: :cascade` |
+| `reporting_events` | [db/schema.rb](../../../db/schema.rb#L1695) | `force: :cascade` |
+| `reporting_events_rollups` | [db/schema.rb](../../../db/schema.rb#L1717) | `force: :cascade` |
 
 ## notification_settings
 

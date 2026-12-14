@@ -6,10 +6,40 @@ The implicit primary key is NOT NULL; its type defaults to Rails bigint unless t
 
 | Table | Source | Table options |
 |---|---|---|
-| `ai_agent_product_options` | [db/schema.rb](../../../db/schema.rb#L236) | `force: :cascade` |
-| `ai_agent_products` | [db/schema.rb](../../../db/schema.rb#L248) | `force: :cascade` |
-| `ai_agent_promotion_products` | [db/schema.rb](../../../db/schema.rb#L286) | `force: :cascade` |
-| `ai_agent_promotions` | [db/schema.rb](../../../db/schema.rb#L295) | `force: :cascade` |
+| `ai_agent_product_imports` | [db/schema.rb](../../../db/schema.rb#L236) | `force: :cascade` |
+| `ai_agent_product_options` | [db/schema.rb](../../../db/schema.rb#L257) | `force: :cascade` |
+| `ai_agent_products` | [db/schema.rb](../../../db/schema.rb#L269) | `force: :cascade` |
+| `ai_agent_promotion_products` | [db/schema.rb](../../../db/schema.rb#L306) | `force: :cascade` |
+| `ai_agent_promotions` | [db/schema.rb](../../../db/schema.rb#L315) | `force: :cascade` |
+
+## ai_agent_product_imports
+
+| Column | Type | Nullable | Options: default, precision, limit, etc. |
+|---|---|---|---|
+| `id` | bigint (implicit primary key) | no | generated identity/sequence |
+| `account_id` | `bigint` | no | `null: false` |
+| `ai_agent_id` | `bigint` | no | `null: false` |
+| `user_id` | `bigint` | yes | `` |
+| `filename` | `string` | no | `null: false` |
+| `file_format` | `string` | no | `null: false` |
+| `status` | `string` | no | `null: false` |
+| `summary` | `jsonb` | no | `default: {}, null: false` |
+| `rows` | `jsonb` | no | `default: [], null: false` |
+| `groups` | `jsonb` | no | `default: [], null: false` |
+| `expires_at` | `datetime` | no | `null: false` |
+| `confirmed_at` | `datetime` | yes | `` |
+| `completed_at` | `datetime` | yes | `` |
+| `created_at` | `datetime` | no | `null: false` |
+| `updated_at` | `datetime` | no | `null: false` |
+
+Indexes / check constraints / outgoing physical foreign keys:
+
+```ruby
+t.index ["account_id"], name: "index_ai_agent_product_imports_on_account_id"
+t.index ["ai_agent_id", "status"], name: "index_ai_agent_product_imports_on_ai_agent_id_and_status"
+t.check_constraint "file_format::text = ANY (ARRAY['xlsx'::character varying, 'csv'::character varying]::text[])", name: "ai_agent_product_imports_file_format"
+t.check_constraint "status::text = ANY (ARRAY['previewed'::character varying, 'queued'::character varying, 'processing'::character varying, 'completed'::character varying, 'failed'::character varying]::text[])", name: "ai_agent_product_imports_status"
+```
 
 ## ai_agent_product_options
 
@@ -41,7 +71,6 @@ t.check_constraint "kind::text = ANY (ARRAY['brand'::character varying, 'categor
 | `name` | `string` | yes | `` |
 | `description` | `text` | yes | `` |
 | `price` | `decimal` | yes | `precision: 15, scale: 2` |
-| `weight` | `integer` | yes | `` |
 | `stock` | `integer` | yes | `` |
 | `created_at` | `datetime` | no | `null: false` |
 | `updated_at` | `datetime` | no | `null: false` |

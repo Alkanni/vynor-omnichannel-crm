@@ -1,6 +1,6 @@
 # Verification and owner walkthrough
 
-Baseline: `738194673ed506c86d77695760f0a851857b3502`. This page records documentation verification; application runtime/UAT was not executed for this documentation-only task. PR CI results are linked in the PR/issue, because workflow runs occur after the documentation commit.
+Baseline: `892b4e08081e78e8a20d743f998c13a0183fca96`. This page records documentation verification; application runtime/UAT was not executed for this documentation-only task. PR CI results are linked in the PR/issue, because workflow runs occur after the documentation commit.
 
 ## Acceptance evidence map
 
@@ -8,9 +8,9 @@ Baseline: `738194673ed506c86d77695760f0a851857b3502`. This page records document
 |---|---|
 | AC1 baseline and confidence | README, manifest full SHAs/content fingerprints, risks |
 | AC2 all areas/tables | Domains capability matrix and generated coverage/source inventories |
-| AC3 editable and rendered views | 38 Mermaid sources with SVG renders: C4, UML-semantics use case, class/sequence, ERD and flowchart |
+| AC3 editable and rendered views | 40 Mermaid sources with SVG renders: C4, UML-semantics use case, class/sequence, ERD and flowchart |
 | AC4 traceability | Code map and eight main flow sections with source links and failure outcomes |
-| AC5 persistence | All 111 tables in per-domain dictionaries; 12 physical FKs separate from ORM catalog |
+| AC5 persistence | All 112 tables in per-domain dictionaries; 12 physical FKs separate from ORM catalog |
 | AC6 VYNOR changes and legacy | AI/bookings/catalog/promotion/campaign flows, domain availability, historical Enterprise navigation |
 | AC7 methodology | Candidate DDD context map, glossary, ADR index/template, iterative maintenance contract |
 | AC8 consistency | Atlas check, deterministic generation, diagram render/inspection, local link/provenance validation, diff check |
@@ -20,6 +20,8 @@ Baseline: `738194673ed506c86d77695760f0a851857b3502`. This page records document
 ## Documentation checks
 
 During PR preparation, main advanced through #255. Before refreshing receipts, the checker rejected AI/frontend source drift and the stale AI inventory. The four-file upstream delta was reviewed: Behavior validation/UI limits and their existing specs changed; relationships, reply sequencing and schema did not. The atlas baseline/navigation and Behavior traceability were updated, then the inventory and affected review receipts were refreshed. No new runtime change was authored in this documentation PR.
+
+The 14 December refresh incorporates the catalog lifecycle, import/export, schema, deployment/preset and CI changes through #285. The checker rejected six changed source groups before refresh. The updated atlas traces the spreadsheet and deployment flows and includes the product import table in the physical and ORM views. The checkout evidence still leaves live deployment and business acceptance open.
 
 Results of actual local checks are recorded in the PR Verification section and issue evidence comment. The following are reproducible commands, not an assertion that a future checkout passes:
 

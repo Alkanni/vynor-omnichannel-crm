@@ -30,7 +30,8 @@ Refs #
 - [ ] Regenerated inventory, rendered/inspected changed diagrams, and ran `python3 scripts/architecture/atlas.py check`.
 - [ ] Committed the source-review receipt with the corresponding source and documentation changes.
 
-
 ## Risks/Limitations & Rollback
 
 ## Review Notes
+
+<!-- Jalur cepat: mulai dengan "Fast lane: <criterion>" (Advisory, Docs, atau Tests; lihat AGENTS.md). Merge oleh pemilik sekaligus menjadi persetujuan Ready. -->

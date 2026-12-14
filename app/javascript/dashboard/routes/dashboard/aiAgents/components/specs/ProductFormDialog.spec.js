@@ -85,7 +85,7 @@ describe('ProductFormDialog', () => {
     });
   });
 
-  it('asks for a SKU, blank to generate one, and sends the catalog fields of a new product without weight', async () => {
+  it('asks for a SKU, blank to generate one, and sends the catalog fields of a new product', async () => {
     AiAgentKnowledgeAPI.createProduct.mockResolvedValue({});
     const wrapper = mountDialog();
     wrapper.vm.open();

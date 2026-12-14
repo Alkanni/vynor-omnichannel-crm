@@ -20,6 +20,7 @@ Ruby entries are lexical class/module and method declarations (including private
 | [.github/screenshots/dashboard.png](../../../.github/screenshots/dashboard.png) | File inventory; see source |
 | [.github/screenshots/header-dark.png](../../../.github/screenshots/header-dark.png) | File inventory; see source |
 | [.github/screenshots/header.png](../../../.github/screenshots/header.png) | File inventory; see source |
+| [.github/scripts/bundle_audit_diff.rb](../../../.github/scripts/bundle_audit_diff.rb) | L9: `def findings(path)`<br>L16: `def describe(result)` |
 | [.github/scripts/ghsa_linear_sync.py](../../../.github/scripts/ghsa_linear_sync.py) | File inventory; see source |
 | [.github/scripts/project-status.sh](../../../.github/scripts/project-status.sh) | File inventory; see source |
 | [.github/workflows/architecture.yml](../../../.github/workflows/architecture.yml) | File inventory; see source |
@@ -35,8 +36,10 @@ Ruby entries are lexical class/module and method declarations (including private
 | [.github/workflows/publish_codespace_image.yml](../../../.github/workflows/publish_codespace_image.yml) | File inventory; see source |
 | [.github/workflows/publish_ee_docker.yml](../../../.github/workflows/publish_ee_docker.yml) | File inventory; see source |
 | [.github/workflows/publish_foss_docker.yml](../../../.github/workflows/publish_foss_docker.yml) | File inventory; see source |
+| [.github/workflows/publish_vynor_image.yml](../../../.github/workflows/publish_vynor_image.yml) | File inventory; see source |
 | [.github/workflows/run_foss_spec.yml](../../../.github/workflows/run_foss_spec.yml) | File inventory; see source |
 | [.github/workflows/run_mfa_spec.yml](../../../.github/workflows/run_mfa_spec.yml) | File inventory; see source |
+| [.github/workflows/security_audit.yml](../../../.github/workflows/security_audit.yml) | File inventory; see source |
 | [.github/workflows/size-limit.yml](../../../.github/workflows/size-limit.yml) | File inventory; see source |
 | [.github/workflows/stale.yml](../../../.github/workflows/stale.yml) | File inventory; see source |
 | [.github/workflows/test_docker_build.yml](../../../.github/workflows/test_docker_build.yml) | File inventory; see source |
@@ -247,6 +250,140 @@ Ruby entries are lexical class/module and method declarations (including private
 | [config/spring.rb](../../../config/spring.rb) | File inventory; see source |
 | [config/storage.yml](../../../config/storage.yml) | File inventory; see source |
 | [config/vite.json](../../../config/vite.json) | File inventory; see source |
+| [deploy/vynor/.env.example](../../../deploy/vynor/.env.example) | File inventory; see source |
+| [deploy/vynor/.gitignore](../../../deploy/vynor/.gitignore) | File inventory; see source |
+| [deploy/vynor/CHECKLIST.md](../../../deploy/vynor/CHECKLIST.md) | File inventory; see source |
+| [deploy/vynor/Caddyfile](../../../deploy/vynor/Caddyfile) | File inventory; see source |
+| [deploy/vynor/README.md](../../../deploy/vynor/README.md) | File inventory; see source |
+| [deploy/vynor/RUNBOOK.md](../../../deploy/vynor/RUNBOOK.md) | File inventory; see source |
+| [deploy/vynor/TELEGRAM.md](../../../deploy/vynor/TELEGRAM.md) | File inventory; see source |
+| [deploy/vynor/docker-compose.override.example.yaml](../../../deploy/vynor/docker-compose.override.example.yaml) | File inventory; see source |
+| [deploy/vynor/docker-compose.yaml](../../../deploy/vynor/docker-compose.yaml) | File inventory; see source |
+| [deploy/vynor/preset/README.md](../../../deploy/vynor/preset/README.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/agent.yml](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/agent.yml) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/catalog.yml](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/catalog.yml) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4922-Grand_Sehat_Company_Knowledge.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4922-Grand_Sehat_Company_Knowledge.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4950-G01_Service Rem.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4950-G01_Service%20Rem.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4951-G02_Tune Up TB HHO.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4951-G02_Tune%20Up%20TB%20HHO.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4952-G03_Tune Up TB CC.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4952-G03_Tune%20Up%20TB%20CC.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4953-G04_OH Engine.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4953-G04_OH%20Engine.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4954-G05_OH Deksel.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4954-G05_OH%20Deksel.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4955-G06_Tune Up PBT.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4955-G06_Tune%20Up%20PBT.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4956-G07_OH Transmisi Manual.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4956-G07_OH%20Transmisi%20Manual.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4957-G08_OH Transmisi Matic.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4957-G08_OH%20Transmisi%20Matic.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4958-G09_Cek Kaki-Kaki DSM.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4958-G09_Cek%20Kaki-Kaki%20DSM.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4959-G10_Engine Assy.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4959-G10_Engine%20Assy.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4960-G11_Noise Detector.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4960-G11_Noise%20Detector.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4961-G12_Ultrasonic Cleaner.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4961-G12_Ultrasonic%20Cleaner.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4962-G13_Injector Cleaner.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4962-G13_Injector%20Cleaner.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4963-G14_Spooring.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4963-G14_Spooring.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4964-G15_Balancing.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4964-G15_Balancing.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4965-G16_Tambal Ban Tubeless.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4965-G16_Tambal%20Ban%20Tubeless.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4966-G17_Tambal Ban Tip Top.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4966-G17_Tambal%20Ban%20Tip%20Top.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4967-G18_Ganti Ban.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4967-G18_Ganti%20Ban.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4968-G19_Ganti Angin.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4968-G19_Ganti%20Angin.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4969-G20_Ganti Oli Mesin.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4969-G20_Ganti%20Oli%20Mesin.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4970-G21_Handwash Basic.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4970-G21_Handwash%20Basic.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4971-G22_Premium Wash Deluxe.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4971-G22_Premium%20Wash%20Deluxe.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4972-G23_Premium Wash Ultra Dark-Ultra Light.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4972-G23_Premium%20Wash%20Ultra%20Dark-Ultra%20Light.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4973-G24_Premium Wash Ultra White-Ultra Black.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4973-G24_Premium%20Wash%20Ultra%20White-Ultra%20Black.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4974-G25_Premium Wash Body Spa.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4974-G25_Premium%20Wash%20Body%20Spa.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4975-G26_Robowash.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4975-G26_Robowash.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4976-G27_Tune Up.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4976-G27_Tune%20Up.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4977-K03_Tune Up TB CC.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4977-K03_Tune%20Up%20TB%20CC.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4978-K17_Tambal Ban Tip Top.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4978-K17_Tambal%20Ban%20Tip%20Top.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4979-K22_Premium Wash Deluxe.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4979-K22_Premium%20Wash%20Deluxe.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4980-L01_Service Rem.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4980-L01_Service%20Rem.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4981-L02_Tune Up TB HHO.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4981-L02_Tune%20Up%20TB%20HHO.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4982-L03_Tune Up TB CC.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4982-L03_Tune%20Up%20TB%20CC.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4983-L04_OH Engine.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4983-L04_OH%20Engine.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4984-L05_OH Deksel.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4984-L05_OH%20Deksel.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4985-L06_Tune Up PBT.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4985-L06_Tune%20Up%20PBT.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4986-L07_OH Transmisi Manual.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4986-L07_OH%20Transmisi%20Manual.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4987-L08_OH Transmisi Matic.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4987-L08_OH%20Transmisi%20Matic.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4988-L09_Cek Kaki-Kaki DSM.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4988-L09_Cek%20Kaki-Kaki%20DSM.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4989-L10_Engine Assy.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4989-L10_Engine%20Assy.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4990-L11_Noise Detector.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4990-L11_Noise%20Detector.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4991-L12_Ultrasonic Cleaner.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4991-L12_Ultrasonic%20Cleaner.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4992-L13_Injector Cleaner.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4992-L13_Injector%20Cleaner.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4993-L14_Spooring.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4993-L14_Spooring.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4994-L15_Balancing.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4994-L15_Balancing.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4995-L16_Tambal Ban Tubeless.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4995-L16_Tambal%20Ban%20Tubeless.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4996-L17_Tambal Ban Tip Top.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4996-L17_Tambal%20Ban%20Tip%20Top.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4997-L18_Ganti Ban.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4997-L18_Ganti%20Ban.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4998-L19_Ganti Angin.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4998-L19_Ganti%20Angin.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4999-L20_Ganti Oli Mesin.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-4999-L20_Ganti%20Oli%20Mesin.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5000-L21_Handwash Basic.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5000-L21_Handwash%20Basic.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5001-L22_Premium Wash Deluxe.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5001-L22_Premium%20Wash%20Deluxe.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5002-L23_Premium Wash Ultra Dark-Ultra Light.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5002-L23_Premium%20Wash%20Ultra%20Dark-Ultra%20Light.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5003-L24_Premium Wash Ultra White-Ultra Black.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5003-L24_Premium%20Wash%20Ultra%20White-Ultra%20Black.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5004-L25_Premium Wash Body Spa.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5004-L25_Premium%20Wash%20Body%20Spa.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5005-L26_Robowash.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5005-L26_Robowash.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5006-L27_Tune Up.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5006-L27_Tune%20Up.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5007-P01_Service Rem.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5007-P01_Service%20Rem.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5008-P02_Tune Up TB HHO.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5008-P02_Tune%20Up%20TB%20HHO.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5009-P03_Tune Up TB CC.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5009-P03_Tune%20Up%20TB%20CC.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5010-P04_OH Engine.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5010-P04_OH%20Engine.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5011-P05_OH Deksel.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5011-P05_OH%20Deksel.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5012-P06_Tune Up PBT.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5012-P06_Tune%20Up%20PBT.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5013-P07_OH Transmisi Manual.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5013-P07_OH%20Transmisi%20Manual.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5014-P08_OH Transmisi Matic.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5014-P08_OH%20Transmisi%20Matic.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5015-P09_Cek Kaki-Kaki DSM.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5015-P09_Cek%20Kaki-Kaki%20DSM.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5016-P10_Engine Assy.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5016-P10_Engine%20Assy.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5017-P11_Noise Detector.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5017-P11_Noise%20Detector.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5018-P12_Ultrasonic Cleaner.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5018-P12_Ultrasonic%20Cleaner.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5019-P13_Injector Cleaner.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5019-P13_Injector%20Cleaner.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5020-P14_Spooring.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5020-P14_Spooring.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5021-P15_Balancing.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5021-P15_Balancing.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5022-P17_Tambal Ban Tip Top.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5022-P17_Tambal%20Ban%20Tip%20Top.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5023-P18_Ganti Ban.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5023-P18_Ganti%20Ban.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5024-P19_Ganti Angin.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5024-P19_Ganti%20Angin.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5025-P20_Ganti Oli Mesin.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5025-P20_Ganti%20Oli%20Mesin.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5026-P21_Handwash Basic.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5026-P21_Handwash%20Basic.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5027-P22_Premium Wash Deluxe.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5027-P22_Premium%20Wash%20Deluxe.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5028-P23_Premium Wash Ultra Dark-Ultra Light.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5028-P23_Premium%20Wash%20Ultra%20Dark-Ultra%20Light.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5029-P24_Premium Wash Ultra White-Ultra Black.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5029-P24_Premium%20Wash%20Ultra%20White-Ultra%20Black.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5030-P25_Premium Wash Body Spa.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5030-P25_Premium%20Wash%20Body%20Spa.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5031-P26_Robowash.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5031-P26_Robowash.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5032-P27_Tune Up.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5032-P27_Tune%20Up.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5033-R01_Service Rem.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5033-R01_Service%20Rem.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5034-R02_Tune Up TB HHO.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5034-R02_Tune%20Up%20TB%20HHO.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5035-R03_Tune Up TB CC.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5035-R03_Tune%20Up%20TB%20CC.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5036-R04_OH Engine.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5036-R04_OH%20Engine.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5037-R05_OH Deksel.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5037-R05_OH%20Deksel.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5038-R06_Tune Up PBT.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5038-R06_Tune%20Up%20PBT.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5039-R07_OH Transmisi Manual.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5039-R07_OH%20Transmisi%20Manual.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5040-R08_OH Transmisi Matic.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5040-R08_OH%20Transmisi%20Matic.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5041-R09_Cek Kaki-Kaki DSM.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5041-R09_Cek%20Kaki-Kaki%20DSM.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5042-R10_Engine Assy.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5042-R10_Engine%20Assy.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5043-R11_Noise Detector.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5043-R11_Noise%20Detector.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5044-R12_Ultrasonic Cleaner.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5044-R12_Ultrasonic%20Cleaner.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5045-R13_Injector Cleaner.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5045-R13_Injector%20Cleaner.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5046-R14_Spooring.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5046-R14_Spooring.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5047-R15_Balancing.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5047-R15_Balancing.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5048-R16_Tambal Ban Tubeless.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5048-R16_Tambal%20Ban%20Tubeless.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5049-R17_Tambal Ban Tip Top.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5049-R17_Tambal%20Ban%20Tip%20Top.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5050-R18_Ganti Ban.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5050-R18_Ganti%20Ban.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5051-R19_Ganti Angin.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5051-R19_Ganti%20Angin.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5052-R20_Ganti Oli Mesin.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5052-R20_Ganti%20Oli%20Mesin.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5053-R21_Handwash Basic.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5053-R21_Handwash%20Basic.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5054-R22_Premium Wash Deluxe.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5054-R22_Premium%20Wash%20Deluxe.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5055-R23_Premium Wash Ultra Dark-Ultra Light.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5055-R23_Premium%20Wash%20Ultra%20Dark-Ultra%20Light.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5056-R24_Premium Wash Ultra White-Ultra Black.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5056-R24_Premium%20Wash%20Ultra%20White-Ultra%20Black.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5057-R25_Premium Wash Body Spa.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5057-R25_Premium%20Wash%20Body%20Spa.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5058-R26_Robowash.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5058-R26_Robowash.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5059-R27_Tune Up.md](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/files/knowledge-5059-R27_Tune%20Up.md) | File inventory; see source |
+| [deploy/vynor/preset/data/agents/vynor-testing-v2/knowledge.yml](../../../deploy/vynor/preset/data/agents/vynor-testing-v2/knowledge.yml) | File inventory; see source |
+| [deploy/vynor/preset/data/preset.yml](../../../deploy/vynor/preset/data/preset.yml) | File inventory; see source |
+| [deploy/vynor/scripts/backup.sh](../../../deploy/vynor/scripts/backup.sh) | File inventory; see source |
+| [deploy/vynor/scripts/bootstrap-vps.sh](../../../deploy/vynor/scripts/bootstrap-vps.sh) | File inventory; see source |
+| [deploy/vynor/scripts/deploy.sh](../../../deploy/vynor/scripts/deploy.sh) | File inventory; see source |
+| [deploy/vynor/scripts/gen-env.sh](../../../deploy/vynor/scripts/gen-env.sh) | File inventory; see source |
+| [deploy/vynor/scripts/healthcheck.sh](../../../deploy/vynor/scripts/healthcheck.sh) | File inventory; see source |
+| [deploy/vynor/scripts/lib.sh](../../../deploy/vynor/scripts/lib.sh) | File inventory; see source |
+| [deploy/vynor/scripts/restore.sh](../../../deploy/vynor/scripts/restore.sh) | File inventory; see source |
+| [deploy/vynor/scripts/ship-image.sh](../../../deploy/vynor/scripts/ship-image.sh) | File inventory; see source |
+| [deploy/vynor/scripts/upgrade.sh](../../../deploy/vynor/scripts/upgrade.sh) | File inventory; see source |
 | [deployment/chatwoot](../../../deployment/chatwoot) | File inventory; see source |
 | [deployment/chatwoot-web.1.service](../../../deployment/chatwoot-web.1.service) | File inventory; see source |
 | [deployment/chatwoot-web.target](../../../deployment/chatwoot-web.target) | File inventory; see source |

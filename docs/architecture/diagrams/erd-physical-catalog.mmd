@@ -1,5 +1,12 @@
 erDiagram
     direction LR
+    ai_agent_product_imports {
+        integer id PK
+        bigint account_id
+        bigint ai_agent_id
+        bigint user_id
+        string status
+    }
     ai_agent_product_options {
         integer id PK
         bigint account_id

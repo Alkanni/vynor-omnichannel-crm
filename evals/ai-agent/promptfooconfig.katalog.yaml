@@ -1,0 +1,25 @@
+# yaml-language-server: $schema=https://promptfoo.dev/config-schema.json
+# Product catalog release gate eval (issue #242): the strict `katalog` agent of fixtures/bengkel-katalog.json on
+# tests/k-katalog.yaml, whether a reply gives the price of each price type with its unit, never quotes a Contact for
+# Price product, tells stock 0 from stock not recorded, asks which variant or names them, never mixes variants, and never
+# offers an archived product or variant. Run from this directory; see README.md.
+description: AI Agent product catalog
+
+prompts:
+  - '{{ conversation }}'
+
+providers:
+  - id: file://provider.mjs
+    label: katalog
+    config:
+      agent: katalog
+
+sharing: false
+
+evaluateOptions:
+  maxConcurrency: 2
+
+defaultTest: file://judge.yaml
+
+tests:
+  - file://tests/k-katalog.yaml

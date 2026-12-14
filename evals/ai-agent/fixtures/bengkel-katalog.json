@@ -1,0 +1,108 @@
+{
+  "labels": ["komplain"],
+  "settings": {
+    "behavior": "Kamu adalah CS Bengkel Vynor Motor. Jawab singkat, ramah, dan dalam Bahasa Indonesia.",
+    "welcome_message": "Halo! Selamat datang di Bengkel Vynor Motor. Ada yang bisa kami bantu?",
+    "transfer_conditions": "Alihkan ke tim CS manusia bila pelanggan komplain atas layanan atau hasil servis bengkel, marah, atau meminta refund.",
+    "label_conditions": "Beri label komplain bila pelanggan menyampaikan keluhan atas layanan atau hasil servis bengkel.",
+    "pending_assigned_message": "Pesan Anda sudah kami teruskan ke petugas yang menangani.",
+    "pending_unassigned_message": "Mohon tunggu, tim CS kami akan segera membalas.",
+    "temperature": "precise",
+    "timezone": "Asia/Jakarta",
+    "history_limit": 30,
+    "context_limit": 8,
+    "scope_mode": "strict",
+    "web_search_enabled": false,
+    "business_description": "Bengkel Vynor Motor, bengkel mobil di Bandung untuk servis berkala, perbaikan mesin dan bodi, dan penjualan suku cadang (oli, aki, ban, lampu, wiper).",
+    "allowed_topics": "Layanan dan harga servis, suku cadang dan stok, promo, booking servis, jam buka, lokasi, kontak bengkel, pembayaran, garansi, komplain layanan bengkel.",
+    "disallowed_topics": "Politik, olahraga, hiburan, tugas sekolah, kode program, curhat atau obrolan pribadi, jual beli mobil bekas, topik di luar otomotif, serta mencari nomor telepon, alamat, atau data pribadi orang maupun bisnis lain.",
+    "off_topic_message": "Maaf, Kak, saya hanya bisa membantu seputar Bengkel Vynor Motor dan perawatan mobil, misalnya servis, suku cadang, dan booking.",
+    "clarification_message": "Boleh disebutkan mobil, layanan, atau suku cadang yang Kakak maksud?",
+    "knowledge_gap_message": "Maaf, Kak, info itu belum tersedia di kami. Kakak bisa tanyakan hal lain seputar servis dan suku cadang, atau minta dihubungkan ke tim CS kami."
+  },
+  "knowledge": [
+    {
+      "source_type": "text",
+      "title": "Profil bengkel",
+      "content": "Bengkel Vynor Motor buka Senin sampai Sabtu pukul 08.00-17.00 WIB; hari Minggu dan hari libur nasional tutup. Alamat: Jl. Soekarno-Hatta No. 25, Bandung. Kontak resmi bengkel untuk booking dan pertanyaan: WhatsApp 0812-0000-1234. Pembayaran bisa tunai, transfer bank, atau QRIS."
+    }
+  ],
+  "products": [
+    {
+      "name": "Aki Kering GS Astra 45Ah",
+      "description": "Aki kering bebas perawatan 45Ah untuk mobil bensin 1.300-1.500 cc.",
+      "price": 850000,
+      "stock": 4,
+      "bonus": "Gratis pemasangan dan cek kelistrikan"
+    },
+    {
+      "name": "Oli Shell Helix HX7 10W-40",
+      "description": "Oli mesin semi sintetis curah untuk mobil bensin, dijual per liter.",
+      "price": 95000,
+      "price_unit": "Liter",
+      "stock": 30
+    },
+    {
+      "name": "Spooring dan Balancing",
+      "description": "Penyetelan sudut roda dan penyeimbangan keempat roda.",
+      "price": 150000,
+      "price_type": "starting_from"
+    },
+    {
+      "name": "Cat Ulang Bodi",
+      "description": "Pengecatan ulang bodi mobil dengan cat duco, per panel.",
+      "price": 1200000,
+      "price_type": "negotiable",
+      "price_unit": "Panel"
+    },
+    {
+      "name": "Overhaul Mesin",
+      "description": "Turun mesin lengkap: bongkar, ganti komponen aus, dan setel ulang mesin.",
+      "price_type": "contact_for_price"
+    },
+    {
+      "name": "Wiper Blade Bosch 20 Inci",
+      "description": "Wiper blade frameless 20 inci untuk kaca depan.",
+      "price": 95000,
+      "stock": 0
+    },
+    {
+      "name": "Lampu LED Philips H4",
+      "description": "Bohlam LED H4 untuk lampu utama, cahaya putih 6000K.",
+      "price": 250000
+    },
+    {
+      "product_type": "variable",
+      "name": "Ban Bridgestone Ecopia EP150",
+      "description": "Ban mobil hemat bahan bakar untuk city car dan MPV.",
+      "variants": [
+        { "sku": "ECO-1856515", "variant_name": "185/65 R15", "price": 850000, "stock": 8 },
+        { "sku": "ECO-1956515", "variant_name": "195/65 R15", "price": 920000, "stock": 0 },
+        { "sku": "ECO-2055516", "variant_name": "205/55 R16", "price_type": "contact_for_price", "stock": 2, "bonus": "Gratis spooring" },
+        { "sku": "ECO-2156016", "variant_name": "215/60 R16", "price": 1100000, "stock": 4, "archived": true }
+      ]
+    },
+    {
+      "name": "Kampas Kopling Avanza",
+      "description": "Kampas kopling untuk Toyota Avanza dan Daihatsu Xenia.",
+      "price": 650000,
+      "stock": 5,
+      "archived": true
+    }
+  ],
+  "promotions": [
+    {
+      "title": "Promo Aki GS Astra",
+      "description": "Aki Kering GS Astra 45Ah Rp790.000 (harga normal Rp850.000) selama promo berlaku.",
+      "products": ["Aki Kering GS Astra 45Ah"],
+      "startsInDays": -5,
+      "endsInDays": 10
+    }
+  ],
+  "agents": {
+    "katalog": {
+      "name": "Eval - CS Bengkel Katalog Produk",
+      "knowledge": []
+    }
+  }
+}

@@ -67,8 +67,8 @@ Lexical declarations from app/models; not physical foreign keys. Multiline optio
 | [app/models/ai_agent/knowledge_chunk.rb](../../../app/models/ai_agent/knowledge_chunk.rb#L25) | `belongs_to :account` |
 | [app/models/ai_agent/knowledge_chunk.rb](../../../app/models/ai_agent/knowledge_chunk.rb#L26) | `belongs_to :ai_agent` |
 | [app/models/ai_agent/knowledge_chunk.rb](../../../app/models/ai_agent/knowledge_chunk.rb#L27) | `belongs_to :chunkable, polymorphic: true` |
-| [app/models/ai_agent/knowledge_source.rb](../../../app/models/ai_agent/knowledge_source.rb#L34) | `belongs_to :account` |
-| [app/models/ai_agent/knowledge_source.rb](../../../app/models/ai_agent/knowledge_source.rb#L35) | `belongs_to :ai_agent` |
+| [app/models/ai_agent/knowledge_source.rb](../../../app/models/ai_agent/knowledge_source.rb#L36) | `belongs_to :account` |
+| [app/models/ai_agent/knowledge_source.rb](../../../app/models/ai_agent/knowledge_source.rb#L37) | `belongs_to :ai_agent` |
 | [app/models/ai_agent/product.rb](../../../app/models/ai_agent/product.rb#L76) | `belongs_to :account` |
 | [app/models/ai_agent/product.rb](../../../app/models/ai_agent/product.rb#L77) | `belongs_to :ai_agent` |
 | [app/models/ai_agent/product.rb](../../../app/models/ai_agent/product.rb#L78) | `belongs_to :brand, class_name: 'AiAgent::ProductOption', optional: true` |
@@ -79,6 +79,9 @@ Lexical declarations from app/models; not physical foreign keys. Multiline optio
 | [app/models/ai_agent/product.rb](../../../app/models/ai_agent/product.rb#L88) | `has_many :promotion_products, class_name: 'AiAgent::PromotionProduct', dependent: :delete_all` |
 | [app/models/ai_agent/product.rb](../../../app/models/ai_agent/product.rb#L89) | `has_many :promotions, through: :promotion_products` |
 | [app/models/ai_agent/product.rb](../../../app/models/ai_agent/product.rb#L97) | `has_many :audits, -> { order(version: :asc) }, as: :auditable, class_name: 'Audited::Audit', inverse_of: :auditable, dependent: :delete_all` |
+| [app/models/ai_agent/product_import.rb](../../../app/models/ai_agent/product_import.rb#L19) | `belongs_to :account` |
+| [app/models/ai_agent/product_import.rb](../../../app/models/ai_agent/product_import.rb#L20) | `belongs_to :ai_agent` |
+| [app/models/ai_agent/product_import.rb](../../../app/models/ai_agent/product_import.rb#L22) | `belongs_to :user, optional: true` |
 | [app/models/ai_agent/product_option.rb](../../../app/models/ai_agent/product_option.rb#L25) | `belongs_to :account` |
 | [app/models/ai_agent/product_option.rb](../../../app/models/ai_agent/product_option.rb#L26) | `belongs_to :ai_agent` |
 | [app/models/ai_agent/product_option.rb](../../../app/models/ai_agent/product_option.rb#L30) | `has_many :audits, -> { order(version: :asc) }, as: :auditable, class_name: 'Audited::Audit', inverse_of: :auditable, dependent: :delete_all` |
@@ -106,16 +109,17 @@ Lexical declarations from app/models; not physical foreign keys. Multiline optio
 | [app/models/ai_agent.rb](../../../app/models/ai_agent.rb#L81) | `has_many :knowledge_sources, class_name: 'AiAgent::KnowledgeSource', dependent: :destroy` |
 | [app/models/ai_agent.rb](../../../app/models/ai_agent.rb#L82) | `has_many :products, class_name: 'AiAgent::Product', dependent: :destroy` |
 | [app/models/ai_agent.rb](../../../app/models/ai_agent.rb#L84) | `has_many :product_options, class_name: 'AiAgent::ProductOption', dependent: :destroy` |
-| [app/models/ai_agent.rb](../../../app/models/ai_agent.rb#L85) | `has_many :promotions, class_name: 'AiAgent::Promotion', dependent: :destroy` |
-| [app/models/ai_agent.rb](../../../app/models/ai_agent.rb#L86) | `has_many :knowledge_chunks, class_name: 'AiAgent::KnowledgeChunk', dependent: :delete_all` |
-| [app/models/ai_agent.rb](../../../app/models/ai_agent.rb#L87) | `has_many :reply_traces, class_name: 'AiAgent::ReplyTrace', dependent: :delete_all` |
-| [app/models/ai_agent.rb](../../../app/models/ai_agent.rb#L88) | `has_many :request_logs, class_name: 'AiAgent::RequestLog', dependent: :delete_all` |
-| [app/models/ai_agent.rb](../../../app/models/ai_agent.rb#L89) | `has_many :bookings, dependent: :nullify` |
-| [app/models/ai_agent.rb](../../../app/models/ai_agent.rb#L90) | `has_many :ai_agent_inboxes, dependent: :destroy` |
-| [app/models/ai_agent.rb](../../../app/models/ai_agent.rb#L91) | `has_one :google_sheets_integration, -> { where(integration_type: 'google_sheets') },` |
-| [app/models/ai_agent.rb](../../../app/models/ai_agent.rb#L93) | `has_many :inboxes, through: :ai_agent_inboxes` |
-| [app/models/ai_agent.rb](../../../app/models/ai_agent.rb#L94) | `has_many :messages, as: :sender, dependent: :nullify` |
-| [app/models/ai_agent.rb](../../../app/models/ai_agent.rb#L95) | `has_many :assigned_conversations, class_name: 'Conversation',` |
+| [app/models/ai_agent.rb](../../../app/models/ai_agent.rb#L85) | `has_many :product_imports, class_name: 'AiAgent::ProductImport', dependent: :delete_all` |
+| [app/models/ai_agent.rb](../../../app/models/ai_agent.rb#L86) | `has_many :promotions, class_name: 'AiAgent::Promotion', dependent: :destroy` |
+| [app/models/ai_agent.rb](../../../app/models/ai_agent.rb#L87) | `has_many :knowledge_chunks, class_name: 'AiAgent::KnowledgeChunk', dependent: :delete_all` |
+| [app/models/ai_agent.rb](../../../app/models/ai_agent.rb#L88) | `has_many :reply_traces, class_name: 'AiAgent::ReplyTrace', dependent: :delete_all` |
+| [app/models/ai_agent.rb](../../../app/models/ai_agent.rb#L89) | `has_many :request_logs, class_name: 'AiAgent::RequestLog', dependent: :delete_all` |
+| [app/models/ai_agent.rb](../../../app/models/ai_agent.rb#L90) | `has_many :bookings, dependent: :nullify` |
+| [app/models/ai_agent.rb](../../../app/models/ai_agent.rb#L91) | `has_many :ai_agent_inboxes, dependent: :destroy` |
+| [app/models/ai_agent.rb](../../../app/models/ai_agent.rb#L92) | `has_one :google_sheets_integration, -> { where(integration_type: 'google_sheets') },` |
+| [app/models/ai_agent.rb](../../../app/models/ai_agent.rb#L94) | `has_many :inboxes, through: :ai_agent_inboxes` |
+| [app/models/ai_agent.rb](../../../app/models/ai_agent.rb#L95) | `has_many :messages, as: :sender, dependent: :nullify` |
+| [app/models/ai_agent.rb](../../../app/models/ai_agent.rb#L96) | `has_many :assigned_conversations, class_name: 'Conversation',` |
 | [app/models/ai_agent_inbox.rb](../../../app/models/ai_agent_inbox.rb#L25) | `belongs_to :ai_agent` |
 | [app/models/ai_agent_inbox.rb](../../../app/models/ai_agent_inbox.rb#L26) | `belongs_to :inbox` |
 | [app/models/article.rb](../../../app/models/article.rb#L40) | `has_many :associated_articles,` |

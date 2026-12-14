@@ -6,19 +6,19 @@ The implicit primary key is NOT NULL; its type defaults to Rails bigint unless t
 
 | Table | Source | Table options |
 |---|---|---|
-| `audits` | [db/schema.rb](../../../db/schema.rb#L517) | `force: :cascade` |
-| `custom_attribute_definitions` | [db/schema.rb](../../../db/schema.rb#L1238) | `force: :cascade` |
-| `custom_filters` | [db/schema.rb](../../../db/schema.rb#L1255) | `force: :cascade` |
-| `dashboard_apps` | [db/schema.rb](../../../db/schema.rb#L1277) | `force: :cascade` |
-| `installation_configs` | [db/schema.rb](../../../db/schema.rb#L1446) | `force: :cascade` |
-| `integrations_hooks` | [db/schema.rb](../../../db/schema.rb#L1456) | `force: :cascade` |
-| `labels` | [db/schema.rb](../../../db/schema.rb#L1469) | `force: :cascade` |
-| `platform_app_permissibles` | [db/schema.rb](../../../db/schema.rb#L1613) | `force: :cascade` |
-| `platform_apps` | [db/schema.rb](../../../db/schema.rb#L1624) | `force: :cascade` |
-| `platform_banners` | [db/schema.rb](../../../db/schema.rb#L1630) | `force: :cascade` |
-| `taggings` | [db/schema.rb](../../../db/schema.rb#L1743) | `id: :serial, force: :cascade` |
-| `tags` | [db/schema.rb](../../../db/schema.rb#L1762) | `id: :serial, force: :cascade` |
-| `webhooks` | [db/schema.rb](../../../db/schema.rb#L1852) | `force: :cascade` |
+| `audits` | [db/schema.rb](../../../db/schema.rb#L537) | `force: :cascade` |
+| `custom_attribute_definitions` | [db/schema.rb](../../../db/schema.rb#L1258) | `force: :cascade` |
+| `custom_filters` | [db/schema.rb](../../../db/schema.rb#L1275) | `force: :cascade` |
+| `dashboard_apps` | [db/schema.rb](../../../db/schema.rb#L1297) | `force: :cascade` |
+| `installation_configs` | [db/schema.rb](../../../db/schema.rb#L1466) | `force: :cascade` |
+| `integrations_hooks` | [db/schema.rb](../../../db/schema.rb#L1476) | `force: :cascade` |
+| `labels` | [db/schema.rb](../../../db/schema.rb#L1489) | `force: :cascade` |
+| `platform_app_permissibles` | [db/schema.rb](../../../db/schema.rb#L1633) | `force: :cascade` |
+| `platform_apps` | [db/schema.rb](../../../db/schema.rb#L1644) | `force: :cascade` |
+| `platform_banners` | [db/schema.rb](../../../db/schema.rb#L1650) | `force: :cascade` |
+| `taggings` | [db/schema.rb](../../../db/schema.rb#L1763) | `id: :serial, force: :cascade` |
+| `tags` | [db/schema.rb](../../../db/schema.rb#L1782) | `id: :serial, force: :cascade` |
+| `webhooks` | [db/schema.rb](../../../db/schema.rb#L1872) | `force: :cascade` |
 
 ## audits
 

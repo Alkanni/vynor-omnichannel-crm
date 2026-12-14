@@ -56,4 +56,23 @@ class AiAgentPolicy < ApplicationPolicy
   def product_history?
     @account_user.administrator?
   end
+
+  # Converting a simple product to a variable one and moving a variant to another variable product (#239).
+  def products_convert?
+    @account_user.administrator?
+  end
+
+  def products_move?
+    @account_user.administrator?
+  end
+
+  # Importing products from a spreadsheet and reading the import history (#240).
+  def products_import?
+    @account_user.administrator?
+  end
+
+  # Exporting products to a spreadsheet (#241).
+  def products_export?
+    @account_user.administrator?
+  end
 end

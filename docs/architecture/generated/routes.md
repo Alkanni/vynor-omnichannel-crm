@@ -96,527 +96,536 @@ Static Rails route DSL inventory; nesting is preserved. This is not expanded `ra
  101:                 end
  102:               end
  103:               resources :products, only: [:index, :create, :update] do
- 104:                 post :bulk_archive, on: :collection
- 105:                 member do
- 106:                   post :variants, action: :create_variant
- 107:                   post :archive
- 108:                   post :restore
- 109:                   get :history
- 110:                 end
- 111:               end
- 112:               resources :product_options, only: [:index, :create, :update, :destroy]
- 113:               resources :promotions, only: [:index, :create, :update, :destroy] do
- 114:                 post :bulk_destroy, on: :collection
- 115:               end
- 116:               resources :inboxes, only: [:update] do
- 117:                 get :open_conversations, on: :member
- 118:               end
- 119:               resource :google_sheets, only: [:show, :update, :destroy] do
- 120:                 post :authorization
- 121:                 post :test_connection
- 122:               end
- 123:             end
- 124:           end
- 125:           resources :agent_bots, only: [:index, :create, :show, :update, :destroy] do
- 126:             delete :avatar, on: :member
- 127:             post :reset_access_token, on: :member
- 128:             post :reset_secret, on: :member
- 129:           end
- 130:           resources :contact_inboxes, only: [] do
- 131:             collection do
- 132:               post :filter
- 133:             end
- 134:           end
- 135:           resources :assignable_agents, only: [:index]
- 136:           resources :callbacks, only: [] do
- 137:             collection do
- 138:               post :register_facebook_page
- 139:               get :register_facebook_page
- 140:               post :facebook_pages
- 141:               post :reauthorize_page
+ 104:                 collection do
+ 105:                   post :bulk_archive
+ 106:                   get :template, to: 'product_imports#template'
+ 107:                   get :export
+ 108:                 end
+ 109:                 member do
+ 110:                   post :variants, action: :create_variant
+ 111:                   post :archive
+ 112:                   post :restore
+ 113:                   post :convert
+ 114:                   post :move
+ 115:                   get :history
+ 116:                 end
+ 117:               end
+ 118:               resources :product_options, only: [:index, :create, :update, :destroy]
+ 119:               resources :product_imports, only: [:index, :create, :show, :destroy] do
+ 120:                 post :confirm, on: :member
+ 121:               end
+ 122:               resources :promotions, only: [:index, :create, :update, :destroy] do
+ 123:                 post :bulk_destroy, on: :collection
+ 124:               end
+ 125:               resources :inboxes, only: [:update] do
+ 126:                 get :open_conversations, on: :member
+ 127:               end
+ 128:               resource :google_sheets, only: [:show, :update, :destroy] do
+ 129:                 post :authorization
+ 130:                 post :test_connection
+ 131:               end
+ 132:             end
+ 133:           end
+ 134:           resources :agent_bots, only: [:index, :create, :show, :update, :destroy] do
+ 135:             delete :avatar, on: :member
+ 136:             post :reset_access_token, on: :member
+ 137:             post :reset_secret, on: :member
+ 138:           end
+ 139:           resources :contact_inboxes, only: [] do
+ 140:             collection do
+ 141:               post :filter
  142:             end
  143:           end
- 144:           resources :canned_responses, only: [:index, :create, :update, :destroy]
- 145:           resources :automation_rules, only: [:index, :create, :show, :update, :destroy] do
- 146:             post :clone
- 147:           end
- 148:           resources :macros, only: [:index, :create, :show, :update, :destroy] do
- 149:             post :execute, on: :member
- 150:           end
- 151:           resources :campaigns, only: [:index, :create, :show, :update, :destroy] do
- 152:             scope module: :campaigns do
- 153:               get 'analytics/metrics', to: 'analytics#metrics'
- 154:               get 'analytics/contacts', to: 'analytics#contacts'
- 155:             end
+ 144:           resources :assignable_agents, only: [:index]
+ 145:           resources :callbacks, only: [] do
+ 146:             collection do
+ 147:               post :register_facebook_page
+ 148:               get :register_facebook_page
+ 149:               post :facebook_pages
+ 150:               post :reauthorize_page
+ 151:             end
+ 152:           end
+ 153:           resources :canned_responses, only: [:index, :create, :update, :destroy]
+ 154:           resources :automation_rules, only: [:index, :create, :show, :update, :destroy] do
+ 155:             post :clone
  156:           end
- 157:           resources :dashboard_apps, only: [:index, :show, :create, :update, :destroy]
- 158:           namespace :channels do
- 159:             resource :twilio_channel, only: [:create]
- 160:           end
- 161:           resources :conversations, only: [:index, :create, :show, :update, :destroy] do
- 162:             collection do
- 163:               get :meta
- 164:               get :search
- 165:               get :unread_counts, to: 'conversations/unread_counts#index'
- 166:               post :filter
- 167:             end
- 168:             scope module: :conversations do
- 169:               resources :messages, only: [:index, :create, :destroy, :update] do
- 170:                 member do
- 171:                   post :translate
- 172:                   post :retry
- 173:                 end
- 174:               end
- 175:               resource :contact_info_request, only: [:create]
- 176:               resources :assignments, only: [:create]
- 177:               resources :labels, only: [:create, :index]
- 178:               resource :participants, only: [:show, :create, :update, :destroy]
- 179:               resource :direct_uploads, only: [:create]
- 180:               resource :draft_messages, only: [:show, :update, :destroy]
- 181:             end
- 182:             member do
- 183:               post :mute
- 184:               post :unmute
- 185:               post :transcript
- 186:               post :toggle_status
- 187:               post :toggle_priority
- 188:               post :toggle_typing_status
- 189:               post :update_last_seen
- 190:               post :unread
- 191:               post :custom_attributes
- 192:               post :destroy_custom_attributes
- 193:               get :attachments
- 194:               get :inbox_assistant
- 195:             end
- 196:           end
- 198:           resources :search, only: [:index] do
- 199:             collection do
- 200:               get :conversations
- 201:               get :messages
- 202:               get :contacts
- 203:               get :articles
+ 157:           resources :macros, only: [:index, :create, :show, :update, :destroy] do
+ 158:             post :execute, on: :member
+ 159:           end
+ 160:           resources :campaigns, only: [:index, :create, :show, :update, :destroy] do
+ 161:             scope module: :campaigns do
+ 162:               get 'analytics/metrics', to: 'analytics#metrics'
+ 163:               get 'analytics/contacts', to: 'analytics#contacts'
+ 164:             end
+ 165:           end
+ 166:           resources :dashboard_apps, only: [:index, :show, :create, :update, :destroy]
+ 167:           namespace :channels do
+ 168:             resource :twilio_channel, only: [:create]
+ 169:           end
+ 170:           resources :conversations, only: [:index, :create, :show, :update, :destroy] do
+ 171:             collection do
+ 172:               get :meta
+ 173:               get :search
+ 174:               get :unread_counts, to: 'conversations/unread_counts#index'
+ 175:               post :filter
+ 176:             end
+ 177:             scope module: :conversations do
+ 178:               resources :messages, only: [:index, :create, :destroy, :update] do
+ 179:                 member do
+ 180:                   post :translate
+ 181:                   post :retry
+ 182:                 end
+ 183:               end
+ 184:               resource :contact_info_request, only: [:create]
+ 185:               resources :assignments, only: [:create]
+ 186:               resources :labels, only: [:create, :index]
+ 187:               resource :participants, only: [:show, :create, :update, :destroy]
+ 188:               resource :direct_uploads, only: [:create]
+ 189:               resource :draft_messages, only: [:show, :update, :destroy]
+ 190:             end
+ 191:             member do
+ 192:               post :mute
+ 193:               post :unmute
+ 194:               post :transcript
+ 195:               post :toggle_status
+ 196:               post :toggle_priority
+ 197:               post :toggle_typing_status
+ 198:               post :update_last_seen
+ 199:               post :unread
+ 200:               post :custom_attributes
+ 201:               post :destroy_custom_attributes
+ 202:               get :attachments
+ 203:               get :inbox_assistant
  204:             end
  205:           end
- 207:           resources :contacts, only: [:index, :show, :update, :create, :destroy] do
+ 207:           resources :search, only: [:index] do
  208:             collection do
- 209:               get :active
- 210:               get :search
- 211:               post :filter
- 212:               post :import
- 213:               post :export
- 214:             end
- 215:             member do
- 216:               get :contactable_inboxes
- 217:               post :destroy_custom_attributes
- 218:               delete :avatar
- 219:             end
- 220:             scope module: :contacts do
- 221:               resources :conversations, only: [:index]
- 222:               resources :contact_inboxes, only: [:create]
- 223:               resources :labels, only: [:create, :index]
- 224:               resources :notes
- 225:               get :attachments, to: 'attachments#index'
- 226:             end
- 227:           end
- 228:           resources :data_imports, only: [:index, :show, :create] do
- 229:             collection do
- 230:               post :validate_source
- 231:             end
- 232:             member do
- 233:               post :start
- 234:               post :retry, action: :retry_import
- 235:               post :abandon
- 236:               get :error_logs
- 237:               get :skip_logs
- 238:             end
- 239:           end
- 240:           resources :csat_survey_responses, only: [:index] do
- 241:             collection do
- 242:               get :metrics
- 243:               get :download
- 244:             end
- 245:           end
- 246:           resources :custom_attribute_definitions, only: [:index, :show, :create, :update, :destroy]
- 247:           resources :custom_filters, only: [:index, :show, :create, :update, :destroy]
- 248:           resource :branded_email_layout, only: [:show, :update]
- 249:           resources :inboxes, only: [:index, :show, :create, :update, :destroy] do
- 250:             get :assignable_agents, on: :member
- 251:             get :campaigns, on: :member
- 252:             get :agent_bot, on: :member
- 253:             get :message_templates, on: :member
- 254:             post :set_agent_bot, on: :member
- 255:             delete :avatar, on: :member
- 256:             post :sync_templates, on: :member
- 257:             put :whatsapp_business_management_token, on: :member
- 258:             get :health, on: :member
- 259:             post :register_webhook, on: :member
- 260:             post :reset_secret, on: :member
- 261:             post :rotate_hmac_token, on: :member
- 263:             resource :csat_template, only: [:show, :create], controller: 'inbox_csat_templates' do
- 264:               post :analyze, on: :collection
- 265:             end
- 266:           end
- 268:           resources :inbox_members, only: [:create, :show], param: :inbox_id do
- 269:             collection do
- 270:               delete :destroy
- 271:               patch :update
- 272:             end
- 273:           end
- 274:           resources :labels, only: [:index, :show, :create, :update, :destroy]
- 276:           resources :notifications, only: [:index, :update, :destroy] do
- 277:             collection do
- 278:               post :read_all
- 279:               get :unread_count
- 280:               post :destroy_all
+ 209:               get :conversations
+ 210:               get :messages
+ 211:               get :contacts
+ 212:               get :articles
+ 213:             end
+ 214:           end
+ 216:           resources :contacts, only: [:index, :show, :update, :create, :destroy] do
+ 217:             collection do
+ 218:               get :active
+ 219:               get :search
+ 220:               post :filter
+ 221:               post :import
+ 222:               post :export
+ 223:             end
+ 224:             member do
+ 225:               get :contactable_inboxes
+ 226:               post :destroy_custom_attributes
+ 227:               delete :avatar
+ 228:             end
+ 229:             scope module: :contacts do
+ 230:               resources :conversations, only: [:index]
+ 231:               resources :contact_inboxes, only: [:create]
+ 232:               resources :labels, only: [:create, :index]
+ 233:               resources :notes
+ 234:               get :attachments, to: 'attachments#index'
+ 235:             end
+ 236:           end
+ 237:           resources :data_imports, only: [:index, :show, :create] do
+ 238:             collection do
+ 239:               post :validate_source
+ 240:             end
+ 241:             member do
+ 242:               post :start
+ 243:               post :retry, action: :retry_import
+ 244:               post :abandon
+ 245:               get :error_logs
+ 246:               get :skip_logs
+ 247:             end
+ 248:           end
+ 249:           resources :csat_survey_responses, only: [:index] do
+ 250:             collection do
+ 251:               get :metrics
+ 252:               get :download
+ 253:             end
+ 254:           end
+ 255:           resources :custom_attribute_definitions, only: [:index, :show, :create, :update, :destroy]
+ 256:           resources :custom_filters, only: [:index, :show, :create, :update, :destroy]
+ 257:           resource :branded_email_layout, only: [:show, :update]
+ 258:           resources :inboxes, only: [:index, :show, :create, :update, :destroy] do
+ 259:             get :assignable_agents, on: :member
+ 260:             get :campaigns, on: :member
+ 261:             get :agent_bot, on: :member
+ 262:             get :message_templates, on: :member
+ 263:             post :set_agent_bot, on: :member
+ 264:             delete :avatar, on: :member
+ 265:             post :sync_templates, on: :member
+ 266:             put :whatsapp_business_management_token, on: :member
+ 267:             get :health, on: :member
+ 268:             post :register_webhook, on: :member
+ 269:             post :reset_secret, on: :member
+ 270:             post :rotate_hmac_token, on: :member
+ 272:             resource :csat_template, only: [:show, :create], controller: 'inbox_csat_templates' do
+ 273:               post :analyze, on: :collection
+ 274:             end
+ 275:           end
+ 277:           resources :inbox_members, only: [:create, :show], param: :inbox_id do
+ 278:             collection do
+ 279:               delete :destroy
+ 280:               patch :update
  281:             end
- 282:             member do
- 283:               post :snooze
- 284:               post :unread
- 285:             end
- 286:           end
- 287:           resource :notification_settings, only: [:show, :update]
- 289:           resources :teams do
- 290:             resources :team_members, only: [:index, :create] do
- 291:               collection do
- 292:                 delete :destroy
- 293:                 patch :update
- 294:               end
- 295:             end
- 296:           end
- 299:           resources :assignment_policies do
- 300:             resources :inboxes, only: [:index, :create, :destroy], module: :assignment_policies
- 301:           end
- 303:           resources :inboxes, only: [] do
- 304:             resource :assignment_policy, only: [:show, :create, :destroy], module: :inboxes
+ 282:           end
+ 283:           resources :labels, only: [:index, :show, :create, :update, :destroy]
+ 285:           resources :notifications, only: [:index, :update, :destroy] do
+ 286:             collection do
+ 287:               post :read_all
+ 288:               get :unread_count
+ 289:               post :destroy_all
+ 290:             end
+ 291:             member do
+ 292:               post :snooze
+ 293:               post :unread
+ 294:             end
+ 295:           end
+ 296:           resource :notification_settings, only: [:show, :update]
+ 298:           resources :teams do
+ 299:             resources :team_members, only: [:index, :create] do
+ 300:               collection do
+ 301:                 delete :destroy
+ 302:                 patch :update
+ 303:               end
+ 304:             end
  305:           end
- 307:           namespace :twitter do
- 308:             resource :authorization, only: [:create]
- 309:           end
- 311:           namespace :microsoft do
- 312:             resource :authorization, only: [:create]
- 313:           end
- 315:           namespace :google do
- 316:             resource :authorization, only: [:create]
- 317:           end
- 319:           namespace :instagram do
- 320:             resource :authorization, only: [:create]
- 321:           end
- 323:           namespace :tiktok do
- 324:             resource :authorization, only: [:create]
- 325:           end
- 327:           namespace :notion do
- 328:             resource :authorization, only: [:create]
- 329:           end
- 331:           namespace :whatsapp do
- 332:             resource :authorization, only: [:create]
- 333:             post 'manual/preview', to: 'manual_setup#preview'
- 334:             post 'manual/connect', to: 'manual_setup#connect'
- 335:             get 'manual/:inbox_id/webhook_status', to: 'manual_setup#webhook_status'
- 336:             post 'manual/:inbox_id/setup_webhook', to: 'manual_setup#setup_webhook'
- 337:           end
- 339:           resources :webhooks, only: [:index, :create, :update, :destroy]
- 340:           namespace :integrations do
- 341:             resources :apps, only: [:index, :show]
- 342:             resources :hooks, only: [:show, :create, :update, :destroy] do
- 343:               member do
- 344:                 post :process_event
- 345:               end
- 346:             end
- 347:             resource :slack, only: [:create, :update, :destroy], controller: 'slack' do
- 348:               member do
- 349:                 get :list_all_channels
- 350:               end
- 351:             end
- 352:             resource :dyte, controller: 'dyte', only: [] do
- 353:               collection do
- 354:                 post :create_a_meeting
- 355:                 post :add_participant_to_meeting
- 356:               end
- 357:             end
- 358:             resource :shopify, controller: 'shopify', only: [:destroy] do
- 359:               collection do
- 360:                 post :auth
- 361:                 get :orders
- 362:               end
- 363:             end
- 364:             resource :linear, controller: 'linear', only: [] do
- 365:               collection do
- 366:                 delete :destroy
- 367:                 get :teams
- 368:                 get :team_entities
- 369:                 post :create_issue
- 370:                 post :link_issue
- 371:                 post :unlink_issue
- 372:                 get :search_issue
- 373:                 get :linked_issues
- 374:               end
- 375:             end
- 376:             resource :notion, controller: 'notion', only: [] do
- 377:               collection do
- 378:                 delete :destroy
- 379:               end
- 380:             end
- 381:           end
- 382:           resources :portals do
- 383:             member do
- 384:               patch :archive
- 385:               delete :logo
- 386:               post :send_instructions
- 387:               get :ssl_status
- 388:             end
- 389:             resources :categories do
- 390:               post :reorder, on: :collection
- 391:             end
- 392:             namespace :articles do
- 393:               resource :bulk_actions, only: [] do
- 394:                 post :translate
- 395:                 patch :update_status
- 396:                 patch :update_category
- 397:                 delete :delete_articles
- 398:               end
- 399:             end
- 400:             resources :articles do
- 401:               post :reorder, on: :collection
- 402:             end
- 403:           end
- 405:           resources :upload, only: [:create]
- 406:         end
- 407:       end
- 411:       namespace :integrations do
- 412:         resources :webhooks, only: [:create]
- 413:       end
- 415:       resource :profile, only: [:show, :update] do
- 416:         delete :avatar, on: :collection
- 417:         member do
- 418:           post :availability
- 419:           post :auto_offline
- 420:           put :set_active_account
- 421:           post :resend_confirmation
- 422:           post :reset_access_token
- 423:         end
- 426:         scope module: 'profile' do
- 427:           resource :mfa, controller: 'mfa', only: [:show, :create, :destroy] do
- 428:             post :verify
- 429:             post :backup_codes
- 430:           end
- 431:           resources :sessions, only: [:index, :destroy]
+ 308:           resources :assignment_policies do
+ 309:             resources :inboxes, only: [:index, :create, :destroy], module: :assignment_policies
+ 310:           end
+ 312:           resources :inboxes, only: [] do
+ 313:             resource :assignment_policy, only: [:show, :create, :destroy], module: :inboxes
+ 314:           end
+ 316:           namespace :twitter do
+ 317:             resource :authorization, only: [:create]
+ 318:           end
+ 320:           namespace :microsoft do
+ 321:             resource :authorization, only: [:create]
+ 322:           end
+ 324:           namespace :google do
+ 325:             resource :authorization, only: [:create]
+ 326:           end
+ 328:           namespace :instagram do
+ 329:             resource :authorization, only: [:create]
+ 330:           end
+ 332:           namespace :tiktok do
+ 333:             resource :authorization, only: [:create]
+ 334:           end
+ 336:           namespace :notion do
+ 337:             resource :authorization, only: [:create]
+ 338:           end
+ 340:           namespace :whatsapp do
+ 341:             resource :authorization, only: [:create]
+ 342:             post 'manual/preview', to: 'manual_setup#preview'
+ 343:             post 'manual/connect', to: 'manual_setup#connect'
+ 344:             get 'manual/:inbox_id/webhook_status', to: 'manual_setup#webhook_status'
+ 345:             post 'manual/:inbox_id/setup_webhook', to: 'manual_setup#setup_webhook'
+ 346:           end
+ 348:           resources :webhooks, only: [:index, :create, :update, :destroy]
+ 349:           namespace :integrations do
+ 350:             resources :apps, only: [:index, :show]
+ 351:             resources :hooks, only: [:show, :create, :update, :destroy] do
+ 352:               member do
+ 353:                 post :process_event
+ 354:               end
+ 355:             end
+ 356:             resource :slack, only: [:create, :update, :destroy], controller: 'slack' do
+ 357:               member do
+ 358:                 get :list_all_channels
+ 359:               end
+ 360:             end
+ 361:             resource :dyte, controller: 'dyte', only: [] do
+ 362:               collection do
+ 363:                 post :create_a_meeting
+ 364:                 post :add_participant_to_meeting
+ 365:               end
+ 366:             end
+ 367:             resource :shopify, controller: 'shopify', only: [:destroy] do
+ 368:               collection do
+ 369:                 post :auth
+ 370:                 get :orders
+ 371:               end
+ 372:             end
+ 373:             resource :linear, controller: 'linear', only: [] do
+ 374:               collection do
+ 375:                 delete :destroy
+ 376:                 get :teams
+ 377:                 get :team_entities
+ 378:                 post :create_issue
+ 379:                 post :link_issue
+ 380:                 post :unlink_issue
+ 381:                 get :search_issue
+ 382:                 get :linked_issues
+ 383:               end
+ 384:             end
+ 385:             resource :notion, controller: 'notion', only: [] do
+ 386:               collection do
+ 387:                 delete :destroy
+ 388:               end
+ 389:             end
+ 390:           end
+ 391:           resources :portals do
+ 392:             member do
+ 393:               patch :archive
+ 394:               delete :logo
+ 395:               post :send_instructions
+ 396:               get :ssl_status
+ 397:             end
+ 398:             resources :categories do
+ 399:               post :reorder, on: :collection
+ 400:             end
+ 401:             namespace :articles do
+ 402:               resource :bulk_actions, only: [] do
+ 403:                 post :translate
+ 404:                 patch :update_status
+ 405:                 patch :update_category
+ 406:                 delete :delete_articles
+ 407:               end
+ 408:             end
+ 409:             resources :articles do
+ 410:               post :reorder, on: :collection
+ 411:             end
+ 412:           end
+ 414:           resources :upload, only: [:create]
+ 415:         end
+ 416:       end
+ 420:       namespace :integrations do
+ 421:         resources :webhooks, only: [:create]
+ 422:       end
+ 424:       resource :profile, only: [:show, :update] do
+ 425:         delete :avatar, on: :collection
+ 426:         member do
+ 427:           post :availability
+ 428:           post :auto_offline
+ 429:           put :set_active_account
+ 430:           post :resend_confirmation
+ 431:           post :reset_access_token
  432:         end
- 433:       end
- 435:       resource :notification_subscriptions, only: [:create, :destroy]
- 437:       namespace :widget do
- 438:         resource :direct_uploads, only: [:create]
- 439:         resource :config, only: [:create]
- 440:         resources :campaigns, only: [:index]
- 441:         resources :events, only: [:create]
- 442:         resources :messages, only: [:index, :create, :update]
- 443:         resources :conversations, only: [:index, :create] do
- 444:           collection do
- 445:             post :destroy_custom_attributes
- 446:             post :set_custom_attributes
- 447:             post :update_last_seen
- 448:             post :toggle_typing
- 449:             post :transcript
- 450:             get  :toggle_status
- 451:           end
- 452:         end
- 453:         resource :contact, only: [:show, :update] do
- 454:           collection do
- 455:             post :destroy_custom_attributes
- 456:             patch :set_user
- 457:           end
- 458:         end
- 459:         resources :inbox_members, only: [:index]
- 460:         resources :labels, only: [:create, :destroy]
- 461:         namespace :integrations do
- 462:           resource :dyte, controller: 'dyte', only: [] do
- 463:             collection do
- 464:               post :add_participant_to_meeting
- 465:             end
+ 435:         scope module: 'profile' do
+ 436:           resource :mfa, controller: 'mfa', only: [:show, :create, :destroy] do
+ 437:             post :verify
+ 438:             post :backup_codes
+ 439:           end
+ 440:           resources :sessions, only: [:index, :destroy]
+ 441:         end
+ 442:       end
+ 444:       resource :notification_subscriptions, only: [:create, :destroy]
+ 446:       namespace :widget do
+ 447:         resource :direct_uploads, only: [:create]
+ 448:         resource :config, only: [:create]
+ 449:         resources :campaigns, only: [:index]
+ 450:         resources :events, only: [:create]
+ 451:         resources :messages, only: [:index, :create, :update]
+ 452:         resources :conversations, only: [:index, :create] do
+ 453:           collection do
+ 454:             post :destroy_custom_attributes
+ 455:             post :set_custom_attributes
+ 456:             post :update_last_seen
+ 457:             post :toggle_typing
+ 458:             post :transcript
+ 459:             get  :toggle_status
+ 460:           end
+ 461:         end
+ 462:         resource :contact, only: [:show, :update] do
+ 463:           collection do
+ 464:             post :destroy_custom_attributes
+ 465:             patch :set_user
  466:           end
  467:         end
- 468:       end
- 469:     end
- 471:     namespace :v2 do
- 472:       resources :accounts, only: [:create] do
- 473:         scope module: :accounts do
- 474:           resources :summary_reports, only: [] do
- 475:             collection do
- 476:               get :agent
- 477:               get :team
- 478:               get :inbox
- 479:               get :label
- 480:               get :channel
- 481:             end
- 482:           end
- 483:           resources :reports, only: [:index] do
+ 468:         resources :inbox_members, only: [:index]
+ 469:         resources :labels, only: [:create, :destroy]
+ 470:         namespace :integrations do
+ 471:           resource :dyte, controller: 'dyte', only: [] do
+ 472:             collection do
+ 473:               post :add_participant_to_meeting
+ 474:             end
+ 475:           end
+ 476:         end
+ 477:       end
+ 478:     end
+ 480:     namespace :v2 do
+ 481:       resources :accounts, only: [:create] do
+ 482:         scope module: :accounts do
+ 483:           resources :summary_reports, only: [] do
  484:             collection do
- 485:               get :summary
- 486:               get :bot_summary
- 487:               get :agents
- 488:               get :inboxes
- 489:               get :labels
- 490:               get :teams
- 491:               get :conversations
- 492:               get :conversations_summary
- 493:               get :conversation_traffic
- 494:               get :drilldown
- 495:               get :bot_metrics
- 496:               get :inbox_label_matrix
- 497:               get :first_response_time_distribution
- 498:               get :outgoing_messages_count
- 499:             end
- 500:           end
- 501:           resource :year_in_review, only: [:show]
- 502:           resources :live_reports, only: [] do
- 503:             collection do
- 504:               get :conversation_metrics
- 505:               get :grouped_conversation_metrics
- 506:             end
- 507:           end
- 508:         end
- 509:       end
- 510:     end
- 511:   end
- 515:   namespace :platform, defaults: { format: 'json' } do
- 516:     namespace :api do
- 517:       namespace :v1 do
- 518:         resources :users, only: [:create, :show, :update, :destroy] do
- 519:           member do
- 520:             get :login
- 521:             post :token
- 522:           end
- 523:         end
- 524:         resources :agent_bots, only: [:index, :create, :show, :update, :destroy] do
- 525:           delete :avatar, on: :member
- 526:         end
- 527:         resources :accounts, only: [:index, :create, :show, :update, :destroy] do
- 528:           resources :account_users, only: [:index, :create] do
- 529:             collection do
- 530:               delete :destroy
- 531:             end
- 532:           end
- 533:           resources :email_channel_migrations, only: [:create]
- 534:         end
- 535:       end
- 536:     end
- 537:   end
- 541:   namespace :public, defaults: { format: 'json' } do
- 542:     namespace :api do
- 543:       namespace :v1 do
- 544:         resources :inboxes do
- 545:           scope module: :inboxes do
- 546:             resources :contacts, only: [:create, :show, :update] do
- 547:               resources :conversations, only: [:index, :create, :show] do
- 548:                 member do
- 549:                   post :toggle_status
- 550:                   post :toggle_typing
- 551:                   post :update_last_seen
- 552:                 end
- 554:                 resources :messages, only: [:index, :create, :update]
- 555:               end
- 556:             end
- 557:           end
- 558:         end
- 560:         resources :csat_survey, only: [:show, :update]
- 561:       end
- 562:     end
- 563:   end
- 565:   get 'hc/:slug', to: 'public/api/v1/portals#show'
- 566:   get 'hc/:slug/sitemap.xml', to: 'public/api/v1/portals#sitemap'
- 567:   get 'hc/:slug/:locale', to: 'public/api/v1/portals#show', as: :public_portal_locale
- 568:   get 'hc/:slug/:locale/search', to: 'public/api/v1/portals/search#index', as: :portal_search
- 569:   get 'hc/:slug/:locale/articles', to: 'public/api/v1/portals/articles#index'
- 570:   get 'hc/:slug/:locale/categories', to: 'public/api/v1/portals/categories#index'
- 571:   get 'hc/:slug/:locale/categories/:category_slug', to: 'public/api/v1/portals/categories#show', as: :public_portal_category
- 572:   get 'hc/:slug/:locale/categories/:category_slug/articles', to: 'public/api/v1/portals/articles#index'
- 573:   get 'hc/:slug/articles/:article_slug.png', to: 'public/api/v1/portals/articles#tracking_pixel'
- 574:   get 'hc/:slug/articles/:article_slug.md', to: 'public/api/v1/portals/articles#show_markdown', as: :public_portal_article_markdown,
- 575:                                             defaults: { format: :md }
- 576:   get 'hc/:slug/articles/:article_slug', to: 'public/api/v1/portals/articles#show', as: :public_portal_article
- 580:   scope path: 'app', as: 'app' do
- 581:     resources :accounts, only: [:show] do
- 582:       resources :conversations, only: [:show]
- 583:     end
- 584:   end
- 588:   mount Facebook::Messenger::Server, at: 'bot'
- 589:   get 'webhooks/twitter', to: 'api/v1/webhooks#twitter_crc'
- 590:   post 'webhooks/twitter', to: 'api/v1/webhooks#twitter_events'
- 591:   post 'webhooks/line/:line_channel_id', to: 'webhooks/line#process_payload'
- 592:   post 'webhooks/telegram', to: 'webhooks/telegram#process_payload'
- 594:   post 'webhooks/telegram/:bot_token', to: 'webhooks/telegram#process_payload'
- 595:   post 'webhooks/sms/:phone_number', to: 'webhooks/sms#process_payload'
- 596:   get 'webhooks/whatsapp/:phone_number', to: 'webhooks/whatsapp#verify'
- 597:   post 'webhooks/whatsapp/:phone_number', to: 'webhooks/whatsapp#process_payload'
- 598:   get 'webhooks/instagram', to: 'webhooks/instagram#verify'
- 599:   post 'webhooks/instagram', to: 'webhooks/instagram#events'
- 600:   post 'webhooks/tiktok', to: 'webhooks/tiktok#events'
- 601:   post 'webhooks/shopify', to: 'webhooks/shopify#events'
- 603:   namespace :twitter do
- 604:     resource :callback, only: [:show]
- 605:   end
- 607:   namespace :linear do
- 608:     resource :callback, only: [:show]
- 609:   end
- 611:   namespace :shopify do
- 612:     resource :callback, only: [:show]
- 613:   end
- 615:   namespace :twilio do
- 616:     resources :callback, only: [:create]
- 617:     resources :delivery_status, only: [:create]
+ 485:               get :agent
+ 486:               get :team
+ 487:               get :inbox
+ 488:               get :label
+ 489:               get :channel
+ 490:             end
+ 491:           end
+ 492:           resources :reports, only: [:index] do
+ 493:             collection do
+ 494:               get :summary
+ 495:               get :bot_summary
+ 496:               get :agents
+ 497:               get :inboxes
+ 498:               get :labels
+ 499:               get :teams
+ 500:               get :conversations
+ 501:               get :conversations_summary
+ 502:               get :conversation_traffic
+ 503:               get :drilldown
+ 504:               get :bot_metrics
+ 505:               get :inbox_label_matrix
+ 506:               get :first_response_time_distribution
+ 507:               get :outgoing_messages_count
+ 508:             end
+ 509:           end
+ 510:           resource :year_in_review, only: [:show]
+ 511:           resources :live_reports, only: [] do
+ 512:             collection do
+ 513:               get :conversation_metrics
+ 514:               get :grouped_conversation_metrics
+ 515:             end
+ 516:           end
+ 517:         end
+ 518:       end
+ 519:     end
+ 520:   end
+ 524:   namespace :platform, defaults: { format: 'json' } do
+ 525:     namespace :api do
+ 526:       namespace :v1 do
+ 527:         resources :users, only: [:create, :show, :update, :destroy] do
+ 528:           member do
+ 529:             get :login
+ 530:             post :token
+ 531:           end
+ 532:         end
+ 533:         resources :agent_bots, only: [:index, :create, :show, :update, :destroy] do
+ 534:           delete :avatar, on: :member
+ 535:         end
+ 536:         resources :accounts, only: [:index, :create, :show, :update, :destroy] do
+ 537:           resources :account_users, only: [:index, :create] do
+ 538:             collection do
+ 539:               delete :destroy
+ 540:             end
+ 541:           end
+ 542:           resources :email_channel_migrations, only: [:create]
+ 543:         end
+ 544:       end
+ 545:     end
+ 546:   end
+ 550:   namespace :public, defaults: { format: 'json' } do
+ 551:     namespace :api do
+ 552:       namespace :v1 do
+ 553:         resources :inboxes do
+ 554:           scope module: :inboxes do
+ 555:             resources :contacts, only: [:create, :show, :update] do
+ 556:               resources :conversations, only: [:index, :create, :show] do
+ 557:                 member do
+ 558:                   post :toggle_status
+ 559:                   post :toggle_typing
+ 560:                   post :update_last_seen
+ 561:                 end
+ 563:                 resources :messages, only: [:index, :create, :update]
+ 564:               end
+ 565:             end
+ 566:           end
+ 567:         end
+ 569:         resources :csat_survey, only: [:show, :update]
+ 570:       end
+ 571:     end
+ 572:   end
+ 574:   get 'hc/:slug', to: 'public/api/v1/portals#show'
+ 575:   get 'hc/:slug/sitemap.xml', to: 'public/api/v1/portals#sitemap'
+ 576:   get 'hc/:slug/:locale', to: 'public/api/v1/portals#show', as: :public_portal_locale
+ 577:   get 'hc/:slug/:locale/search', to: 'public/api/v1/portals/search#index', as: :portal_search
+ 578:   get 'hc/:slug/:locale/articles', to: 'public/api/v1/portals/articles#index'
+ 579:   get 'hc/:slug/:locale/categories', to: 'public/api/v1/portals/categories#index'
+ 580:   get 'hc/:slug/:locale/categories/:category_slug', to: 'public/api/v1/portals/categories#show', as: :public_portal_category
+ 581:   get 'hc/:slug/:locale/categories/:category_slug/articles', to: 'public/api/v1/portals/articles#index'
+ 582:   get 'hc/:slug/articles/:article_slug.png', to: 'public/api/v1/portals/articles#tracking_pixel'
+ 583:   get 'hc/:slug/articles/:article_slug.md', to: 'public/api/v1/portals/articles#show_markdown', as: :public_portal_article_markdown,
+ 584:                                             defaults: { format: :md }
+ 585:   get 'hc/:slug/articles/:article_slug', to: 'public/api/v1/portals/articles#show', as: :public_portal_article
+ 589:   scope path: 'app', as: 'app' do
+ 590:     resources :accounts, only: [:show] do
+ 591:       resources :conversations, only: [:show]
+ 592:     end
+ 593:   end
+ 597:   mount Facebook::Messenger::Server, at: 'bot'
+ 598:   get 'webhooks/twitter', to: 'api/v1/webhooks#twitter_crc'
+ 599:   post 'webhooks/twitter', to: 'api/v1/webhooks#twitter_events'
+ 600:   post 'webhooks/line/:line_channel_id', to: 'webhooks/line#process_payload'
+ 601:   post 'webhooks/telegram', to: 'webhooks/telegram#process_payload'
+ 603:   post 'webhooks/telegram/:bot_token', to: 'webhooks/telegram#process_payload'
+ 604:   post 'webhooks/sms/:phone_number', to: 'webhooks/sms#process_payload'
+ 605:   get 'webhooks/whatsapp/:phone_number', to: 'webhooks/whatsapp#verify'
+ 606:   post 'webhooks/whatsapp/:phone_number', to: 'webhooks/whatsapp#process_payload'
+ 607:   get 'webhooks/instagram', to: 'webhooks/instagram#verify'
+ 608:   post 'webhooks/instagram', to: 'webhooks/instagram#events'
+ 609:   post 'webhooks/tiktok', to: 'webhooks/tiktok#events'
+ 610:   post 'webhooks/shopify', to: 'webhooks/shopify#events'
+ 612:   namespace :twitter do
+ 613:     resource :callback, only: [:show]
+ 614:   end
+ 616:   namespace :linear do
+ 617:     resource :callback, only: [:show]
  618:   end
- 620:   get 'microsoft/callback', to: 'microsoft/callbacks#show'
- 621:   get 'google/callback', to: 'google/callbacks#show'
- 622:   get 'ai_agents/google_sheets/callback', to: 'ai_agents/google_sheets_callbacks#show'
- 623:   get 'instagram/callback', to: 'instagram/callbacks#show'
- 624:   get 'tiktok/callback', to: 'tiktok/callbacks#show'
- 625:   get 'notion/callback', to: 'notion/callbacks#show'
- 628:   get '.well-known/assetlinks.json' => 'android_app#assetlinks'
- 629:   get '.well-known/apple-app-site-association' => 'apple_app#site_association'
- 630:   get '.well-known/microsoft-identity-association.json' => 'microsoft#identity_association'
- 634:   require 'sidekiq/web'
- 635:   require 'sidekiq/cron/web'
- 637:   devise_for :super_admins, path: 'super_admin', controllers: { sessions: 'super_admin/devise/sessions' }
- 638:   devise_scope :super_admin do
- 639:     get 'super_admin/logout', to: 'super_admin/devise/sessions#destroy'
- 640:     namespace :super_admin do
- 641:       root to: 'dashboard#index'
- 643:       resource :app_config, only: [:show, :create]
- 644:       resource :push_diagnostics, only: [:show, :create] do
- 645:         post :destroy_subscriptions, on: :collection
- 646:       end
- 649:       resources :accounts, only: [:index, :new, :create, :show, :edit, :update, :destroy] do
- 650:         post :seed, on: :member
- 651:         post :reset_cache, on: :member
- 652:       end
- 653:       resources :users, only: [:index, :new, :create, :show, :edit, :update, :destroy] do
- 654:         delete :avatar, on: :member, action: :destroy_avatar
- 655:         post :resend_confirmation, on: :member
- 656:       end
- 658:       resources :access_tokens, only: [:index, :show]
- 659:       resources :installation_configs, only: [:index, :new, :create, :show, :edit, :update]
- 660:       resources :agent_bots, only: [:index, :new, :create, :show, :edit, :update, :destroy] do
- 661:         delete :avatar, on: :member, action: :destroy_avatar
- 662:       end
- 663:       resources :platform_apps, only: [:index, :new, :create, :show, :edit, :update, :destroy]
- 664:       resources :platform_banners
- 665:       resource :instance_status, only: [:show]
- 666:       resources :ai_request_logs, only: [:index, :show]
- 668:       resources :account_features, only: [:update], param: :name
- 669:       resource :settings, only: [:show] do
- 670:         get :refresh, on: :collection
+ 620:   namespace :shopify do
+ 621:     resource :callback, only: [:show]
+ 622:   end
+ 624:   namespace :twilio do
+ 625:     resources :callback, only: [:create]
+ 626:     resources :delivery_status, only: [:create]
+ 627:   end
+ 629:   get 'microsoft/callback', to: 'microsoft/callbacks#show'
+ 630:   get 'google/callback', to: 'google/callbacks#show'
+ 631:   get 'ai_agents/google_sheets/callback', to: 'ai_agents/google_sheets_callbacks#show'
+ 632:   get 'instagram/callback', to: 'instagram/callbacks#show'
+ 633:   get 'tiktok/callback', to: 'tiktok/callbacks#show'
+ 634:   get 'notion/callback', to: 'notion/callbacks#show'
+ 637:   get '.well-known/assetlinks.json' => 'android_app#assetlinks'
+ 638:   get '.well-known/apple-app-site-association' => 'apple_app#site_association'
+ 639:   get '.well-known/microsoft-identity-association.json' => 'microsoft#identity_association'
+ 643:   require 'sidekiq/web'
+ 644:   require 'sidekiq/cron/web'
+ 646:   devise_for :super_admins, path: 'super_admin', controllers: { sessions: 'super_admin/devise/sessions' }
+ 647:   devise_scope :super_admin do
+ 648:     get 'super_admin/logout', to: 'super_admin/devise/sessions#destroy'
+ 649:     namespace :super_admin do
+ 650:       root to: 'dashboard#index'
+ 652:       resource :app_config, only: [:show, :create]
+ 653:       resource :push_diagnostics, only: [:show, :create] do
+ 654:         post :destroy_subscriptions, on: :collection
+ 655:       end
+ 658:       resources :accounts, only: [:index, :new, :create, :show, :edit, :update, :destroy] do
+ 659:         post :seed, on: :member
+ 660:         post :reset_cache, on: :member
+ 661:       end
+ 662:       resources :users, only: [:index, :new, :create, :show, :edit, :update, :destroy] do
+ 663:         delete :avatar, on: :member, action: :destroy_avatar
+ 664:         post :resend_confirmation, on: :member
+ 665:       end
+ 667:       resources :access_tokens, only: [:index, :show]
+ 668:       resources :installation_configs, only: [:index, :new, :create, :show, :edit, :update]
+ 669:       resources :agent_bots, only: [:index, :new, :create, :show, :edit, :update, :destroy] do
+ 670:         delete :avatar, on: :member, action: :destroy_avatar
  671:       end
- 674:       resources :account_users, only: [:new, :create, :show, :destroy]
- 675:     end
- 676:     authenticated :super_admin do
- 677:       mount Sidekiq::Web => '/monitoring/sidekiq'
- 678:     end
- 679:   end
- 681:   namespace :installation do
- 682:     get 'onboarding', to: 'onboarding#index'
- 683:     post 'onboarding', to: 'onboarding#create'
- 684:   end
- 688:   get '/swagger/*path', to: 'swagger#respond'
- 689:   get '/swagger', to: 'swagger#respond'
- 693:   resources :widget_tests, only: [:index] unless Rails.env.production?
- 694: end
+ 672:       resources :platform_apps, only: [:index, :new, :create, :show, :edit, :update, :destroy]
+ 673:       resources :platform_banners
+ 674:       resource :instance_status, only: [:show]
+ 675:       resources :ai_request_logs, only: [:index, :show]
+ 677:       resources :account_features, only: [:update], param: :name
+ 678:       resource :settings, only: [:show] do
+ 679:         get :refresh, on: :collection
+ 680:       end
+ 683:       resources :account_users, only: [:new, :create, :show, :destroy]
+ 684:     end
+ 685:     authenticated :super_admin do
+ 686:       mount Sidekiq::Web => '/monitoring/sidekiq'
+ 687:     end
+ 688:   end
+ 690:   namespace :installation do
+ 691:     get 'onboarding', to: 'onboarding#index'
+ 692:     post 'onboarding', to: 'onboarding#create'
+ 693:   end
+ 697:   get '/swagger/*path', to: 'swagger#respond'
+ 698:   get '/swagger', to: 'swagger#respond'
+ 702:   resources :widget_tests, only: [:index] unless Rails.env.production?
+ 703: end
 ```

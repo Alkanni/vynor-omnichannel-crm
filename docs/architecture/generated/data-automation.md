@@ -8,14 +8,14 @@ The implicit primary key is NOT NULL; its type defaults to Rails bigint unless t
 |---|---|---|
 | `agent_bot_inboxes` | [db/schema.rb](../../../db/schema.rb#L117) | `force: :cascade` |
 | `agent_bots` | [db/schema.rb](../../../db/schema.rb#L126) | `force: :cascade` |
-| `automation_rule_pending_executions` | [db/schema.rb](../../../db/schema.rb#L543) | `force: :cascade` |
-| `automation_rules` | [db/schema.rb](../../../db/schema.rb#L562) | `force: :cascade` |
-| `campaign_recipients` | [db/schema.rb](../../../db/schema.rb#L628) | `force: :cascade` |
-| `campaigns` | [db/schema.rb](../../../db/schema.rb#L655) | `force: :cascade` |
-| `canned_responses` | [db/schema.rb](../../../db/schema.rb#L682) | `id: :serial, force: :cascade` |
-| `csat_survey_responses` | [db/schema.rb](../../../db/schema.rb#L1217) | `force: :cascade` |
-| `email_templates` | [db/schema.rb](../../../db/schema.rb#L1366) | `force: :cascade` |
-| `macros` | [db/schema.rb](../../../db/schema.rb#L1499) | `force: :cascade` |
+| `automation_rule_pending_executions` | [db/schema.rb](../../../db/schema.rb#L563) | `force: :cascade` |
+| `automation_rules` | [db/schema.rb](../../../db/schema.rb#L582) | `force: :cascade` |
+| `campaign_recipients` | [db/schema.rb](../../../db/schema.rb#L648) | `force: :cascade` |
+| `campaigns` | [db/schema.rb](../../../db/schema.rb#L675) | `force: :cascade` |
+| `canned_responses` | [db/schema.rb](../../../db/schema.rb#L702) | `id: :serial, force: :cascade` |
+| `csat_survey_responses` | [db/schema.rb](../../../db/schema.rb#L1237) | `force: :cascade` |
+| `email_templates` | [db/schema.rb](../../../db/schema.rb#L1386) | `force: :cascade` |
+| `macros` | [db/schema.rb](../../../db/schema.rb#L1519) | `force: :cascade` |
 
 ## agent_bot_inboxes
 

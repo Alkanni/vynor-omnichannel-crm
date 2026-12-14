@@ -1,6 +1,6 @@
 # VYNOR codebase navigation
 
-Source baseline: `738194673ed506c86d77695760f0a851857b3502`. Navigation reviewed on 8 December 2026; method: static source analysis. The current atlas supersedes the former mixed-baseline notes at this path. Git history preserves those historical notes.
+Source baseline: `892b4e08081e78e8a20d743f998c13a0183fca96`. Navigation reviewed on 14 December 2026; method: static source analysis. The current atlas supersedes the former mixed-baseline notes at this path. Git history preserves those historical notes.
 
 The fork contains substantial VYNOR changes. The tracked Enterprise implementation has been removed; remaining hooks, frontend assets and schema tables must not be described as an active Enterprise overlay. The authoritative source-based map now lives in docs/architecture/.
 

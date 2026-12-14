@@ -6,12 +6,12 @@ The implicit primary key is NOT NULL; its type defaults to Rails bigint unless t
 
 | Table | Source | Table options |
 |---|---|---|
-| `articles` | [db/schema.rb](../../../db/schema.rb#L455) | `force: :cascade` |
-| `categories` | [db/schema.rb](../../../db/schema.rb#L835) | `force: :cascade` |
-| `folders` | [db/schema.rb](../../../db/schema.rb#L1381) | `force: :cascade` |
-| `portals` | [db/schema.rb](../../../db/schema.rb#L1638) | `force: :cascade` |
-| `portals_members` | [db/schema.rb](../../../db/schema.rb#L1658) | `id: false, force: :cascade` |
-| `related_categories` | [db/schema.rb](../../../db/schema.rb#L1666) | `force: :cascade` |
+| `articles` | [db/schema.rb](../../../db/schema.rb#L475) | `force: :cascade` |
+| `categories` | [db/schema.rb](../../../db/schema.rb#L855) | `force: :cascade` |
+| `folders` | [db/schema.rb](../../../db/schema.rb#L1401) | `force: :cascade` |
+| `portals` | [db/schema.rb](../../../db/schema.rb#L1658) | `force: :cascade` |
+| `portals_members` | [db/schema.rb](../../../db/schema.rb#L1678) | `id: false, force: :cascade` |
+| `related_categories` | [db/schema.rb](../../../db/schema.rb#L1686) | `force: :cascade` |
 
 ## articles
 

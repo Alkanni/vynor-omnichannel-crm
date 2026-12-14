@@ -7,13 +7,13 @@ Mechanical inventory, not a claim that every function was behaviorally verified.
 | identity | 404 | [Source catalog](source-identity.md) |
 | ai | 76 | [Source catalog](source-ai.md) |
 | bookings | 13 | [Source catalog](source-bookings.md) |
-| catalog | 25 | [Source catalog](source-catalog.md) |
-| messaging | 1076 | [Source catalog](source-messaging.md) |
-| frontend | 4624 | [Source catalog](source-frontend.md) |
-| data | 226 | [Source catalog](source-data.md) |
-| runtime | 276 | [Source catalog](source-runtime.md) |
+| catalog | 40 | [Source catalog](source-catalog.md) |
+| messaging | 1080 | [Source catalog](source-messaging.md) |
+| frontend | 4629 | [Source catalog](source-frontend.md) |
+| data | 228 | [Source catalog](source-data.md) |
+| runtime | 413 | [Source catalog](source-runtime.md) |
 
-Schema: **111 tables**, **12 explicit foreign-key declarations**.
+Schema: **112 tables**, **12 explicit foreign-key declarations**.
 
 | Table | Domain | Dictionary |
 |---|---|---|
@@ -33,6 +33,7 @@ Schema: **111 tables**, **12 explicit foreign-key declarations**.
 | `ai_agent_integrations` | ai | [ai_agent_integrations](data-ai.md#ai-agent-integrations) |
 | `ai_agent_knowledge_chunks` | ai | [ai_agent_knowledge_chunks](data-ai.md#ai-agent-knowledge-chunks) |
 | `ai_agent_knowledge_sources` | ai | [ai_agent_knowledge_sources](data-ai.md#ai-agent-knowledge-sources) |
+| `ai_agent_product_imports` | catalog | [ai_agent_product_imports](data-catalog.md#ai-agent-product-imports) |
 | `ai_agent_product_options` | catalog | [ai_agent_product_options](data-catalog.md#ai-agent-product-options) |
 | `ai_agent_products` | catalog | [ai_agent_products](data-catalog.md#ai-agent-products) |
 | `ai_agent_promotion_products` | catalog | [ai_agent_promotion_products](data-catalog.md#ai-agent-promotion-products) |

@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+from urllib.parse import quote, unquote
 
 ROOT = Path(__file__).resolve().parents[2]
 ATLAS = ROOT / 'docs/architecture'
@@ -84,7 +85,7 @@ def cell(value):
 
 
 def link(path, line=None):
-    return f'[{path}](../../../{path}' + (f'#L{line}' if line else '') + ')'
+    return f'[{path}](../../../{quote(path)}' + (f'#L{line}' if line else '') + ')'
 
 
 def table_group(name):
@@ -245,10 +246,12 @@ def check():
             if not (ATLAS / doc).is_file():
                 errors.append(f'Missing domain document: {doc}')
     for doc in list(ATLAS.rglob('*.md')) + list((ROOT / '.ai-context').rglob('*.md')):
-        for dest in re.findall(r'\]\(([^)]+)\)', doc.read_text()):
+        content = re.sub(r'^```[^\n]*\n.*?^```[ \t]*$', '', doc.read_text(), flags=re.M | re.S)
+        content = re.sub(r'`[^`\n]+`', '', content)
+        for dest in re.findall(r'\]\(([^)]+)\)', content):
             if '://' in dest or dest.startswith(('#', 'mailto:')):
                 continue
-            path = dest.split('#')[0]
+            path = unquote(dest.split('#')[0])
             if path and not (doc.parent / path).exists():
                 errors.append(f'Broken local link: {doc.relative_to(ROOT)} -> {dest}')
     diagrams = json.loads((ATLAS / 'diagrams/rendered.json').read_text())

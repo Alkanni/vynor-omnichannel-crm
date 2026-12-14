@@ -45,6 +45,12 @@ Sidekiq queues are ordered in `config/sidekiq.yml`: critical/high precede lower 
 
 ## Hosting and observability
 
-The repository contains Dockerfiles/compose and upstream installation scripts. At this baseline the production compose references upstream Chatwoot imagery; #252 addresses fork distribution but is outside this atlas. Repository topology must not be presented as evidence of what runs on the owner's VPS. No hosts, domains, secrets or production data were inspected.
+![VYNOR deployment kit](diagrams/deployment-vynor.svg)
+
+[Editable deployment view](diagrams/deployment-vynor.mmd). The [VYNOR compose kit](../../deploy/vynor/docker-compose.yaml) runs Caddy in front of Rails, with Rails and Sidekiq sharing the configured VYNOR image and local attachment volume. It provisions PostgreSQL with pgvector and Redis on the compose network. The [publish workflow](../../.github/workflows/publish_vynor_image.yml) builds the image for `linux/amd64`, checks its embedded commit and pushes to GHCR on `main` or manual dispatch. A current `main` build publishes both its commit tag and `latest`. Follow the [deployment runbook](../../deploy/vynor/README.md) for install/upgrade and health checks. Actual VPS state is UNKNOWN.
+
+The [install preset](../../deploy/vynor/preset/README.md) transfers selected settings, features, labels, canned responses, AI agents, knowledge and catalog content. [Rake tasks](../../lib/tasks/vynor_preset.rake) expose export/import. Import refuses an existing agent with the same name, writes in one database transaction and indexes imported knowledge after commit. Inboxes, credentials and operational customer records are outside the preset contract.
+
+The [CE workflow](../../.github/workflows/run_foss_spec.yml) runs on GitHub-hosted runners. Its docs-only filter skips heavy checks for eligible changes and preserves required check results. On PRs and main pushes, the dependency audit compares lockfiles and fails for new advisories introduced by the change. The [daily audit](../../.github/workflows/security_audit.yml) checks the full `main` lockfile.
 
 ReplyTrace provides status, retrieved references, policy version, latency and token fields; RequestRecorder/RequestLog can store request inputs, step outputs and content. [Request-log cleanup](../../app/jobs/ai_agents/remove_old_request_logs_job.rb) is scheduled; settings determine actual retention. Rails logs, exception tracking and optional APM integrations exist in source; their live enablement is UNKNOWN. Failure paths include extraction/indexing failure, model error leading to handoff, provider delivery failure and job retries. Do not equate a successfully saved outgoing Message with successful delivery to a provider.

@@ -1,0 +1,92 @@
+# VYNOR Omnichannel CRM (Chatwoot CE fork) on a single server. See README.md.
+# Caddy terminates HTTPS (automatic Let's Encrypt) and is the only service with public ports.
+# Behind an existing reverse proxy, copy docker-compose.override.example.yaml to docker-compose.override.yaml.
+# The project name prefixes the volume names (vynor-pilot_postgres, ...). Keep it: installs made with the earlier
+# pilot kit use it, and a different name would start an empty database next to theirs.
+name: vynor-pilot
+
+x-logging: &logging
+  driver: json-file
+  options: { max-size: '20m', max-file: '5' }
+
+x-app: &app
+  image: ${CHATWOOT_IMAGE:?set CHATWOOT_IMAGE in .env}
+  env_file: .env
+  restart: unless-stopped
+  logging: *logging
+  volumes:
+    - storage:/app/storage
+  depends_on:
+    postgres: { condition: service_healthy }
+    redis: { condition: service_healthy }
+
+services:
+  caddy:
+    image: caddy:2.8-alpine
+    restart: unless-stopped
+    logging: *logging
+    ports:
+      - '${HTTP_PORT:-80}:80'
+      - '${HTTPS_PORT:-443}:443'
+      - '${HTTPS_PORT:-443}:443/udp'
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN in .env}
+      ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL in .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      rails: { condition: service_healthy }
+
+  rails:
+    <<: *app
+    entrypoint: docker/entrypoints/rails.sh
+    command: ['bundle', 'exec', 'rails', 's', '-p', '3000', '-b', '0.0.0.0']
+    healthcheck:
+      # FORCE_SSL is on, so the internal check must say it came through HTTPS.
+      test: ['CMD-SHELL', "wget -qO- --header 'X-Forwarded-Proto: https' http://127.0.0.1:3000/api | grep -q '\"queue_services\":\"ok\"'"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 90s
+
+  sidekiq:
+    <<: *app
+    command: ['bundle', 'exec', 'sidekiq', '-C', 'config/sidekiq.yml']
+
+  postgres:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      POSTGRES_DB: ${POSTGRES_DATABASE}
+      POSTGRES_USER: ${POSTGRES_USERNAME}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 5s
+      retries: 20
+
+  redis:
+    image: redis:7.4.11-alpine
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+    command: ['sh', '-c', 'redis-server --requirepass "$$REDIS_PASSWORD" --appendonly yes']
+    volumes:
+      - redis:/data
+    healthcheck:
+      test: ['CMD-SHELL', 'redis-cli -a "$$REDIS_PASSWORD" --no-auth-warning ping | grep -q PONG']
+      interval: 5s
+      retries: 20
+
+volumes:
+  storage:
+  postgres:
+  redis:
+  caddy_data:
+  caddy_config:

@@ -21,6 +21,8 @@
 #  index_ai_agent_knowledge_sources_on_agent_and_type  (ai_agent_id,source_type)
 #
 class AiAgent::KnowledgeSource < ApplicationRecord
+  # The fields a copy of a source carries, in this database (see #copy_to!) or to another install (see Vynor::Preset).
+  COPIED_FIELDS = %w[source_type title content external_url status error_message metadata].freeze
   MAX_EXTRACTED_CHARACTERS = 500_000
   MAX_FILE_SIZE = 100.megabytes
   FILE_CONTENT_TYPES = {
@@ -72,9 +74,7 @@ class AiAgent::KnowledgeSource < ApplicationRecord
   end
 
   def copy_to!(target_agent)
-    copy = target_agent.knowledge_sources.new(
-      attributes.slice('source_type', 'title', 'content', 'external_url', 'status', 'error_message', 'metadata')
-    )
+    copy = target_agent.knowledge_sources.new(attributes.slice(*COPIED_FIELDS))
     return copy.save! unless file.attached?
 
     file.open do |tempfile|

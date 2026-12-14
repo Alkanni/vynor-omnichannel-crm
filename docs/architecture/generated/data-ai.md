@@ -10,10 +10,10 @@ The implicit primary key is NOT NULL; its type defaults to Rails bigint unless t
 | `ai_agent_integrations` | [db/schema.rb](../../../db/schema.rb#L190) | `force: :cascade` |
 | `ai_agent_knowledge_chunks` | [db/schema.rb](../../../db/schema.rb#L203) | `force: :cascade` |
 | `ai_agent_knowledge_sources` | [db/schema.rb](../../../db/schema.rb#L220) | `force: :cascade` |
-| `ai_agent_reply_traces` | [db/schema.rb](../../../db/schema.rb#L308) | `force: :cascade` |
-| `ai_agent_request_logs` | [db/schema.rb](../../../db/schema.rb#L346) | `force: :cascade` |
-| `ai_agent_takeovers` | [db/schema.rb](../../../db/schema.rb#L365) | `force: :cascade` |
-| `ai_agents` | [db/schema.rb](../../../db/schema.rb#L381) | `force: :cascade` |
+| `ai_agent_reply_traces` | [db/schema.rb](../../../db/schema.rb#L328) | `force: :cascade` |
+| `ai_agent_request_logs` | [db/schema.rb](../../../db/schema.rb#L366) | `force: :cascade` |
+| `ai_agent_takeovers` | [db/schema.rb](../../../db/schema.rb#L385) | `force: :cascade` |
+| `ai_agents` | [db/schema.rb](../../../db/schema.rb#L401) | `force: :cascade` |
 
 ## ai_agent_inboxes
 

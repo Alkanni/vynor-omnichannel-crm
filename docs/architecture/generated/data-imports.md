@@ -6,10 +6,10 @@ The implicit primary key is NOT NULL; its type defaults to Rails bigint unless t
 
 | Table | Source | Table options |
 |---|---|---|
-| `data_import_errors` | [db/schema.rb](../../../db/schema.rb#L1288) | `force: :cascade` |
-| `data_import_items` | [db/schema.rb](../../../db/schema.rb#L1303) | `force: :cascade` |
-| `data_import_mappings` | [db/schema.rb](../../../db/schema.rb#L1323) | `force: :cascade` |
-| `data_imports` | [db/schema.rb](../../../db/schema.rb#L1339) | `force: :cascade` |
+| `data_import_errors` | [db/schema.rb](../../../db/schema.rb#L1308) | `force: :cascade` |
+| `data_import_items` | [db/schema.rb](../../../db/schema.rb#L1323) | `force: :cascade` |
+| `data_import_mappings` | [db/schema.rb](../../../db/schema.rb#L1343) | `force: :cascade` |
+| `data_imports` | [db/schema.rb](../../../db/schema.rb#L1359) | `force: :cascade` |
 
 ## data_import_errors
 

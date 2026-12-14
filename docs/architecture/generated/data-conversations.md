@@ -6,14 +6,14 @@ The implicit primary key is NOT NULL; its type defaults to Rails bigint unless t
 
 | Table | Source | Table options |
 |---|---|---|
-| `attachments` | [db/schema.rb](../../../db/schema.rb#L501) | `id: :serial, force: :cascade` |
-| `contact_inboxes` | [db/schema.rb](../../../db/schema.rb#L1054) | `force: :cascade` |
-| `contacts` | [db/schema.rb](../../../db/schema.rb#L1069) | `id: :serial, force: :cascade` |
-| `conversation_participants` | [db/schema.rb](../../../db/schema.rb#L1132) | `force: :cascade` |
-| `conversations` | [db/schema.rb](../../../db/schema.rb#L1144) | `id: :serial, force: :cascade` |
-| `mentions` | [db/schema.rb](../../../db/schema.rb#L1511) | `force: :cascade` |
-| `messages` | [db/schema.rb](../../../db/schema.rb#L1524) | `id: :serial, force: :cascade` |
-| `notes` | [db/schema.rb](../../../db/schema.rb#L1558) | `force: :cascade` |
+| `attachments` | [db/schema.rb](../../../db/schema.rb#L521) | `id: :serial, force: :cascade` |
+| `contact_inboxes` | [db/schema.rb](../../../db/schema.rb#L1074) | `force: :cascade` |
+| `contacts` | [db/schema.rb](../../../db/schema.rb#L1089) | `id: :serial, force: :cascade` |
+| `conversation_participants` | [db/schema.rb](../../../db/schema.rb#L1152) | `force: :cascade` |
+| `conversations` | [db/schema.rb](../../../db/schema.rb#L1164) | `id: :serial, force: :cascade` |
+| `mentions` | [db/schema.rb](../../../db/schema.rb#L1531) | `force: :cascade` |
+| `messages` | [db/schema.rb](../../../db/schema.rb#L1544) | `id: :serial, force: :cascade` |
+| `notes` | [db/schema.rb](../../../db/schema.rb#L1578) | `force: :cascade` |
 
 ## attachments
 

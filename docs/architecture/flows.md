@@ -78,11 +78,23 @@ A staff-created booking starts confirmed and reviewed. A staff edit increments v
 
 [Editable sequence](diagrams/sequence-catalog.mmd). Administrator mutations are scoped to an AI agent. Archive/restore locks the variable parent or product; the last active variant cannot be archived, an archived parent prevents independent variant lifecycle changes, and restore still obeys active-sibling name validation. Archiving a parent preserves variants' own archived flags, so restore does not resurrect individually archived variants. Audited history records mutations. Bulk archive returns per-item accepted/rejected outcomes rather than promising a single atomic batch.
 
+Conversion keeps the simple product identity and promotion links, then transfers its sale fields to the first variant in a transaction. Invalid first variants roll back the conversion. A move locks both variable parents in ID order, rejects a last active variant or invalid target, and records a history entry. Both parents are touched for reindexing. See [Lifecycle](../../app/services/ai_agents/catalog/lifecycle.rb) and the [catalog rollout and evaluation guide](../ai-agent-product-catalog-rollout.md).
+
 Promotion eligibility uses the agent's current date and session mention state. Promotion status is computed from its date range (inclusive); an offer becomes archived after its end date without a background archive job and can become active again when its dates change. This differs from product archived_at. Time-expired/archived offers and effectively archived products are excluded by their current eligibility rules. Promotion links can remain stored while product presentation excludes inactive products. Knowledge indexing and retrieval are projections of these authoring records, not the authority for current product prices.
 
 ![Knowledge/catalog process](diagrams/flow-knowledge-catalog.svg)
 
 [Editable flowchart](diagrams/flow-knowledge-catalog.mmd). Evidence: [Product](../../app/models/ai_agent/product.rb), [Lifecycle](../../app/services/ai_agents/catalog/lifecycle.rb), [Promotion](../../app/models/ai_agent/promotion.rb), [products controller](../../app/controllers/api/v1/accounts/ai_agents/products_controller.rb), [PromotionPrompt](../../app/services/ai_agents/promotion_prompt.rb).
+
+### Catalog spreadsheet exchange
+
+![Catalog import sequence](diagrams/sequence-catalog-import.svg)
+
+[Editable sequence](diagrams/sequence-catalog-import.mmd). The account admin uploads XLSX/CSV from the product list. The controller scopes by account and agent. SpreadsheetReader validates file limits, headers and cell shape. ImportPlanner groups rows by family and stores a preview with row errors and fingerprints. The file itself is discarded. The uploader can review, cancel or confirm the preview within 24 hours. Confirmation claims a queued state once and enqueues ProductImportJob.
+
+ImportExecutor locks and rechecks each family. Concurrent changes or claimed SKUs produce conflicts. Accepted groups and their result are committed in individual transactions. Import History shows the row outcomes to authorized admins, and cleanup removes expired unconfirmed previews. See the [controller](../../app/controllers/api/v1/accounts/ai_agents/product_imports_controller.rb), [preview model](../../app/models/ai_agent/product_import.rb) and [executor](../../app/services/ai_agents/catalog/import_executor.rb).
+
+Smart Export supports all, selected or filtered active products and uses the same column layout as import. Selecting a variable product includes all active variants. Selecting only specific variants includes their parent once and just those variants. The [export selector](../../app/services/ai_agents/catalog/export_selection.rb) excludes archived families and products outside the agent.
 
 ## 8. Campaign and delivery analytics
 

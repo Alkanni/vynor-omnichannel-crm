@@ -83,9 +83,10 @@ class AiAgentKnowledgeAPI extends ApiClient {
   // A page of the simple and variable products of status (active, the default, or archived) with page, else all of them,
   // each variable product with the variants listed with it; query matches the name or the SKU of a product or of one of
   // those variants.
-  getProducts(agentId, { query, page, status } = {}) {
+  getProducts(agentId, { query, page, status, signal } = {}) {
     return axios.get(this.productsUrl(agentId), {
       params: { q: query, page, status },
+      signal,
     });
   }
 
@@ -110,6 +111,22 @@ class AiAgentKnowledgeAPI extends ApiClient {
 
   restoreProduct(agentId, id) {
     return axios.post(`${this.productsUrl(agentId)}/${id}/restore`);
+  }
+
+  // Makes the simple product a variable one whose first variant, of variantName and sku (generated when blank), takes
+  // its price, price type, price unit, stock, and bonus; the response is the product with that variant.
+  convertProduct(agentId, id, { variantName, sku }) {
+    return axios.post(`${this.productsUrl(agentId)}/${id}/convert`, {
+      variant_name: variantName,
+      sku,
+    });
+  }
+
+  // Moves the variant to the variable product parentId; the response is the variant.
+  moveProductVariant(agentId, id, parentId) {
+    return axios.post(`${this.productsUrl(agentId)}/${id}/move`, {
+      parent_id: parentId,
+    });
   }
 
   // Archives each product of ids it can; the response lists those archived and, with the reason, those it could not.
@@ -139,6 +156,53 @@ class AiAgentKnowledgeAPI extends ApiClient {
 
   deleteProductOption(agentId, id) {
     return axios.delete(`${this.productOptionsUrl(agentId)}/${id}`);
+  }
+
+  productImportsUrl(agentId) {
+    return `${this.url}/${agentId}/product_imports`;
+  }
+
+  // The template of a product import file, as format (xlsx or csv).
+  getProductImportTemplate(agentId, format) {
+    return axios.get(`${this.productsUrl(agentId)}/template.${format}`, {
+      responseType: 'blob',
+    });
+  }
+
+  // Smart Export of the active products as an import file of format (xlsx or csv): mode all, selected (the products of
+  // ids, of any type; a variant brings its variable product), or filtered (every product query finds, on all pages).
+  exportProducts(agentId, { format, mode, ids, query }) {
+    return axios.get(`${this.productsUrl(agentId)}/export.${format}`, {
+      params: { mode, ids, q: query },
+      responseType: 'blob',
+    });
+  }
+
+  // Previews file without changing any product; the response is the import with its rows and groups.
+  previewProductImport(agentId, file) {
+    const formData = new FormData();
+    formData.append('file', file);
+    return axios.post(this.productImportsUrl(agentId), formData);
+  }
+
+  getProductImport(agentId, id, { signal } = {}) {
+    return axios.get(`${this.productImportsUrl(agentId)}/${id}`, { signal });
+  }
+
+  confirmProductImport(agentId, id) {
+    return axios.post(`${this.productImportsUrl(agentId)}/${id}/confirm`);
+  }
+
+  cancelProductImport(agentId, id) {
+    return axios.delete(`${this.productImportsUrl(agentId)}/${id}`);
+  }
+
+  // A page of the confirmed imports, newest first, without their rows.
+  getProductImports(agentId, { page, signal } = {}) {
+    return axios.get(this.productImportsUrl(agentId), {
+      params: { page },
+      signal,
+    });
   }
 
   // status is active, scheduled, or archived; blank returns every promotion.

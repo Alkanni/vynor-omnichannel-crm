@@ -5,6 +5,11 @@ Ruby entries are lexical class/module and method declarations (including private
 
 | Source | Declarations / navigation |
 |---|---|
+| [app/javascript/survey/i18n/locale/hr.json](../../../app/javascript/survey/i18n/locale/hr.json) | File inventory; see source |
+| [app/javascript/survey/i18n/locale/hu.json](../../../app/javascript/survey/i18n/locale/hu.json) | File inventory; see source |
+| [app/javascript/survey/i18n/locale/hy.json](../../../app/javascript/survey/i18n/locale/hy.json) | File inventory; see source |
+| [app/javascript/survey/i18n/locale/id.json](../../../app/javascript/survey/i18n/locale/id.json) | File inventory; see source |
+| [app/javascript/survey/i18n/locale/is.json](../../../app/javascript/survey/i18n/locale/is.json) | File inventory; see source |
 | [app/javascript/survey/i18n/locale/it.json](../../../app/javascript/survey/i18n/locale/it.json) | File inventory; see source |
 | [app/javascript/survey/i18n/locale/ja.json](../../../app/javascript/survey/i18n/locale/ja.json) | File inventory; see source |
 | [app/javascript/survey/i18n/locale/ka.json](../../../app/javascript/survey/i18n/locale/ka.json) | File inventory; see source |

@@ -66,14 +66,12 @@ RSpec.describe 'AI Agent products API', type: :request do
       expect(response.parsed_body).to include('sku' => 'OLI-HX-1L', 'image_url' => be_present)
     end
 
-    it 'generates the SKU when it is blank and leaves weight out' do
-      post base_url, params: { sku: '', name: 'Konsultasi', price: '', price_type: 'contact_for_price', stock: '', weight: '100' },
+    it 'generates the SKU when it is blank' do
+      post base_url, params: { sku: '', name: 'Konsultasi', price: '', price_type: 'contact_for_price', stock: '' },
                      headers: admin.create_new_auth_token
 
       expect(response).to have_http_status(:success)
       expect(ai_agent.products.last).to have_attributes(name: 'Konsultasi', sku: match(/\APRD-[A-Z0-9]{8}\z/), price: nil, stock: nil)
-      expect(response.parsed_body).not_to have_key('weight')
-      expect(AiAgent::Product.connection.select_value("SELECT weight FROM ai_agent_products WHERE id = #{ai_agent.products.last.id}")).to be_nil
     end
 
     it 'rejects invalid products' do
@@ -493,6 +491,182 @@ RSpec.describe 'AI Agent products API', type: :request do
       patch "#{base_url}/#{variant.id}", params: { name: 'Helix 1L', brand_id: brand.id }, headers: admin.create_new_auth_token, as: :json
       expect(response).to have_http_status(:unprocessable_entity)
       expect(response.parsed_body['attributes']).to contain_exactly('name', 'brand_id')
+    end
+  end
+
+  describe 'convert and move (#239)' do
+    let(:parent) { create(:ai_agent_variable_product, ai_agent: ai_agent, name: 'Helix Ultra', variant_names: %w[1L 4L]) }
+    let(:target) { create(:ai_agent_variable_product, ai_agent: ai_agent, name: 'Rimula', brand: brand, variant_names: %w[5L]) }
+    let(:product) do
+      create(:ai_agent_product, ai_agent: ai_agent, sku: 'OLI-001', name: 'Helix', price: 150_000, price_type: 'starting_from', price_unit: unit,
+                                bonus: 'Gratis', stock: 12)
+    end
+
+    it 'converts a simple product to a variable one whose first variant sells as it did (AC1)' do
+      post "#{base_url}/#{product.id}/convert", params: { variant_name: '1L', sku: 'oli-001-1l' }, headers: admin.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:success)
+      expect(response.parsed_body).to include('id' => product.id, 'sku' => 'OLI-001', 'product_type' => 'variable', 'name' => 'Helix', 'price' => nil,
+                                              'price_type' => nil, 'price_unit' => nil, 'stock' => nil, 'bonus' => nil)
+      expect(response.parsed_body['variants'].sole).to include('sku' => 'OLI-001-1L', 'variant_name' => '1L', 'price' => 150_000.0,
+                                                               'price_type' => 'starting_from', 'price_unit' => include('name' => 'Liter'),
+                                                               'stock' => 12, 'bonus' => 'Gratis')
+    end
+
+    it 'refuses a blank variant name, a taken SKU, and a product that is not simple, changing nothing (AC2)', :aggregate_failures do
+      [[product, { variant_name: ' ', sku: '' }, /Variant name can't be blank/],
+       [product, { variant_name: '1L', sku: parent.sku }, /Sku has already/],
+       [parent, { variant_name: '5L' }, /Only a simple product/], [parent.variants.first, { variant_name: '5L' }, /Only a simple product/]]
+        .each do |record, params, message|
+        post "#{base_url}/#{record.id}/convert", params: params, headers: admin.create_new_auth_token, as: :json
+        expect(response).to have_http_status(:unprocessable_entity)
+        expect(response.parsed_body['message']).to match(message)
+      end
+      expect(product.reload).to have_attributes(product_type: 'simple', price: 150_000, stock: 12)
+      expect(ai_agent.products.count).to eq(4)
+    end
+
+    it 'moves a variant to another variable product, keeping what it sells (AC3)' do
+      variant = parent.variants.first
+
+      post "#{base_url}/#{variant.id}/move", params: { parent_id: target.id }, headers: admin.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:success)
+      expect(response.parsed_body).to include('id' => variant.id, 'parent_id' => target.id, 'sku' => variant.sku, 'price' => 150_000.0, 'stock' => 10)
+      expect(target.variants.reload.map(&:variant_name)).to eq(%w[1L 5L])
+    end
+
+    it 'refuses the last active variant, a name the target has, and a target that is not an active variable product (AC4)', :aggregate_failures do
+      simple = create(:ai_agent_product, ai_agent: ai_agent)
+      archived = create(:ai_agent_variable_product, ai_agent: ai_agent).tap { |record| AiAgents::Catalog::Lifecycle.new(record).archive! }
+      target.variants.first.update!(variant_name: '1l')
+
+      [[target.variants.first, parent, /last active variant/], [parent.variants.first, target, /Variant name has already been taken/],
+       [parent.variants.second, simple, /Parent is invalid/], [parent.variants.second, archived, /Archived products/],
+       [parent.variants.second, parent, /already belongs/], [simple, parent, /Only a variant/]].each do |record, destination, message|
+        post "#{base_url}/#{record.id}/move", params: { parent_id: destination.id }, headers: admin.create_new_auth_token, as: :json
+        expect(response).to have_http_status(:unprocessable_entity)
+        expect(response.parsed_body['message']).to match(message)
+      end
+      post "#{base_url}/#{parent.variants.second.id}/move", headers: admin.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(parent.variants.reload.count).to eq(2)
+    end
+
+    it 'finds no product or target of another AI agent or account (AC4)', :aggregate_failures do
+      variant = parent.variants.first
+      [create(:ai_agent_variable_product, ai_agent: create(:ai_agent, account: account)), create(:ai_agent_variable_product)].each do |foreign|
+        post "#{base_url}/#{variant.id}/move", params: { parent_id: foreign.id }, headers: admin.create_new_auth_token, as: :json
+        expect(response).to have_http_status(:not_found)
+        post "#{base_url}/#{foreign.variants.first.id}/move", params: { parent_id: parent.id }, headers: admin.create_new_auth_token, as: :json
+        expect(response).to have_http_status(:not_found)
+        post "#{base_url}/#{foreign.id}/convert", params: { variant_name: '1L' }, headers: admin.create_new_auth_token, as: :json
+        expect(response).to have_http_status(:not_found)
+      end
+      expect(variant.reload.parent).to eq(parent)
+    end
+
+    it 'returns unauthorized to agents converting or moving (AC6)' do
+      post "#{base_url}/#{product.id}/convert", params: { variant_name: '1L' }, headers: agent.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:unauthorized)
+      post "#{base_url}/#{parent.variants.first.id}/move", params: { parent_id: target.id }, headers: agent.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:unauthorized)
+
+      expect(product.reload.product_type).to eq('simple')
+      expect(parent.variants.count).to eq(2)
+    end
+
+    it 'shows a convert and a move with who made them, in the history of both variable products of the move (AC5)', :aggregate_failures do
+      post "#{base_url}/#{product.id}/convert", params: { variant_name: '1L', sku: 'OLI-001-1L' }, headers: admin.create_new_auth_token, as: :json
+      post "#{base_url}/#{product.variants.first.id}/move", params: { parent_id: target.id }, headers: admin.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:unprocessable_entity)
+      moved = parent.variants.second
+      post "#{base_url}/#{moved.id}/move", params: { parent_id: product.id }, headers: admin.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:success)
+
+      get "#{base_url}/#{product.id}/history", headers: admin.create_new_auth_token, as: :json
+      entries = response.parsed_body['payload']
+      expect(entries.map { |entry| [entry['action'], entry['target']['sku'], entry['comment']] }).to eq(
+        [%w[create OLI-001] + [nil], %w[update OLI-001 convert], %w[create OLI-001-1L] + [nil], ['update', moved.sku, 'move']]
+      )
+      expect(entries.drop(1)).to all(include('actor' => include('id' => admin.id)))
+      expect(entries.second['changes']).to eq(
+        [{ 'field' => 'product_type', 'from' => 'simple', 'to' => 'variable' }, { 'field' => 'price', 'from' => '150000.0', 'to' => nil },
+         { 'field' => 'price_type', 'from' => 'starting_from', 'to' => nil }, { 'field' => 'price_unit_id', 'from' => 'Liter', 'to' => nil },
+         { 'field' => 'stock', 'from' => 12, 'to' => nil }, { 'field' => 'bonus', 'from' => 'Gratis', 'to' => nil }]
+      )
+      expect(entries.third['changes']).to include({ 'field' => 'price', 'from' => nil, 'to' => '150000.0' },
+                                                  { 'field' => 'stock', 'from' => nil, 'to' => 12 })
+      expect(entries.last['changes']).to eq([{ 'field' => 'parent_id', 'from' => 'Helix Ultra', 'to' => 'Helix' }])
+
+      get "#{base_url}/#{parent.id}/history", headers: admin.create_new_auth_token, as: :json
+      entries = response.parsed_body['payload']
+      expect(entries.map { |entry| [entry['action'], entry['target']['id'], entry['comment']] }.last(2)).to eq(
+        [['create', moved.id, nil], ['update', moved.id, 'move']]
+      )
+    end
+  end
+
+  describe 'GET export (#241)' do
+    let(:export_url) { "#{base_url}/export" }
+    let!(:oil) do
+      build(:ai_agent_variable_product, ai_agent: ai_agent, sku: 'SHL', name: 'Shell Helix', variant_names: %w[1L 4L]).tap do |product|
+        product.variants.each_with_index { |variant, index| variant.sku = "SHL-#{index + 1}" }
+        product.save!
+      end
+    end
+    let!(:filter) { create(:ai_agent_product, ai_agent: ai_agent, sku: 'FLT', name: 'Filter Oli') }
+    let!(:wiper) { create(:ai_agent_product, ai_agent: ai_agent, sku: 'WPR', name: 'Wiper') }
+    let(:other_product) { create(:ai_agent_product, ai_agent: create(:ai_agent, account: account), name: 'Filter Lain') }
+
+    def exported_skus
+      CSV.parse(response.body, headers: true).pluck('sku')
+    end
+
+    it 'exports all active products as XLSX or CSV (AC1)' do
+      get "#{export_url}.csv", params: { mode: 'all' }, headers: admin.create_new_auth_token
+      expect(response).to have_http_status(:success)
+      expect(response.headers['Content-Disposition']).to include("products-#{Time.zone.today.iso8601}.csv")
+      expect(exported_skus).to eq([wiper.sku, filter.sku, oil.sku, *oil.variants.map(&:sku)])
+
+      get "#{export_url}.xlsx", params: { mode: 'all' }, headers: admin.create_new_auth_token
+      expect(response.body).to start_with('PK')
+      expect(response.headers['Content-Disposition']).to include('.xlsx')
+    end
+
+    it 'exports the chosen products, ignoring those of another agent or account (AC1, AC4)' do
+      get "#{export_url}.csv", params: { mode: 'selected', ids: [oil.variants.second.id, wiper.id, other_product.id] },
+                               headers: admin.create_new_auth_token
+
+      expect(exported_skus).to eq([wiper.sku, oil.sku, oil.variants.second.sku])
+    end
+
+    it 'exports every product the search finds, on all pages of the list (AC1)' do
+      stub_const('Api::V1::Accounts::AiAgents::ProductsController::RESULTS_PER_PAGE', 1)
+      other_product
+
+      get "#{export_url}.csv", params: { mode: 'filtered', q: 'fil' }, headers: admin.create_new_auth_token
+      expect(exported_skus).to eq([filter.sku])
+
+      get "#{export_url}.csv", params: { mode: 'filtered', q: '4l' }, headers: admin.create_new_auth_token
+      expect(exported_skus).to eq([oil.sku, *oil.variants.map(&:sku)])
+
+      get "#{export_url}.csv", params: { mode: 'filtered', q: 'shl-1' }, headers: admin.create_new_auth_token
+      expect(exported_skus).to eq(%w[SHL SHL-1 SHL-2])
+    end
+
+    it 'refuses an unknown format or mode, and a selection without ids' do
+      requests = [["#{export_url}.xls", { mode: 'all' }], ["#{export_url}.csv", { mode: 'archived' }], ["#{export_url}.csv", { mode: 'selected' }]]
+      requests.each do |url, params|
+        get url, params: params, headers: admin.create_new_auth_token
+        expect(response).to have_http_status(:unprocessable_entity)
+      end
+    end
+
+    it 'returns unauthorized for agents (AC4)' do
+      get "#{export_url}.csv", params: { mode: 'all' }, headers: agent.create_new_auth_token
+
+      expect(response).to have_http_status(:unauthorized)
     end
   end
 end

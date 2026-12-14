@@ -10,6 +10,7 @@ vi.mock('dashboard/api/aiAgentKnowledge', () => ({
     archiveProduct: vi.fn(),
     restoreProduct: vi.fn(),
     bulkArchiveProducts: vi.fn(),
+    exportProducts: vi.fn(),
   },
 }));
 vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
@@ -51,6 +52,15 @@ const i18n = createI18n({
               '{count} product could not be archived: | {count} products could not be archived:',
             REJECTED_ITEM: '{name}: {reason}',
             ARCHIVE_ERROR: 'Could not archive. Please try again.',
+            ARCHIVE_SELECTED: 'Archive selected ({count})',
+            EXPORT: {
+              ALL: 'All products',
+              SELECTED: 'Selected ({count})',
+              FILTERED: 'Search results, all pages',
+              XLSX: 'Excel (.xlsx)',
+              CSV: 'CSV (.csv)',
+              ERROR: 'Could not export the products. Please try again.',
+            },
           },
         },
       },
@@ -71,6 +81,16 @@ const mountPage = (stubs = {}) =>
         Spinner: true,
         ProductFormDialog: true,
         ProductHistoryDialog: true,
+        ConvertProductDialog: true,
+        MoveVariantDialog: true,
+        ProductImportDialog: true,
+        ProductImportHistory: true,
+        DropdownMenu: {
+          name: 'DropdownMenu',
+          props: ['menuSections'],
+          emits: ['action'],
+          template: '<div />',
+        },
         TabBar: true,
         Dialog: true,
         PaginationFooter: {
@@ -511,6 +531,356 @@ describe('KnowledgeProductsPage', () => {
       await buttonsOf(wrapper, 'show-history')[0].vm.$emit('click');
 
       expect(openHistory).toHaveBeenCalledWith(stabill);
+    });
+  });
+
+  describe('convert and move (#239)', () => {
+    const openConvert = vi.fn();
+    const openMove = vi.fn();
+    const dialogs = {
+      ConvertProductDialog: {
+        name: 'ConvertProductDialog',
+        props: ['agentId'],
+        emits: ['converted'],
+        template: '<div />',
+        methods: { open: openConvert },
+      },
+      MoveVariantDialog: {
+        name: 'MoveVariantDialog',
+        props: ['agentId'],
+        emits: ['moved'],
+        template: '<div />',
+        methods: { open: openMove },
+      },
+    };
+    const stabill = product({ id: 1, name: 'Stabill', product_type: 'simple' });
+    const helix = product({
+      id: 5,
+      name: 'Helix Ultra',
+      product_type: 'variable',
+      variants: [
+        product({ id: 6, variant_name: '1L', product_type: 'variant' }),
+        product({ id: 7, variant_name: '4L', product_type: 'variant' }),
+      ],
+    });
+    const listOf = payload => ({
+      data: {
+        currency: 'IDR',
+        meta: { count: payload.length, current_page: 1 },
+        payload,
+      },
+    });
+    const buttonsOf = (wrapper, testId) =>
+      wrapper
+        .findAllComponents({ name: 'Button' })
+        .filter(button => button.attributes('data-testid') === testId);
+
+    beforeEach(() => {
+      AiAgentKnowledgeAPI.getProducts.mockResolvedValue(
+        listOf([stabill, helix])
+      );
+    });
+
+    it('converts a simple product, then lists it with its variants', async () => {
+      const wrapper = mountPage(dialogs);
+      await flushPromises();
+
+      const convert = buttonsOf(wrapper, 'convert-product');
+      expect(convert).toHaveLength(1);
+      await convert[0].vm.$emit('click');
+      expect(openConvert).toHaveBeenCalledWith(stabill);
+
+      const converted = {
+        ...stabill,
+        product_type: 'variable',
+        variants: [
+          product({ id: 2, variant_name: 'Standar', product_type: 'variant' }),
+        ],
+      };
+      AiAgentKnowledgeAPI.getProducts.mockResolvedValue(
+        listOf([converted, helix])
+      );
+      await wrapper
+        .findComponent({ name: 'ConvertProductDialog' })
+        .vm.$emit('converted', converted);
+      await flushPromises();
+
+      expect(AiAgentKnowledgeAPI.getProducts).toHaveBeenCalledTimes(2);
+      expect(
+        wrapper.findAll('[data-testid="variant-row"]').map(row => row.text())
+      ).toEqual([expect.stringContaining('Standar')]);
+      expect(wrapper.emitted('knowledgeChanged')).toHaveLength(1);
+    });
+
+    it('moves a variant with its variable product, then lists the target with its variants', async () => {
+      const wrapper = mountPage(dialogs);
+      await flushPromises();
+
+      await buttonsOf(wrapper, 'toggle-variants')[0].vm.$emit('click');
+      const move = buttonsOf(wrapper, 'move-variant');
+      expect(move).toHaveLength(2);
+      await move[1].vm.$emit('click');
+      expect(openMove).toHaveBeenCalledWith(helix.variants[1], helix);
+
+      await wrapper
+        .findComponent({ name: 'MoveVariantDialog' })
+        .vm.$emit('moved', { ...helix.variants[1], parent_id: 5 });
+      await flushPromises();
+
+      expect(AiAgentKnowledgeAPI.getProducts).toHaveBeenCalledTimes(2);
+      expect(wrapper.findAll('[data-testid="variant-row"]')).toHaveLength(2);
+      expect(wrapper.emitted('knowledgeChanged')).toHaveLength(1);
+    });
+
+    it('neither converts nor moves archived products', async () => {
+      const wrapper = mountPage({
+        ...dialogs,
+        TabBar: { name: 'TabBar', emits: ['tabChanged'], template: '<div />' },
+      });
+      await flushPromises();
+      await wrapper
+        .findComponent({ name: 'TabBar' })
+        .vm.$emit('tabChanged', { value: 'archived' });
+      await flushPromises();
+
+      expect(buttonsOf(wrapper, 'convert-product')).toHaveLength(0);
+      expect(buttonsOf(wrapper, 'move-variant')).toHaveLength(0);
+    });
+  });
+
+  describe('import (#240)', () => {
+    const openImport = vi.fn();
+    const openImportHistory = vi.fn();
+    const dialogs = {
+      ProductImportDialog: {
+        name: 'ProductImportDialog',
+        props: ['agentId', 'currency'],
+        emits: ['imported'],
+        template: '<div />',
+        methods: { open: openImport },
+      },
+      ProductImportHistory: {
+        name: 'ProductImportHistory',
+        props: ['agentId', 'currency'],
+        template: '<div />',
+        methods: { open: openImportHistory },
+      },
+    };
+    const buttonOf = (wrapper, testId) =>
+      wrapper
+        .findAllComponents({ name: 'Button' })
+        .find(button => button.attributes('data-testid') === testId);
+
+    it('opens the import and its history, and lists the products again once an import is saved', async () => {
+      AiAgentKnowledgeAPI.getProducts.mockResolvedValue({
+        data: { currency: 'IDR', payload: [] },
+      });
+      const wrapper = mountPage(dialogs);
+      await flushPromises();
+
+      await buttonOf(wrapper, 'import-products').vm.$emit('click');
+      await buttonOf(wrapper, 'import-history').vm.$emit('click');
+      expect(openImport).toHaveBeenCalled();
+      expect(openImportHistory).toHaveBeenCalled();
+      expect(
+        wrapper.findComponent({ name: 'ProductImportDialog' }).props()
+      ).toEqual({ agentId: 7, currency: 'IDR' });
+
+      await wrapper
+        .findComponent({ name: 'ProductImportDialog' })
+        .vm.$emit('imported');
+      await flushPromises();
+
+      expect(AiAgentKnowledgeAPI.getProducts).toHaveBeenCalledTimes(2);
+      expect(wrapper.emitted('knowledgeChanged')).toHaveLength(1);
+    });
+  });
+
+  describe('export (#241)', () => {
+    const variable = product({
+      id: 5,
+      sku: 'HX',
+      name: 'Helix Ultra',
+      product_type: 'variable',
+      variants: [6, 7, 8].map(id =>
+        product({ id, sku: `HX-${id}`, product_type: 'variant' })
+      ),
+    });
+    const simple = product({ id: 9, name: 'Stabill' });
+    const buttonOf = (wrapper, testId) =>
+      wrapper
+        .findAllComponents({ name: 'Button' })
+        .find(button => button.attributes('data-testid') === testId);
+    const checkboxes = (wrapper, testId) =>
+      wrapper
+        .findAllComponents({ name: 'Checkbox' })
+        .filter(checkbox => checkbox.attributes('data-testid') === testId);
+    const openMenu = async wrapper => {
+      await buttonOf(wrapper, 'export-products').vm.$emit('click');
+      return wrapper.findComponent({ name: 'DropdownMenu' });
+    };
+    const exportAs = async (wrapper, mode, format) => {
+      const menu = await openMenu(wrapper);
+      const item = menu
+        .props('menuSections')
+        .flatMap(section => section.items)
+        .find(each => each.mode === mode && each.format === format);
+      await menu.vm.$emit('action', item);
+      await flushPromises();
+      return item;
+    };
+    const mountList = async () => {
+      AiAgentKnowledgeAPI.getProducts.mockResolvedValue({
+        data: {
+          currency: 'IDR',
+          meta: { count: 2, current_page: 1 },
+          payload: [variable, simple],
+        },
+      });
+      const wrapper = mountPage();
+      await flushPromises();
+      await buttonOf(wrapper, 'toggle-variants').vm.$emit('click');
+      return wrapper;
+    };
+
+    beforeEach(() => {
+      AiAgentKnowledgeAPI.exportProducts.mockResolvedValue({ data: 'file' });
+      URL.createObjectURL = vi.fn(() => 'blob:products');
+      URL.revokeObjectURL = vi.fn();
+      vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(
+        () => {}
+      );
+    });
+
+    it('exports all products as XLSX or CSV, with Selected off until products are chosen and Filtered off until a search', async () => {
+      const wrapper = await mountList();
+
+      const menu = await openMenu(wrapper);
+      expect(
+        menu
+          .props('menuSections')
+          .map(section => [
+            section.title,
+            section.items.map(item => [item.label, !!item.disabled]),
+          ])
+      ).toEqual([
+        [
+          'All products',
+          [
+            ['Excel (.xlsx)', false],
+            ['CSV (.csv)', false],
+          ],
+        ],
+        [
+          'Selected (0)',
+          [
+            ['Excel (.xlsx)', true],
+            ['CSV (.csv)', true],
+          ],
+        ],
+        [
+          'Search results, all pages',
+          [
+            ['Excel (.xlsx)', true],
+            ['CSV (.csv)', true],
+          ],
+        ],
+      ]);
+
+      await menu.vm.$emit('action', menu.props('menuSections')[0].items[0]);
+      await flushPromises();
+      expect(AiAgentKnowledgeAPI.exportProducts).toHaveBeenCalledWith(7, {
+        format: 'xlsx',
+        mode: 'all',
+        ids: undefined,
+        query: undefined,
+      });
+      expect(HTMLAnchorElement.prototype.click).toHaveBeenCalled();
+      expect(wrapper.findComponent({ name: 'DropdownMenu' }).exists()).toBe(
+        false
+      );
+    });
+
+    it('chooses variants on their own, a variable product with some of them being partly chosen, not chosen (AC1)', async () => {
+      const wrapper = await mountList();
+      const [parentBox, simpleBox] = checkboxes(wrapper, 'select-product');
+
+      await checkboxes(wrapper, 'select-variant')[1].vm.$emit(
+        'update:modelValue',
+        true
+      );
+      expect(parentBox.props()).toMatchObject({
+        modelValue: false,
+        indeterminate: true,
+      });
+      await exportAs(wrapper, 'selected', 'csv');
+      expect(AiAgentKnowledgeAPI.exportProducts).toHaveBeenLastCalledWith(7, {
+        format: 'csv',
+        mode: 'selected',
+        ids: [7],
+        query: undefined,
+      });
+
+      // Choosing the variable product chooses it whole, its variants with it.
+      await parentBox.vm.$emit('update:modelValue', true);
+      await simpleBox.vm.$emit('update:modelValue', true);
+      expect(
+        checkboxes(wrapper, 'select-variant').map(box =>
+          box.props('modelValue')
+        )
+      ).toEqual([true, true, true]);
+      await exportAs(wrapper, 'selected', 'csv');
+      expect(AiAgentKnowledgeAPI.exportProducts.mock.lastCall[1].ids).toEqual([
+        5, 9,
+      ]);
+
+      // Leaving one variant out keeps the others chosen on their own.
+      await checkboxes(wrapper, 'select-variant')[0].vm.$emit(
+        'update:modelValue',
+        false
+      );
+      expect(parentBox.props()).toMatchObject({
+        modelValue: false,
+        indeterminate: true,
+      });
+      expect(buttonOf(wrapper, 'bulk-archive').props('label')).toBe(
+        'Archive selected (3)'
+      );
+      await exportAs(wrapper, 'selected', 'xlsx');
+      expect(AiAgentKnowledgeAPI.exportProducts.mock.lastCall[1].ids).toEqual([
+        9, 7, 8,
+      ]);
+
+      // Choosing its last variant again chooses the variable product.
+      await checkboxes(wrapper, 'select-variant')[0].vm.$emit(
+        'update:modelValue',
+        true
+      );
+      expect(parentBox.props()).toMatchObject({
+        modelValue: true,
+        indeterminate: false,
+      });
+    });
+
+    it('exports every result of the search, and alerts when the export fails', async () => {
+      const wrapper = await mountList();
+      await wrapper
+        .findComponent({ name: 'Input' })
+        .vm.$emit('update:modelValue', ' helix ');
+
+      await exportAs(wrapper, 'filtered', 'csv');
+      expect(AiAgentKnowledgeAPI.exportProducts).toHaveBeenLastCalledWith(7, {
+        format: 'csv',
+        mode: 'filtered',
+        ids: undefined,
+        query: 'helix',
+      });
+
+      AiAgentKnowledgeAPI.exportProducts.mockRejectedValue(new Error('failed'));
+      await exportAs(wrapper, 'all', 'csv');
+      expect(useAlert).toHaveBeenCalledWith(
+        'Could not export the products. Please try again.'
+      );
     });
   });
 });

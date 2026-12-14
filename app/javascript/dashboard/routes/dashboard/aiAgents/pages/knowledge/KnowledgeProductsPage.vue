@@ -2,6 +2,8 @@
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { debounce } from '@chatwoot/utils';
+import { vOnClickOutside } from '@vueuse/components';
+import format from 'date-fns/format';
 import { useAlert } from 'dashboard/composables';
 import AiAgentKnowledgeAPI from 'dashboard/api/aiAgentKnowledge';
 import { parseAPIErrorResponse } from 'dashboard/store/utils/api';
@@ -9,13 +11,18 @@ import { parseAPIErrorResponse } from 'dashboard/store/utils/api';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
+import DropdownMenu from 'dashboard/components-next/dropdown-menu/DropdownMenu.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import Input from 'dashboard/components-next/input/Input.vue';
 import PaginationFooter from 'dashboard/components-next/pagination/PaginationFooter.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import TabBar from 'dashboard/components-next/tabbar/TabBar.vue';
+import ConvertProductDialog from '../../components/ConvertProductDialog.vue';
+import MoveVariantDialog from '../../components/MoveVariantDialog.vue';
 import ProductFormDialog from '../../components/ProductFormDialog.vue';
 import ProductHistoryDialog from '../../components/ProductHistoryDialog.vue';
+import ProductImportDialog from '../../components/ProductImportDialog.vue';
+import ProductImportHistory from '../../components/ProductImportHistory.vue';
 
 const props = defineProps({
   agent: {
@@ -35,6 +42,11 @@ const STATUS_LABELS = Object.freeze({
   active: 'AI_AGENTS.KNOWLEDGE.PRODUCT.TABS.ACTIVE',
   archived: 'AI_AGENTS.KNOWLEDGE.PRODUCT.TABS.ARCHIVED',
 });
+// The formats of an export, as the import reads them back (#241).
+const EXPORT_FORMATS = Object.freeze({
+  xlsx: 'AI_AGENTS.KNOWLEDGE.PRODUCT.EXPORT.XLSX',
+  csv: 'AI_AGENTS.KNOWLEDGE.PRODUCT.EXPORT.CSV',
+});
 const ARCHIVE_DESCRIPTIONS = Object.freeze({
   simple: 'AI_AGENTS.KNOWLEDGE.PRODUCT.ARCHIVE_DESCRIPTION',
   variable: 'AI_AGENTS.KNOWLEDGE.PRODUCT.ARCHIVE_VARIABLE_DESCRIPTION',
@@ -49,7 +61,9 @@ const searchQuery = ref('');
 const status = ref('active');
 const currentPage = ref(1);
 const totalCount = ref(0);
+// The products chosen whole, and the variants chosen without their variable product.
 const selectedIds = ref([]);
+const selectedVariantIds = ref([]);
 const isLoading = ref(true);
 // The variable products whose variants are shown.
 const expandedIds = ref([]);
@@ -60,7 +74,13 @@ const isSubmitting = ref(false);
 const rejectedItems = ref([]);
 const formDialogRef = ref(null);
 const historyDialogRef = ref(null);
+const convertDialogRef = ref(null);
+const moveDialogRef = ref(null);
 const confirmDialogRef = ref(null);
+const importDialogRef = ref(null);
+const importHistoryRef = ref(null);
+const isExportMenuOpen = ref(false);
+const isExporting = ref(false);
 
 const isArchivedList = computed(() => status.value === 'archived');
 const tabs = computed(() =>
@@ -71,9 +91,23 @@ const allSelected = computed(
     products.value.length > 0 &&
     selectedIds.value.length === products.value.length
 );
+const chosenIds = computed(() => [
+  ...selectedIds.value,
+  ...selectedVariantIds.value,
+]);
 const someSelected = computed(
-  () => selectedIds.value.length > 0 && !allSelected.value
+  () => chosenIds.value.length > 0 && !allSelected.value
 );
+
+const isSelected = product => selectedIds.value.includes(product.id);
+const isVariantSelected = (parent, variant) =>
+  isSelected(parent) || selectedVariantIds.value.includes(variant.id);
+// A variable product with only some of its variants chosen is not chosen itself.
+const isPartlySelected = product =>
+  !isSelected(product) &&
+  (product.variants || []).some(variant =>
+    selectedVariantIds.value.includes(variant.id)
+  );
 
 const productName = product =>
   product.product_type === 'variant' ? product.variant_name : product.name;
@@ -152,6 +186,14 @@ const fetchProducts = async () => {
     }
     const ids = new Set(data.payload.map(product => product.id));
     selectedIds.value = selectedIds.value.filter(id => ids.has(id));
+    const variantIds = new Set(
+      data.payload.flatMap(product =>
+        (product.variants || []).map(variant => variant.id)
+      )
+    );
+    selectedVariantIds.value = selectedVariantIds.value.filter(id =>
+      variantIds.has(id)
+    );
     // A search may match a variant, and the archived list may list a product for its archived variants, so the
     // variants of the variable products found there are shown.
     if (searchQuery.value.trim() || isArchivedList.value) {
@@ -177,12 +219,86 @@ const changePage = page => {
 
 const toggleAll = checked => {
   selectedIds.value = checked ? products.value.map(product => product.id) : [];
+  selectedVariantIds.value = [];
 };
 
-const toggleProduct = (productId, checked) => {
+// Choosing a variable product chooses all its variants, so they are not chosen on their own.
+const toggleProduct = (product, checked) => {
+  const variantIds = (product.variants || []).map(variant => variant.id);
+  selectedVariantIds.value = selectedVariantIds.value.filter(
+    id => !variantIds.includes(id)
+  );
   selectedIds.value = checked
-    ? [...selectedIds.value, productId]
-    : selectedIds.value.filter(id => id !== productId);
+    ? [...selectedIds.value, product.id]
+    : selectedIds.value.filter(id => id !== product.id);
+};
+
+// Leaving out one variant of a chosen variable product keeps its other variants chosen, and choosing its last variant
+// chooses the variable product.
+const toggleVariant = (parent, variant, checked) => {
+  const others = parent.variants
+    .map(each => each.id)
+    .filter(id => id !== variant.id);
+  if (!checked && isSelected(parent)) {
+    selectedIds.value = selectedIds.value.filter(id => id !== parent.id);
+    selectedVariantIds.value = [...selectedVariantIds.value, ...others];
+    return;
+  }
+  if (checked && others.every(id => selectedVariantIds.value.includes(id))) {
+    toggleProduct(parent, true);
+    return;
+  }
+  selectedVariantIds.value = checked
+    ? [...selectedVariantIds.value, variant.id]
+    : selectedVariantIds.value.filter(id => id !== variant.id);
+};
+
+const exportSections = computed(() => {
+  const items = (mode, disabled) =>
+    Object.entries(EXPORT_FORMATS).map(([value, label]) => ({
+      label: t(label),
+      value: `${mode}-${value}`,
+      action: 'export',
+      mode,
+      format: value,
+      disabled,
+    }));
+  return [
+    { title: t('AI_AGENTS.KNOWLEDGE.PRODUCT.EXPORT.ALL'), items: items('all') },
+    {
+      title: t('AI_AGENTS.KNOWLEDGE.PRODUCT.EXPORT.SELECTED', {
+        count: chosenIds.value.length,
+      }),
+      items: items('selected', !chosenIds.value.length),
+    },
+    {
+      title: t('AI_AGENTS.KNOWLEDGE.PRODUCT.EXPORT.FILTERED'),
+      items: items('filtered', !searchQuery.value.trim()),
+    },
+  ];
+});
+
+const exportProducts = async ({ mode, format: fileFormat }) => {
+  isExportMenuOpen.value = false;
+  isExporting.value = true;
+  try {
+    const { data } = await AiAgentKnowledgeAPI.exportProducts(props.agent.id, {
+      format: fileFormat,
+      mode,
+      ids: mode === 'selected' ? chosenIds.value : undefined,
+      query: mode === 'filtered' ? searchQuery.value.trim() : undefined,
+    });
+    const url = URL.createObjectURL(data);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `products-${format(new Date(), 'yyyy-MM-dd')}.${fileFormat}`;
+    link.click();
+    URL.revokeObjectURL(url);
+  } catch {
+    useAlert(t('AI_AGENTS.KNOWLEDGE.PRODUCT.EXPORT.ERROR'));
+  } finally {
+    isExporting.value = false;
+  }
 };
 
 const isExpanded = product => expandedIds.value.includes(product.id);
@@ -213,7 +329,11 @@ const bulkArchive = async ids => {
     props.agent.id,
     ids
   );
-  const names = new Map(products.value.map(product => [product.id, product]));
+  const names = new Map(
+    products.value
+      .flatMap(product => [product, ...(product.variants || [])])
+      .map(product => [product.id, product])
+  );
   rejectedItems.value = data.rejected.map(item => ({
     id: item.id,
     name: productName(names.get(item.id)),
@@ -264,10 +384,19 @@ const onProductSaved = async () => {
   emit('knowledgeChanged');
 };
 
+// A converted product and the target of a move show their variants, among them the new or moved one.
+const onVariantsChanged = async variableProductId => {
+  if (!expandedIds.value.includes(variableProductId)) {
+    expandedIds.value = [...expandedIds.value, variableProductId];
+  }
+  await onProductSaved();
+};
+
 watch(searchQuery, debouncedFetch);
 watch(status, () => {
   currentPage.value = 1;
   selectedIds.value = [];
+  selectedVariantIds.value = [];
   expandedIds.value = [];
   rejectedItems.value = [];
   fetchProducts();
@@ -331,19 +460,56 @@ watch(
         </template>
       </Input>
       <Button
-        v-if="!isArchivedList && selectedIds.length"
+        v-if="!isArchivedList && chosenIds.length"
         :label="
           t('AI_AGENTS.KNOWLEDGE.PRODUCT.ARCHIVE_SELECTED', {
-            count: selectedIds.length,
+            count: chosenIds.length,
           })
         "
         data-testid="bulk-archive"
         icon="i-lucide-archive"
         color="slate"
         variant="faded"
-        @click="
-          openConfirmation({ kind: 'bulkArchive', ids: [...selectedIds] })
-        "
+        @click="openConfirmation({ kind: 'bulkArchive', ids: [...chosenIds] })"
+      />
+      <div
+        v-if="!isArchivedList"
+        v-on-click-outside="() => (isExportMenuOpen = false)"
+        class="relative"
+      >
+        <Button
+          :label="t('AI_AGENTS.KNOWLEDGE.PRODUCT.EXPORT.BUTTON')"
+          data-testid="export-products"
+          icon="i-lucide-file-down"
+          color="slate"
+          variant="faded"
+          :is-loading="isExporting"
+          :disabled="isExporting"
+          @click="isExportMenuOpen = !isExportMenuOpen"
+        />
+        <DropdownMenu
+          v-if="isExportMenuOpen"
+          :menu-sections="exportSections"
+          data-testid="export-menu"
+          class="mt-2 min-w-56 top-full end-0"
+          @action="exportProducts"
+        />
+      </div>
+      <Button
+        :label="t('AI_AGENTS.KNOWLEDGE.PRODUCT.IMPORT.HISTORY_BUTTON')"
+        data-testid="import-history"
+        icon="i-lucide-history"
+        color="slate"
+        variant="faded"
+        @click="importHistoryRef.open()"
+      />
+      <Button
+        :label="t('AI_AGENTS.KNOWLEDGE.PRODUCT.IMPORT.BUTTON')"
+        data-testid="import-products"
+        icon="i-lucide-file-up"
+        color="slate"
+        variant="faded"
+        @click="importDialogRef.open()"
       />
       <Button
         :label="t('AI_AGENTS.KNOWLEDGE.PRODUCT.ADD')"
@@ -415,8 +581,10 @@ watch(
         <div class="flex flex-wrap items-center gap-x-4 gap-y-2 py-4">
           <Checkbox
             v-if="!isArchivedList"
-            :model-value="selectedIds.includes(product.id)"
-            @update:model-value="toggleProduct(product.id, $event)"
+            :model-value="isSelected(product)"
+            :indeterminate="isPartlySelected(product)"
+            data-testid="select-product"
+            @update:model-value="toggleProduct(product, $event)"
           />
           <Button
             v-if="product.product_type === 'variable'"
@@ -562,6 +730,25 @@ watch(
               @click="openVariantDialog(product)"
             />
             <Button
+              v-if="!isArchivedList && product.product_type === 'simple'"
+              v-tooltip.top="
+                t('AI_AGENTS.KNOWLEDGE.PRODUCT.CONVERT.TITLE', {
+                  name: product.name,
+                })
+              "
+              :aria-label="
+                t('AI_AGENTS.KNOWLEDGE.PRODUCT.CONVERT.TITLE', {
+                  name: product.name,
+                })
+              "
+              data-testid="convert-product"
+              icon="i-lucide-layers"
+              color="slate"
+              variant="ghost"
+              size="sm"
+              @click="convertDialogRef.open(product)"
+            />
+            <Button
               v-tooltip.top="
                 t('AI_AGENTS.KNOWLEDGE.PRODUCT.SHOW_HISTORY', {
                   name: product.name,
@@ -621,6 +808,12 @@ watch(
             data-testid="variant-row"
             class="flex flex-wrap items-center gap-x-4 gap-y-2 py-3"
           >
+            <Checkbox
+              v-if="!isArchivedList"
+              :model-value="isVariantSelected(product, variant)"
+              data-testid="select-variant"
+              @update:model-value="toggleVariant(product, variant, $event)"
+            />
             <component
               :is="isArchivedList ? 'div' : 'button'"
               :type="isArchivedList ? undefined : 'button'"
@@ -689,6 +882,25 @@ watch(
               <Button
                 v-if="!isArchivedList"
                 v-tooltip.top="
+                  t('AI_AGENTS.KNOWLEDGE.PRODUCT.MOVE.TITLE', {
+                    name: variant.variant_name,
+                  })
+                "
+                :aria-label="
+                  t('AI_AGENTS.KNOWLEDGE.PRODUCT.MOVE.TITLE', {
+                    name: variant.variant_name,
+                  })
+                "
+                data-testid="move-variant"
+                icon="i-lucide-folder-input"
+                color="slate"
+                variant="ghost"
+                size="sm"
+                @click="moveDialogRef.open(variant, product)"
+              />
+              <Button
+                v-if="!isArchivedList"
+                v-tooltip.top="
                   t('AI_AGENTS.KNOWLEDGE.PRODUCT.ARCHIVE', {
                     name: variant.variant_name,
                   })
@@ -746,6 +958,27 @@ watch(
     />
     <ProductHistoryDialog
       ref="historyDialogRef"
+      :agent-id="agent.id"
+      :currency="currency"
+    />
+    <ConvertProductDialog
+      ref="convertDialogRef"
+      :agent-id="agent.id"
+      @converted="product => onVariantsChanged(product.id)"
+    />
+    <MoveVariantDialog
+      ref="moveDialogRef"
+      :agent-id="agent.id"
+      @moved="variant => onVariantsChanged(variant.parent_id)"
+    />
+    <ProductImportDialog
+      ref="importDialogRef"
+      :agent-id="agent.id"
+      :currency="currency"
+      @imported="onProductSaved"
+    />
+    <ProductImportHistory
+      ref="importHistoryRef"
       :agent-id="agent.id"
       :currency="currency"
     />

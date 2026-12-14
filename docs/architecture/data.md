@@ -1,6 +1,6 @@
 # Data model and persistence boundaries
 
-Schema baseline: 111 table declarations, 12 explicit `add_foreign_key` statements. These are source facts, not database introspection. The [coverage index](generated/coverage.md) assigns every table to a domain; each linked dictionary includes columns, types, nullability, defaults/options, indexes, check constraints and outgoing physical FKs.
+Schema baseline: 112 table declarations, 12 explicit `add_foreign_key` statements. These are source facts, not database introspection. The [coverage index](generated/coverage.md) assigns every table to a domain; each linked dictionary includes columns, types, nullability, defaults/options, indexes, check constraints and outgoing physical FKs.
 
 ## Conceptual relationship overview (ORM)
 
@@ -51,7 +51,8 @@ The [association catalog](generated/associations.md) preserves `belongs_to`, `ha
 - `Conversation` references account, contact, contact_inbox, inbox and optional assignee/team/campaign. Messages carry account/inbox/conversation references and a polymorphic sender. Attachments reference messages and ActiveStorage blobs through their storage associations.
 - `AiAgentInbox` has a unique inbox index; model validation checks account ownership and competing bot connections. AI runtime state also uses conversation fields, messages' additional attributes, takeover records and Redis coordination.
 - `AiAgent::KnowledgeChunk` has polymorphic chunkable ownership (source, product or promotion), content, embedding/model/version metadata. Search/index state is not a second authoritative product database.
-- Products use self-reference `parent_id` for variants and FK-protected option references. Active-sibling name uniqueness uses a partial index; archived products remain stored. The `weight` column is retained but ignored by the product model, pending separate destructive work.
+- Products use self-reference `parent_id` for variants and FK-protected option references. Active-sibling name uniqueness uses a partial index. Archived products remain stored. Migration `20261212000000` removes `weight` (#242).
+- `ai_agent_product_imports` stores account and agent ownership, optional user, status, JSONB preview rows/groups/results and timing. Account, agent and user links are ORM associations. The schema declares indexes and format/status checks for this table.
 - Booking mutations use locking and versions, application rules and a booking-slot index/constraints from schema. `reviewed_version` is distinct from business status. See the [booking sequence](flows.md) before interpreting status numbers.
 - JSON/JSONB columns (provider configs, attributes, booking details, request log payloads) are flexible shapes, not undocumented extra tables. Their semantics come from consuming source and validation schemas.
 - `dependent: destroy`, `destroy_async` and `delete_all` have different side effects. This atlas records declarations rather than claiming all deletes cascade in PostgreSQL.

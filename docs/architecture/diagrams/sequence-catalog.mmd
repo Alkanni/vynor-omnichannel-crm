@@ -4,10 +4,10 @@ sequenceDiagram
   participant L as Product / Catalog::Lifecycle
   participant I as IndexKnowledgeJob
   participant R as KnowledgeRetriever
-  A->>C: Create/update or archive/restore product
+  A->>C: Create, update, archive, restore, convert or move
   C->>C: Authorize admin and account/agent scope
   C->>L: Validate or lifecycle command
-  L->>L: Lock parent/product for lifecycle, validate siblings
+  L->>L: Lock product or parents for lifecycle, validate family
   alt Invalid lifecycle action
     L-->>C: ProductLifecycle / validation error
     C-->>A: Rejection

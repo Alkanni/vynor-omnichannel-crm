@@ -1,0 +1,20 @@
+# Use this when another reverse proxy (a shared Caddy, nginx, Traefik, ...) already owns ports 80/443 on the server:
+#   cp docker-compose.override.example.yaml docker-compose.override.yaml
+# The kit's own Caddy is then not started, and rails joins the proxy's Docker network as `vynor-rails`.
+# Point the proxy at http://vynor-rails:3000 for the domain in FRONTEND_URL, and make it:
+#   - send X-Forwarded-Proto: https (FORCE_SSL=true redirects everything else),
+#   - accept request bodies up to 50 MB (attachments),
+#   - keep its access log off for this site, like the kit's Caddyfile.
+services:
+  caddy:
+    profiles: [disabled]
+  rails:
+    networks:
+      default:
+      proxy:
+        aliases: [vynor-rails]
+
+networks:
+  proxy:
+    external: true
+    name: ${PROXY_NETWORK:-proxy_net}

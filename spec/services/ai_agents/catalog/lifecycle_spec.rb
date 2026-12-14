@@ -91,7 +91,163 @@ RSpec.describe AiAgents::Catalog::Lifecycle do
     expect { lifecycle(product).restore! }.to(change { promotion.reload.updated_at })
   end
 
-  describe 'the last two active variants archived at once' do
+  describe 'convert (#239)' do
+    let(:unit) { create(:ai_agent_product_option, ai_agent: ai_agent, kind: 'price_unit', name: 'Liter') }
+    let(:product) do
+      create(:ai_agent_product, ai_agent: ai_agent, sku: 'OLI-001', name: 'Helix', price: 150_000, price_type: 'starting_from', price_unit: unit,
+                                bonus: 'Gratis pasang', stock: 12)
+    end
+
+    def text(record)
+      AiAgents::KnowledgeIndexer.chunks(AiAgent::Product.find(record.id)).sole.text
+    end
+
+    it 'makes a simple product a variable one with the same id, name, image, promotions, and history, whose first variant sells as it did (AC1)' do
+      product.image.attach(io: Rails.root.join('spec/assets/avatar.png').open, filename: 'avatar.png', content_type: 'image/png')
+      promotion = create(:ai_agent_promotion, ai_agent: ai_agent, products: [product])
+      created = product.audits.sole
+
+      expect { lifecycle(product).convert!(variant_name: ' 1L ', sku: 'oli-001-1l') }.to change(AiAgent::Product, :count).by(1)
+
+      expect(product.reload).to have_attributes(product_type: 'variable', sku: 'OLI-001', name: 'Helix', price: nil, price_type: nil, price_unit: nil,
+                                                stock: nil, bonus: nil)
+      expect([product.image.attached?, promotion.reload.products, product.audits.first]).to eq([true, [product], created])
+      expect(product.variants.sole).to have_attributes(sku: 'OLI-001-1L', variant_name: '1L', price: 150_000, price_type: 'starting_from',
+                                                       price_unit: unit, stock: 12, bonus: 'Gratis pasang', archived_at: nil)
+      expect(product.variants.sole.image).not_to be_attached
+      expect(text(product)).to eq(
+        "Product: Helix\nDescription: Tune up throttle body\n#{AiAgents::KnowledgeIndexer::VARIANTS_HEADING}\n" \
+        '- 1L: Price: starting from IDR 150000.00 per Liter; Stock: 12; Bonus: Gratis pasang'
+      )
+    end
+
+    it 'generates the SKU of the first variant when it is blank' do
+      lifecycle(product).convert!(variant_name: 'Standar', sku: '')
+
+      expect(product.reload.variants.sole.sku).to match(/\APRD-[A-Z0-9]{8}\z/)
+    end
+
+    it 'records the convert with who made it and the sale fields moving to the first variant (AC5)' do
+      user = create(:user)
+      Audited.audit_class.as_user(user) { lifecycle(product).convert!(variant_name: '1L', sku: 'OLI-001-1L') }
+
+      convert = product.audits.last
+      created = product.variants.sole.audits.sole
+      expect(convert).to have_attributes(action: 'update', comment: 'convert', user: user, id: be < created.id)
+      expect(convert.audited_changes).to eq(
+        'product_type' => %w[simple variable], 'price' => ['150000.0', nil], 'price_type' => ['starting_from', nil],
+        'price_unit_id' => [unit.id, nil], 'stock' => [12, nil], 'bonus' => ['Gratis pasang', nil]
+      )
+      expect(created).to have_attributes(auditable: product.variants.sole, associated: product, action: 'create', user: user)
+      expect(created.audited_changes).to include('sku' => 'OLI-001-1L', 'variant_name' => '1L', 'price' => '150000.0', 'stock' => 12)
+    end
+
+    it 'changes nothing when the first variant cannot be created, or the transaction fails (AC2)' do
+      create(:ai_agent_product, ai_agent: ai_agent, sku: 'TAKEN')
+      before = product.reload.attributes
+      audits = Audited::Audit.count
+
+      expect { lifecycle(product).convert!(variant_name: ' ', sku: '') }.to raise_error(ActiveRecord::RecordInvalid, /Variant name can't be blank/)
+      expect { lifecycle(product).convert!(variant_name: '1L', sku: 'taken') }.to raise_error(ActiveRecord::RecordInvalid, /Sku has already/)
+      instance = AiAgent::Product.find(product.id)
+      allow(instance).to receive(:build_variant).and_wrap_original do |build, attributes|
+        build.call(attributes).tap { |variant| allow(variant).to receive(:save!).and_raise(ActiveRecord::StatementInvalid, 'forced') }
+      end
+      expect { described_class.new(instance).convert!(variant_name: '1L', sku: '') }.to raise_error(ActiveRecord::StatementInvalid, /forced/)
+
+      expect(product.reload.attributes).to eq(before)
+      expect(product.variants).to be_empty
+      expect(Audited::Audit.count).to eq(audits)
+    end
+
+    it 'refuses a variable product, a variant, and an archived product (AC2)' do
+      [parent, variant_a].each do |record|
+        expect { lifecycle(record).convert!(variant_name: 'D', sku: '') }.to raise_error(CustomExceptions::AiAgent::ProductLifecycle, /Only a simple/)
+      end
+      lifecycle(product).archive!
+      expect { lifecycle(product).convert!(variant_name: '1L', sku: '') }.to raise_error(ActiveRecord::RecordInvalid, /Archived products/)
+      expect(product.reload).to have_attributes(product_type: 'simple', price: 150_000)
+      expect(parent.variants.count).to eq(3)
+    end
+  end
+
+  describe 'move (#239)' do
+    let(:brand) { create(:ai_agent_product_option, ai_agent: ai_agent, kind: 'brand', name: 'Shell') }
+    let(:target) do
+      create(:ai_agent_variable_product, ai_agent: ai_agent, name: 'Rimula', description: 'Oli diesel', brand: brand, variant_names: %w[X Y])
+    end
+
+    def text(record)
+      AiAgents::KnowledgeIndexer.chunks(AiAgent::Product.find(record.id)).sole.text
+    end
+
+    it 'moves a variant with its SKU, sale fields, and image to another variable product, whose details it shares from then on (AC3)' do
+      unit = create(:ai_agent_product_option, ai_agent: ai_agent, kind: 'price_unit', name: 'Liter')
+      variant_a.update!(price: 99_000, price_type: 'negotiable', price_unit: unit, stock: 4, bonus: 'Gratis')
+      variant_a.image.attach(io: Rails.root.join('spec/assets/avatar.png').open, filename: 'avatar.png', content_type: 'image/png')
+      kept = variant_a.reload.attributes.except('parent_id', 'updated_at')
+      target
+
+      expect { lifecycle(variant_a).move!(AiAgent::Product.find(target.id)) }
+        .to(change { parent.reload.updated_at }.and(change { target.reload.updated_at }))
+
+      expect(variant_a.reload).to have_attributes(parent: target, **kept.symbolize_keys)
+      expect(variant_a.image).to be_attached
+      expect(text(target)).to include("Product: Rimula\nBrand: Shell\nDescription: Oli diesel\n", '- A: Price: IDR 99000.00 per Liter, negotiable')
+      expect(text(parent)).not_to include('- A:')
+      expect(parent.variants.reload.map(&:variant_name)).to eq(%w[B C])
+    end
+
+    it 'records the move with who made it and the variable product before and after (AC5)' do
+      user = create(:user)
+      Audited.audit_class.as_user(user) { lifecycle(variant_a).move!(AiAgent::Product.find(target.id)) }
+
+      expect(variant_a.audits.last).to have_attributes(action: 'update', comment: 'move', user: user, associated: target,
+                                                       audited_changes: { 'parent_id' => [parent.id, target.id] })
+    end
+
+    it 'refuses the last active variant, a name the target has, and a variant that is archived or of an archived variable product (AC4)' do
+      lifecycle(target.variants.second).archive!
+      expect { lifecycle(target.variants.first).move!(AiAgent::Product.find(parent.id)) }
+        .to raise_error(CustomExceptions::AiAgent::ProductLifecycle, /last active variant/)
+
+      variant_a.update!(variant_name: 'x')
+      expect { lifecycle(variant_a).move!(AiAgent::Product.find(target.id)) }.to raise_error(ActiveRecord::RecordInvalid, /Variant name has already/)
+
+      lifecycle(variant_b).archive!
+      expect { lifecycle(variant_b).move!(AiAgent::Product.find(target.id)) }.to raise_error(ActiveRecord::RecordInvalid, /Archived products/)
+
+      lifecycle(target).archive!
+      expect { lifecycle(target.variants.first).move!(AiAgent::Product.find(parent.id)) }
+        .to raise_error(CustomExceptions::AiAgent::ProductLifecycle, /variable product is archived/)
+      expect([variant_a, variant_b].map { |variant| variant.reload.parent }).to eq([parent, parent])
+      expect(target.variants.reload.count).to eq(2)
+    end
+
+    it 'refuses a target that is simple, archived, a variant, the same product, or of another agent, and a product that is no variant (AC4)' do
+      simple = create(:ai_agent_product, ai_agent: ai_agent)
+      foreign = create(:ai_agent_variable_product)
+      lifecycle(target).archive!
+
+      [simple, target, variant_b, foreign].each do |candidate|
+        expect { lifecycle(variant_a).move!(AiAgent::Product.find(candidate.id)) }.to raise_error(ActiveRecord::RecordInvalid)
+      end
+      [[variant_a, /already belongs/], [simple, /Only a variant/]].each do |record, message|
+        expect { lifecycle(record).move!(AiAgent::Product.find(parent.id)) }.to raise_error(CustomExceptions::AiAgent::ProductLifecycle, message)
+      end
+      expect(variant_a.reload.parent).to eq(parent)
+    end
+
+    it 'refuses a change of a variant moved to another variable product since it was loaded' do
+      stale = AiAgent::Product.find(variant_a.id)
+      lifecycle(variant_a).move!(AiAgent::Product.find(target.id))
+
+      expect { described_class.new(stale).archive! }.to raise_error(CustomExceptions::AiAgent::ProductLifecycle, /changed meanwhile/)
+      expect(variant_a.reload).to have_attributes(parent: target, archived_at: nil)
+    end
+  end
+
+  describe 'changes at once' do
     self.use_transactional_tests = false
 
     # The archives commit, so the rows go once the example ends. Truncating every table outruns the statement timeout.
@@ -133,6 +289,41 @@ RSpec.describe AiAgents::Catalog::Lifecycle do
 
       expect(later.value).to match(/last active variant/)
       expect(parent.variants.reload.reject(&:archived_at?)).to eq([variant_b])
+    ensure
+      release << true
+      [earlier, later].compact.each { |thread| thread.join(5) }
+    end
+
+    # Two moves crossing between the same two variable products lock them in the same order, so the later one waits for the
+    # earlier one instead of each holding the lock the other waits for.
+    it 'makes the later of two crossing moves wait for the earlier one, without a deadlock (#239)' do
+      moving = AiAgent::Product.find(variant_a.id)
+      target = create(:ai_agent_variable_product, ai_agent: ai_agent, variant_names: %w[X Y])
+      first_lock = moving.parent
+      locked = Queue.new
+      release = Queue.new
+      allow(first_lock).to receive(:lock!).and_wrap_original do |lock|
+        lock.call.tap do
+          locked << true
+          release.pop
+        end
+      end
+
+      earlier = Thread.new do
+        AiAgent::Product.connection_pool.with_connection { described_class.new(moving).move!(AiAgent::Product.find(target.id)) }
+      end
+      locked.pop
+      later = Thread.new do
+        AiAgent::Product.connection_pool.with_connection { lifecycle(target.variants.first).move!(AiAgent::Product.find(parent.id)) }
+      end
+
+      waiting = 'SELECT count(1) FROM pg_locks WHERE NOT granted'
+      Timeout.timeout(5) { sleep 0.05 until ActiveRecord::Base.connection.select_value(waiting).positive? }
+      release << true
+      [earlier, later].each(&:join)
+
+      expect(parent.variants.reload.map(&:variant_name)).to eq(%w[B C X])
+      expect(target.variants.reload.map(&:variant_name)).to eq(%w[A Y])
     ensure
       release << true
       [earlier, later].compact.each { |thread| thread.join(5) }

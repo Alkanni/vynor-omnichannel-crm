@@ -7,10 +7,10 @@
         "code-map.md",
         "decisions/README.md"
       ],
-      "review_note": "Reviewed pending merge of main 738194673ed506c86d77695760f0a851857b3502 (#255): Behavior skips generic text validation, other fields delegate unchanged; updated domain/code traceability and inventory. Reply flows and diagrams unchanged. Receipt includes uncommitted merge/documentation changes.",
-      "reviewed_commit": "52dc3e9197923c45d88ce997285f4043e955a156",
+      "review_note": "Reviewed the main delta through 892b4e0808 including preset knowledge-source copy fields and agent import association; mapped preset reindexing. Receipt includes pending merge.",
+      "reviewed_commit": "4e343f36625a11475e121bb58671d79cb8773c7b",
       "source_count": 76,
-      "source_sha256": "adac7a75b8757fdbdf2c784ced7a7d946fd7f5ae68546b21f16c8d44b8d65844"
+      "source_sha256": "b3067641822b2a9dbc276b6d75cfb98206bce0ed579dec832a7e3dd71ba4715b"
     },
     "bookings": {
       "documents": [
@@ -29,10 +29,10 @@
         "flows.md",
         "code-map.md"
       ],
-      "review_note": "Reviewed initial atlas against source baseline and uncommitted documentation tooling: lifecycle/booking state corrections, source inventory pagination, schema coverage and physical-versus-ORM relationships. Runtime behavior remains unexecuted; review notes describe static evidence.",
-      "reviewed_commit": "003a53115edd040db4a5c70e780ea9e559d4bef1",
-      "source_count": 25,
-      "source_sha256": "3f9a2fcaa26947d5b32513e9e785d4495e240198c8b3429986b95e3ee1023b85"
+      "review_note": "Reviewed #239\u2013#242 controllers, lifecycle, planner/executor, export selection, product validation and indexing. Updated traceability, sequence, ERD and release references. Receipt includes pending merge.",
+      "reviewed_commit": "4e343f36625a11475e121bb58671d79cb8773c7b",
+      "source_count": 40,
+      "source_sha256": "f4fb654b2d7cbd59569c8a178b02294d35c088b2878e96a82f84c951f32a0e90"
     },
     "data": {
       "documents": [
@@ -40,10 +40,10 @@
         "domains.md",
         "code-map.md"
       ],
-      "review_note": "Reviewed initial atlas against source baseline and uncommitted documentation tooling: lifecycle/booking state corrections, source inventory pagination, schema coverage and physical-versus-ORM relationships. Runtime behavior remains unexecuted; review notes describe static evidence.",
-      "reviewed_commit": "003a53115edd040db4a5c70e780ea9e559d4bef1",
-      "source_count": 226,
-      "source_sha256": "9f64423beb30216f0910c3fa51bc095ee27993505f5e40a5f116096541c51f0b"
+      "review_note": "Reviewed two catalog migrations and schema changes: new product import table and removed product weight, with no added physical FKs. Regenerated dictionaries and physical ERD. Receipt includes pending merge.",
+      "reviewed_commit": "4e343f36625a11475e121bb58671d79cb8773c7b",
+      "source_count": 228,
+      "source_sha256": "366ba128152da36f3bc5a9a0865738f386294b8f420a4e5ee6d0766d9dedcb30"
     },
     "frontend": {
       "documents": [
@@ -51,10 +51,10 @@
         "access.md",
         "runtime.md"
       ],
-      "review_note": "Reviewed pending merge of main 738194673ed506c86d77695760f0a851857b3502 (#255): General page removes Behavior max-length/counter; actor access, runtime and diagram interactions unchanged. Receipt includes uncommitted merge/documentation changes.",
-      "reviewed_commit": "52dc3e9197923c45d88ce997285f4043e955a156",
-      "source_count": 4624,
-      "source_sha256": "4fe11a7278c9a9c536cdf5ba7145ffd9c3e4c9ac839c5d67fe98c8c5fb113d26"
+      "review_note": "Reviewed product-list workflow and API wrappers for convert, move, preview/history and export; documented administrator use and scope. Receipt includes pending merge.",
+      "reviewed_commit": "4e343f36625a11475e121bb58671d79cb8773c7b",
+      "source_count": 4629,
+      "source_sha256": "5e6873bf785daab7b942670d813809c5215108abb3683e0f92f1afea90c89316"
     },
     "identity": {
       "documents": [
@@ -74,10 +74,10 @@
         "code-map.md",
         "access.md"
       ],
-      "review_note": "Reviewed initial atlas against source baseline and uncommitted documentation tooling: lifecycle/booking state corrections, source inventory pagination, schema coverage and physical-versus-ORM relationships. Runtime behavior remains unexecuted; review notes describe static evidence.",
-      "reviewed_commit": "003a53115edd040db4a5c70e780ea9e559d4bef1",
-      "source_count": 1076,
-      "source_sha256": "ea9c662ec5df8b766881fa2c8f6fe4bdc3533bf367392cd09a3bce870a393a51"
+      "review_note": "Reviewed Vynor::Preset export/import, transactional writes, preset data boundaries and import file exception. Documented runtime and operator entry points. Receipt includes pending merge.",
+      "reviewed_commit": "4e343f36625a11475e121bb58671d79cb8773c7b",
+      "source_count": 1080,
+      "source_sha256": "0c73e50233b67d1e6205bc3acc9fb7eb6804dd29300d5ebc165df84f95e46b7a"
     },
     "runtime": {
       "documents": [
@@ -85,10 +85,10 @@
         "runtime.md",
         "maintenance.md"
       ],
-      "review_note": "Reviewed generator FK edge grouping and root/build coverage, renderer config receipts and workflow. Multiple same-table same-nullability FKs share a label without hiding dictionary constraints; source includes uncommitted documentation tooling only.",
-      "reviewed_commit": "003a53115edd040db4a5c70e780ea9e559d4bef1",
-      "source_count": 276,
-      "source_sha256": "af5d114ba6c77dcf16233c250efca0de84ee2ae3e72f9a33ffb0300ac9ac2d4f"
+      "review_note": "Reviewed compose/publish, dependency updates, routes/schedule/locales, hosted CE, daily audit and the merged PR checklist. Updated runtime map and encoded catalog links. Receipt includes pending merge.",
+      "reviewed_commit": "4e343f36625a11475e121bb58671d79cb8773c7b",
+      "source_count": 413,
+      "source_sha256": "910cb0c746177d6c8e1f00b21241dada28536107ae821834c97403624134280f"
     }
   },
   "version": 1

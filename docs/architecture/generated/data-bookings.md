@@ -6,7 +6,7 @@ The implicit primary key is NOT NULL; its type defaults to Rails bigint unless t
 
 | Table | Source | Table options |
 |---|---|---|
-| `bookings` | [db/schema.rb](../../../db/schema.rb#L576) | `force: :cascade` |
+| `bookings` | [db/schema.rb](../../../db/schema.rb#L596) | `force: :cascade` |
 
 ## bookings
 

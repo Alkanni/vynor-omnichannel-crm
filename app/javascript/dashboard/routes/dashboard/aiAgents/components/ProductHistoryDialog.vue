@@ -20,9 +20,13 @@ const props = defineProps({
 
 // What a field without a value shows.
 const EMPTY_VALUE = '-';
-// The fields an entry lists (see AiAgent::Product::HISTORY_FIELDS), besides the product type and parent, set once on
-// create, and archived_at, which the entry's summary names instead.
+// The fields an entry lists (see AiAgent::Product::HISTORY_FIELDS), besides archived_at, which the entry's summary names
+// instead. The product type and the variable product of a variant are set on create, which leaves them out, and changed
+// only by a convert or a move.
+const CHANGED_ONLY_FIELDS = ['product_type', 'parent_id'];
 const FIELD_LABELS = Object.freeze({
+  product_type: 'AI_AGENTS.KNOWLEDGE.PRODUCT.FORM.PRODUCT_TYPE',
+  parent_id: 'AI_AGENTS.KNOWLEDGE.PRODUCT.HISTORY.PARENT',
   sku: 'AI_AGENTS.KNOWLEDGE.PRODUCT.FORM.SKU',
   name: 'AI_AGENTS.KNOWLEDGE.PRODUCT.FORM.NAME',
   variant_name: 'AI_AGENTS.KNOWLEDGE.PRODUCT.FORM.VARIANT_NAME',
@@ -35,6 +39,10 @@ const FIELD_LABELS = Object.freeze({
   stock: 'AI_AGENTS.KNOWLEDGE.PRODUCT.FORM.STOCK',
   bonus: 'AI_AGENTS.KNOWLEDGE.PRODUCT.FORM.BONUS',
 });
+const PRODUCT_TYPE_LABELS = Object.freeze({
+  simple: 'AI_AGENTS.KNOWLEDGE.PRODUCT.FORM.PRODUCT_TYPES.SIMPLE',
+  variable: 'AI_AGENTS.KNOWLEDGE.PRODUCT.FORM.PRODUCT_TYPES.VARIABLE',
+});
 const PRICE_TYPE_LABELS = Object.freeze({
   fixed: 'AI_AGENTS.KNOWLEDGE.PRODUCT.FORM.PRICE_TYPES.FIXED',
   starting_from: 'AI_AGENTS.KNOWLEDGE.PRODUCT.FORM.PRICE_TYPES.STARTING_FROM',
@@ -42,12 +50,15 @@ const PRICE_TYPE_LABELS = Object.freeze({
   contact_for_price:
     'AI_AGENTS.KNOWLEDGE.PRODUCT.FORM.PRICE_TYPES.CONTACT_FOR_PRICE',
 });
-// By the action of an entry, or by its comment for an archive or a restore (see AiAgents::Catalog::Lifecycle).
+// By the action of an entry, or by its comment for an archive, a restore, a convert, or a move (see
+// AiAgents::Catalog::Lifecycle).
 const SUMMARIES = Object.freeze({
   create: 'AI_AGENTS.KNOWLEDGE.PRODUCT.HISTORY.CREATED',
   update: 'AI_AGENTS.KNOWLEDGE.PRODUCT.HISTORY.UPDATED',
   archive: 'AI_AGENTS.KNOWLEDGE.PRODUCT.HISTORY.ARCHIVED',
   restore: 'AI_AGENTS.KNOWLEDGE.PRODUCT.HISTORY.RESTORED',
+  convert: 'AI_AGENTS.KNOWLEDGE.PRODUCT.HISTORY.CONVERTED',
+  move: 'AI_AGENTS.KNOWLEDGE.PRODUCT.HISTORY.MOVED',
 });
 
 const { t, locale } = useI18n();
@@ -70,6 +81,7 @@ const formatValue = (field, value) => {
     return new Intl.NumberFormat(locale.value).format(value);
   }
   if (field === 'price_type') return t(PRICE_TYPE_LABELS[value]);
+  if (field === 'product_type') return t(PRODUCT_TYPE_LABELS[value]);
   return value;
 };
 
@@ -103,11 +115,11 @@ const items = computed(() =>
     createdAt: entry.created_at,
     // A created product lists the fields it was given; a change, each changed field before and after.
     lines: entry.changes
-      .filter(
-        ({ field, to }) =>
-          FIELD_LABELS[field] &&
-          (entry.action !== 'create' || (to !== null && to !== ''))
-      )
+      .filter(({ field, to }) => {
+        if (!FIELD_LABELS[field]) return false;
+        if (entry.action !== 'create') return true;
+        return !CHANGED_ONLY_FIELDS.includes(field) && to !== null && to !== '';
+      })
       .map(({ field, from, to }) =>
         entry.action === 'create'
           ? t('AI_AGENTS.KNOWLEDGE.PRODUCT.HISTORY.FIELD_VALUE', {

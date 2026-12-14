@@ -81,3 +81,10 @@ remove_old_ai_agent_request_logs_job:
   cron: '0 20 * * *'
   class: 'AiAgents::RemoveOldRequestLogsJob'
   queue: purgable
+
+# executed daily at 2100 UTC
+# deletes AI Agent product import previews that expired without being confirmed
+remove_expired_ai_agent_product_imports_job:
+  cron: '0 21 * * *'
+  class: 'AiAgents::RemoveExpiredProductImportsJob'
+  queue: purgable

@@ -124,6 +124,80 @@ describe('ProductHistoryDialog', () => {
     expect(wrapper.find('b').exists()).toBe(false);
   });
 
+  it('names a convert and a move with the product type and the variable product before and after, and never on create (#239)', async () => {
+    const wrapper = await openHistory(() =>
+      Promise.resolve({
+        data: {
+          payload: [
+            {
+              id: 20,
+              action: 'update',
+              target: { id: 1, sku: 'HX', variant_name: null },
+              actor: admin,
+              changes: [
+                { field: 'product_type', from: 'simple', to: 'variable' },
+                { field: 'price', from: '150000.0', to: null },
+                { field: 'stock', from: 12, to: null },
+              ],
+              comment: 'convert',
+              created_at: '2026-12-08T03:00:00Z',
+            },
+            {
+              id: 21,
+              action: 'create',
+              target: variant,
+              actor: admin,
+              changes: [
+                { field: 'sku', from: null, to: 'HX-4L' },
+                { field: 'product_type', from: null, to: 'variant' },
+                { field: 'parent_id', from: null, to: 'Helix Ultra' },
+                { field: 'variant_name', from: null, to: '4L' },
+              ],
+              comment: null,
+              created_at: '2026-12-08T03:00:00Z',
+            },
+            {
+              id: 22,
+              action: 'update',
+              target: variant,
+              actor: admin,
+              changes: [
+                { field: 'parent_id', from: 'Helix Ultra', to: 'Rimula' },
+              ],
+              comment: 'move',
+              created_at: '2026-12-08T03:10:00Z',
+            },
+          ],
+        },
+      })
+    );
+
+    const items = wrapper.findAll('[data-testid="history-entry"]');
+    expect(items.map(item => item.find('span').text())).toEqual([
+      'AI_AGENTS.KNOWLEDGE.PRODUCT.HISTORY.CONVERTED Sari AI_AGENTS.KNOWLEDGE.PRODUCT.HISTORY.THE_PRODUCT',
+      'AI_AGENTS.KNOWLEDGE.PRODUCT.HISTORY.CREATED Sari AI_AGENTS.KNOWLEDGE.PRODUCT.HISTORY.VARIANT_TARGET 4L HX-4L',
+      'AI_AGENTS.KNOWLEDGE.PRODUCT.HISTORY.MOVED Sari AI_AGENTS.KNOWLEDGE.PRODUCT.HISTORY.VARIANT_TARGET 4L HX-4L',
+    ]);
+    expect(
+      items.map(item =>
+        item.findAll('li').map(line => line.text().replace(/\s/g, ' '))
+      )
+    ).toEqual([
+      [
+        'AI_AGENTS.KNOWLEDGE.PRODUCT.HISTORY.FIELD_CHANGE AI_AGENTS.KNOWLEDGE.PRODUCT.FORM.PRODUCT_TYPE AI_AGENTS.KNOWLEDGE.PRODUCT.FORM.PRODUCT_TYPES.SIMPLE AI_AGENTS.KNOWLEDGE.PRODUCT.FORM.PRODUCT_TYPES.VARIABLE',
+        'AI_AGENTS.KNOWLEDGE.PRODUCT.HISTORY.FIELD_CHANGE AI_AGENTS.KNOWLEDGE.PRODUCT.FORM.PRICE IDR 150,000 -',
+        'AI_AGENTS.KNOWLEDGE.PRODUCT.HISTORY.FIELD_CHANGE AI_AGENTS.KNOWLEDGE.PRODUCT.FORM.STOCK 12 -',
+      ],
+      [
+        'AI_AGENTS.KNOWLEDGE.PRODUCT.HISTORY.FIELD_VALUE AI_AGENTS.KNOWLEDGE.PRODUCT.FORM.SKU HX-4L',
+        'AI_AGENTS.KNOWLEDGE.PRODUCT.HISTORY.FIELD_VALUE AI_AGENTS.KNOWLEDGE.PRODUCT.FORM.VARIANT_NAME 4L',
+      ],
+      [
+        'AI_AGENTS.KNOWLEDGE.PRODUCT.HISTORY.FIELD_CHANGE AI_AGENTS.KNOWLEDGE.PRODUCT.HISTORY.PARENT Helix Ultra Rimula',
+      ],
+    ]);
+  });
+
   it('says when the history cannot be loaded', async () => {
     const wrapper = await openHistory(() => Promise.reject(new Error('500')));
 
