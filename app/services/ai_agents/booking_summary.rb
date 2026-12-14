@@ -5,6 +5,7 @@
 # Watcher sends no messages. A reply that hands off or fails the reply check shows none, and the summary itself is not
 # checked, since it shows the booking for the customer to confirm. The playground has no conversation, so its summary
 # has none of the conversation's variables.
+# Rendering the preview does not reserve a booking slot.
 class AiAgents::BookingSummary
   FIELD = 'show_booking_summary'.freeze
   INSTRUCTIONS = <<~TEXT.freeze
