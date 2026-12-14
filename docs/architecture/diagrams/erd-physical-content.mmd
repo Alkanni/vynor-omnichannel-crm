@@ -1,0 +1,39 @@
+erDiagram
+    direction LR
+    articles {
+        integer id PK
+        integer account_id
+        integer portal_id
+        integer category_id
+        integer folder_id
+        text content
+    }
+    categories {
+        integer id PK
+        integer account_id
+        integer portal_id
+        string name
+        bigint parent_category_id
+        bigint associated_category_id
+    }
+    folders {
+        integer id PK
+        integer account_id
+        integer category_id
+        string name
+    }
+    portals {
+        integer id PK
+        integer account_id
+        string name
+        bigint channel_web_widget_id
+    }
+    portals_members {
+        bigint portal_id
+        bigint user_id
+    }
+    related_categories {
+        integer id PK
+        bigint category_id
+        bigint related_category_id
+    }

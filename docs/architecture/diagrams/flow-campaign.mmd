@@ -1,0 +1,21 @@
+flowchart TB
+  subgraph admin["Administrator"]
+    setup["Select WhatsApp inbox, audience, approved template and schedule"]
+  end
+  subgraph system["Campaign processing"]
+    checks{"Feature / provider / campaign valid?"}
+    contacts["Iterate audience contacts"]
+    recipient["Track recipient and create outgoing message or skip"]
+    complete["Audience processing complete"]
+  end
+  subgraph provider["Provider and tracking"]
+    send["SendReplyJob calls provider"]
+    status["Delivery status webhook"]
+    sync["Update Message and CampaignRecipient"]
+    metrics["Analytics read recipient outcomes"]
+  end
+  setup --> checks
+  checks -->|No| reject(["Reject / error"])
+  checks -->|Yes| contacts --> recipient
+  recipient --> send --> status --> sync --> metrics
+  recipient --> complete

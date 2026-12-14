@@ -1,0 +1,134 @@
+erDiagram
+    direction LR
+    account_saml_settings {
+        integer id PK
+        bigint account_id
+        string sp_entity_id
+        string idp_entity_id
+    }
+    agent_capacity_policies {
+        integer id PK
+        bigint account_id
+        string name
+    }
+    applied_slas {
+        integer id PK
+        bigint account_id
+        bigint sla_policy_id
+        bigint conversation_id
+    }
+    article_embeddings {
+        integer id PK
+        bigint article_id
+    }
+    calls {
+        integer id PK
+        bigint account_id
+        bigint inbox_id
+        bigint conversation_id
+        bigint contact_id
+        bigint message_id
+    }
+    captain_assistant_responses {
+        integer id PK
+        bigint assistant_id
+        bigint documentable_id
+        bigint account_id
+        integer status
+        string documentable_type
+    }
+    captain_assistants {
+        integer id PK
+        string name
+        bigint account_id
+    }
+    captain_custom_tools {
+        integer id PK
+        bigint account_id
+        string auth_type
+    }
+    captain_documents {
+        integer id PK
+        string name
+        text content
+        bigint assistant_id
+        bigint account_id
+        integer status
+    }
+    captain_faq_observations {
+        integer id PK
+        bigint account_id
+        bigint conversation_id
+        bigint faq_suggestion_id
+        integer status
+    }
+    captain_faq_suggestions {
+        integer id PK
+        bigint assistant_id
+        bigint account_id
+        integer status
+    }
+    captain_inboxes {
+        integer id PK
+        bigint captain_assistant_id
+        bigint inbox_id
+    }
+    captain_message_reports {
+        integer id PK
+        bigint account_id
+        bigint conversation_id
+        bigint message_id
+        bigint user_id
+    }
+    captain_scenarios {
+        integer id PK
+        bigint assistant_id
+        bigint account_id
+    }
+    companies {
+        integer id PK
+        string name
+        bigint account_id
+    }
+    conversation_outcomes {
+        integer id PK
+        bigint account_id
+        bigint assistant_id
+        bigint conversation_id
+        bigint inbox_id
+    }
+    copilot_messages {
+        integer id PK
+        bigint copilot_thread_id
+        bigint account_id
+        integer message_type
+    }
+    copilot_threads {
+        integer id PK
+        bigint user_id
+        bigint account_id
+        integer assistant_id
+    }
+    custom_roles {
+        integer id PK
+        string name
+        bigint account_id
+    }
+    inbox_capacity_limits {
+        integer id PK
+        bigint agent_capacity_policy_id
+        bigint inbox_id
+    }
+    sla_events {
+        integer id PK
+        bigint applied_sla_id
+        bigint conversation_id
+        bigint account_id
+        bigint sla_policy_id
+        bigint inbox_id
+    }
+    sla_policies {
+        integer id PK
+        string name
+        bigint account_id
+    }

@@ -1,0 +1,77 @@
+erDiagram
+    direction LR
+    audits {
+        integer id PK
+        bigint auditable_id
+        string auditable_type
+        bigint associated_id
+        string associated_type
+        bigint user_id
+    }
+    custom_attribute_definitions {
+        integer id PK
+        integer attribute_display_type
+        bigint account_id
+    }
+    custom_filters {
+        integer id PK
+        string name
+        integer filter_type
+        bigint account_id
+        bigint user_id
+    }
+    dashboard_apps {
+        integer id PK
+        jsonb content
+        bigint account_id
+        bigint user_id
+    }
+    installation_configs {
+        integer id PK
+        string name
+    }
+    integrations_hooks {
+        integer id PK
+        integer status
+        integer inbox_id
+        integer account_id
+        string app_id
+        integer hook_type
+    }
+    labels {
+        integer id PK
+        bigint account_id
+    }
+    platform_app_permissibles {
+        integer id PK
+        bigint platform_app_id
+        string permissible_type
+        bigint permissible_id
+    }
+    platform_apps {
+        integer id PK
+        string name
+    }
+    platform_banners {
+        integer id PK
+        integer banner_type
+    }
+    taggings {
+        integer id PK
+        integer tag_id
+        string taggable_type
+        integer taggable_id
+        string tagger_type
+        integer tagger_id
+    }
+    tags {
+        integer id PK
+        string name
+    }
+    webhooks {
+        integer id PK
+        integer account_id
+        integer inbox_id
+        integer webhook_type
+        string name
+    }

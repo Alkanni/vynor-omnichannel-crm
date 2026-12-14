@@ -1,0 +1,19 @@
+sequenceDiagram
+  actor U as Staff / API client
+  participant C as API BaseController
+  participant A as Account helper
+  participant P as Policy / scoped query
+  participant M as Model
+  U->>C: Request with token or authenticated session
+  C->>C: Authenticate, validate bot token where applicable
+  C->>A: current_account(account_id)
+  A->>A: Account active? Membership / bot access?
+  alt Unauthorized account or token
+    A-->>U: Rejection
+  else Authorized context
+    A-->>C: Current.account and membership
+    C->>P: Authorize action / scope records
+    P->>M: Read or mutate permitted record
+    M-->>C: Result
+    C-->>U: JSON response
+  end

@@ -1,0 +1,10 @@
+flowchart TB
+  customer["Customer • Person"] -->|Messages and booking requests| vynor["VYNOR • Software system
+Omnichannel support, AI assistance and bookings"]
+  staff["Agent / Administrator • Person"] -->|Serve customers and configure operations| vynor
+  operator["Super admin • Person"] -->|Manage installation| vynor
+  vynor <-->|Messages and delivery status| providers["Channel providers • External systems
+Meta, email, Telegram, SMS and others"]
+  vynor -->|Scoped prompts and optional embeddings| llm["LLM gateway • External system"]
+  vynor -->|Eligible search queries| search["Web search provider • External system"]
+  vynor -->|Authorized row writes / integration events| apps["Google Sheets and external applications"]

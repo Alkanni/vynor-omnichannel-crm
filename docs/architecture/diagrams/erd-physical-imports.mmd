@@ -1,0 +1,33 @@
+erDiagram
+    direction LR
+    data_import_errors {
+        integer id PK
+        bigint data_import_id
+        bigint data_import_item_id
+        string source_object_type
+        string source_object_id
+    }
+    data_import_items {
+        integer id PK
+        bigint data_import_id
+        string source_object_type
+        string source_object_id
+        integer status
+        string chatwoot_record_type
+    }
+    data_import_mappings {
+        integer id PK
+        integer account_id
+        bigint data_import_id
+        string source_object_type
+        string source_object_id
+        string chatwoot_record_type
+    }
+    data_imports {
+        integer id PK
+        bigint account_id
+        string data_type
+        integer status
+        string name
+        string source_type
+    }

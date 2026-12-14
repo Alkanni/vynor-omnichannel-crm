@@ -1,0 +1,13 @@
+flowchart TB
+  identity["Identity and account scope"] --> support["Conversation handling"]
+  channels["Channel gateway"] <-->|Messages and status| support
+  support -->|History and session| ai["AI assistance"]
+  knowledge["Knowledge ingestion / retrieval"] -->|Context projection| ai
+  catalog["Catalog and promotions"] -->|Indexed and current facts| knowledge
+  ai -->|Structured commands| bookings["Bookings"]
+  bookings -->|Activity and notifications| support
+  ai -->|Reply / handoff| support
+  support -->|Domain events| reporting["Reporting and notifications"]
+  campaigns["Campaigns / automation"] -->|Messages / actions| support
+  admin["Configuration and administration"] -->|Features and settings| ai
+  admin --> identity

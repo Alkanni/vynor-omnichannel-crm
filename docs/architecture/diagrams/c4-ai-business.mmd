@@ -1,0 +1,26 @@
+flowchart LR
+  event["AiAgentListener"] --> job["ReplyJob
+Eligibility and latest-message check"]
+  job --> gen["ReplyGenerator"]
+  gen --> guard["ScopeGuard
+Strict agents"]
+  gen --> retrieval["KnowledgeRetriever
+Hybrid or keyword retrieval"]
+  gen --> search["WebSearch
+Optional configured provider"]
+  gen --> llm["LlmClient
+Scope / reply / embedding calls"]
+  gen --> validation["ReplyValidator
+Strict replies"]
+  retrieval --> knowledge[("Knowledge chunks")]
+  retrieval --> live["Current Product and Promotion data"]
+  job --> session["ConversationSession
+Messages, actions, handoff"]
+  session --> booking["Booking
+Version, slot and audit rules"]
+  session --> sheet["AppendSheetRowJob"]
+  job --> trace["ReplyTrace / RequestRecorder"]
+  admin["Admin controllers"] --> catalog["Product / Promotion / Lifecycle"]
+  catalog --> index["IndexKnowledgeJob / KnowledgeIndexer"]
+  sources["KnowledgeSource / processing job"] --> index
+  index --> knowledge

@@ -1,0 +1,61 @@
+erDiagram
+    direction LR
+    ai_agent_inboxes {
+        integer id PK
+        bigint ai_agent_id
+        bigint inbox_id
+        integer status
+    }
+    ai_agent_integrations {
+        integer id PK
+        bigint account_id
+        bigint ai_agent_id
+        string integration_type
+        integer status
+    }
+    ai_agent_knowledge_chunks {
+        integer id PK
+        bigint account_id
+        bigint ai_agent_id
+        string chunkable_type
+        bigint chunkable_id
+        text content
+    }
+    ai_agent_knowledge_sources {
+        integer id PK
+        bigint account_id
+        bigint ai_agent_id
+        integer source_type
+        text content
+        integer status
+    }
+    ai_agent_reply_traces {
+        integer id PK
+        bigint account_id
+        bigint ai_agent_id
+        bigint conversation_id
+        bigint message_id
+        integer status
+    }
+    ai_agent_request_logs {
+        integer id PK
+        bigint account_id
+        bigint ai_agent_id
+        bigint conversation_id
+        bigint message_id
+        bigint reply_trace_id
+    }
+    ai_agent_takeovers {
+        integer id PK
+        bigint account_id
+        bigint inbox_id
+        bigint conversation_id
+        bigint previous_assignee_id
+        bigint user_id
+    }
+    ai_agents {
+        integer id PK
+        bigint account_id
+        string name
+        bigint booking_label_id
+    }

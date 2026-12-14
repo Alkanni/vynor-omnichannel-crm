@@ -1,0 +1,21 @@
+sequenceDiagram
+  actor A as Administrator
+  participant C as Campaign
+  participant J as TriggerOneoffCampaignJob
+  participant S as WhatsApp OneoffCampaignService
+  participant M as Message / CampaignRecipient
+  participant P as WhatsApp provider
+  participant L as CampaignListener
+  A->>C: Configure audience/template and schedule
+  J->>C: trigger!
+  C->>S: Execute provider campaign service
+  S->>S: Check feature, provider, campaign type/status
+  loop Each audience contact
+    S->>M: Record recipient and outgoing template message or skipped outcome
+    M->>P: SendReplyJob -> channel send service
+  end
+  S->>C: Mark campaign completed after audience processing
+  P->>M: Status webhook updates Message
+  M->>L: message.updated event
+  L->>M: sync_with_message! on scoped CampaignRecipient
+  Note over C,P: Campaign completed does not mean every message was delivered

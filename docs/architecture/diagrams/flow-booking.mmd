@@ -1,0 +1,27 @@
+flowchart TB
+  subgraph customer["Customer and AI"]
+    request["Request service / time / details"]
+    summary["Collect required fields and present configured summary"]
+    confirm{"Configured confirmation satisfied?"}
+    command["Validated structured booking action"]
+  end
+  subgraph system["Booking domain"]
+    create["Lock conversation; record request / reject invalid fields"]
+    pending["Unreviewed booking / needs-check condition"]
+    guard{"Version and slot valid?"}
+    update["Persist audit, version and review state"]
+  end
+  subgraph staff["Staff"]
+    inspect["Inspect details and history"]
+    action["Review, edit or cancel"]
+    retry["Resolve conflict / reload latest version"]
+  end
+  request --> summary --> confirm
+  confirm -->|No| summary
+  confirm -->|Yes| command --> create --> pending --> inspect --> action --> guard
+  guard -->|No| retry --> inspect
+  guard -->|Yes| update
+  update --> changed{"Later customer/staff change?"}
+  changed -->|AI change requires recheck| pending
+  changed -->|Staff edit of checked record| update
+  changed -->|Cancelled / no change| finish(["Recorded outcome"])

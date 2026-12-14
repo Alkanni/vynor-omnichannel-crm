@@ -1,0 +1,10 @@
+erDiagram
+  ai_agents ||--o{ ai_agent_knowledge_sources : authors
+  ai_agents ||--o{ ai_agent_knowledge_chunks : indexes
+  ai_agents ||--o{ ai_agent_reply_traces : records
+  ai_agents ||--o{ ai_agent_request_logs : records
+  conversations ||--o{ ai_agent_reply_traces : response_context
+  conversations |o--o{ ai_agent_request_logs : optional_context
+  ai_agent_knowledge_sources |o..o{ ai_agent_knowledge_chunks : chunkable_candidate
+  ai_agent_products |o..o{ ai_agent_knowledge_chunks : chunkable_candidate
+  ai_agent_promotions |o..o{ ai_agent_knowledge_chunks : chunkable_candidate

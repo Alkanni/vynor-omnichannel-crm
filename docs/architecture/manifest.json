@@ -1,0 +1,95 @@
+{
+  "groups": {
+    "ai": {
+      "documents": [
+        "domains.md",
+        "flows.md",
+        "code-map.md",
+        "decisions/README.md"
+      ],
+      "review_note": "Reviewed the main delta through 892b4e0808 including preset knowledge-source copy fields and agent import association; mapped preset reindexing. Receipt includes pending merge.",
+      "reviewed_commit": "4e343f36625a11475e121bb58671d79cb8773c7b",
+      "source_count": 76,
+      "source_sha256": "b3067641822b2a9dbc276b6d75cfb98206bce0ed579dec832a7e3dd71ba4715b"
+    },
+    "bookings": {
+      "documents": [
+        "domains.md",
+        "flows.md",
+        "code-map.md"
+      ],
+      "review_note": "Reviewed initial atlas against source baseline and uncommitted documentation tooling: lifecycle/booking state corrections, source inventory pagination, schema coverage and physical-versus-ORM relationships. Runtime behavior remains unexecuted; review notes describe static evidence.",
+      "reviewed_commit": "003a53115edd040db4a5c70e780ea9e559d4bef1",
+      "source_count": 13,
+      "source_sha256": "57af8cb31d73a628a90c990f63c3f7680673360b8f8c56989e24f2596fe8afd3"
+    },
+    "catalog": {
+      "documents": [
+        "domains.md",
+        "flows.md",
+        "code-map.md"
+      ],
+      "review_note": "Reviewed #239\u2013#242 controllers, lifecycle, planner/executor, export selection, product validation and indexing. Updated traceability, sequence, ERD and release references. Receipt includes pending merge.",
+      "reviewed_commit": "4e343f36625a11475e121bb58671d79cb8773c7b",
+      "source_count": 40,
+      "source_sha256": "f4fb654b2d7cbd59569c8a178b02294d35c088b2878e96a82f84c951f32a0e90"
+    },
+    "data": {
+      "documents": [
+        "data.md",
+        "domains.md",
+        "code-map.md"
+      ],
+      "review_note": "Reviewed two catalog migrations and schema changes: new product import table and removed product weight, with no added physical FKs. Regenerated dictionaries and physical ERD. Receipt includes pending merge.",
+      "reviewed_commit": "4e343f36625a11475e121bb58671d79cb8773c7b",
+      "source_count": 228,
+      "source_sha256": "366ba128152da36f3bc5a9a0865738f386294b8f420a4e5ee6d0766d9dedcb30"
+    },
+    "frontend": {
+      "documents": [
+        "domains.md",
+        "access.md",
+        "runtime.md"
+      ],
+      "review_note": "Reviewed product-list workflow and API wrappers for convert, move, preview/history and export; documented administrator use and scope. Receipt includes pending merge.",
+      "reviewed_commit": "4e343f36625a11475e121bb58671d79cb8773c7b",
+      "source_count": 4629,
+      "source_sha256": "5e6873bf785daab7b942670d813809c5215108abb3683e0f92f1afea90c89316"
+    },
+    "identity": {
+      "documents": [
+        "domains.md",
+        "access.md",
+        "flows.md"
+      ],
+      "review_note": "Reviewed initial atlas against source baseline and uncommitted documentation tooling: lifecycle/booking state corrections, source inventory pagination, schema coverage and physical-versus-ORM relationships. Runtime behavior remains unexecuted; review notes describe static evidence.",
+      "reviewed_commit": "003a53115edd040db4a5c70e780ea9e559d4bef1",
+      "source_count": 404,
+      "source_sha256": "df938216500050f05d27fa0ff9763952cf13df6dda1f30b2e7b1343c36e80137"
+    },
+    "messaging": {
+      "documents": [
+        "domains.md",
+        "flows.md",
+        "code-map.md",
+        "access.md"
+      ],
+      "review_note": "Reviewed Vynor::Preset export/import, transactional writes, preset data boundaries and import file exception. Documented runtime and operator entry points. Receipt includes pending merge.",
+      "reviewed_commit": "4e343f36625a11475e121bb58671d79cb8773c7b",
+      "source_count": 1080,
+      "source_sha256": "0c73e50233b67d1e6205bc3acc9fb7eb6804dd29300d5ebc165df84f95e46b7a"
+    },
+    "runtime": {
+      "documents": [
+        "README.md",
+        "runtime.md",
+        "maintenance.md"
+      ],
+      "review_note": "Reviewed compose/publish, dependency updates, routes/schedule/locales, hosted CE, daily audit and the merged PR checklist. Updated runtime map and encoded catalog links. Receipt includes pending merge.",
+      "reviewed_commit": "4e343f36625a11475e121bb58671d79cb8773c7b",
+      "source_count": 413,
+      "source_sha256": "910cb0c746177d6c8e1f00b21241dada28536107ae821834c97403624134280f"
+    }
+  },
+  "version": 1
+}

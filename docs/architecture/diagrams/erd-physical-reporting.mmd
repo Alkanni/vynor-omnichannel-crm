@@ -1,0 +1,34 @@
+erDiagram
+    direction LR
+    notification_settings {
+        integer id PK
+        integer account_id
+        integer user_id
+    }
+    notification_subscriptions {
+        integer id PK
+        bigint user_id
+        integer subscription_type
+    }
+    notifications {
+        integer id PK
+        bigint account_id
+        bigint user_id
+        integer notification_type
+        string primary_actor_type
+        bigint primary_actor_id
+    }
+    reporting_events {
+        integer id PK
+        string name
+        integer account_id
+        integer inbox_id
+        integer user_id
+        integer conversation_id
+    }
+    reporting_events_rollups {
+        integer id PK
+        integer account_id
+        string dimension_type
+        bigint dimension_id
+    }

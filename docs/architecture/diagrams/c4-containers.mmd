@@ -1,0 +1,31 @@
+flowchart TB
+  subgraph clients["Client surfaces"]
+    dash["Dashboard • Vue browser application"]
+    widget["Widget / SDK • Browser application"]
+    visitor["Help center visitor • Browser"]
+  end
+  subgraph app["VYNOR application boundary"]
+    web["Rails web • Puma
+API, webhooks, HTML, ActionCable"]
+    worker["Sidekiq worker • Ruby
+Same domain code, asynchronous jobs"]
+    pg[("PostgreSQL
+Business records, text/vector search")]
+    redis[("Redis
+Queues, cable, presence, locks")]
+    storage[("ActiveStorage backend
+Disk or configured object store")]
+  end
+  dash <-->|REST JSON and WebSocket| web
+  widget <-->|Widget API and WebSocket| web
+  visitor -->|HTML and public API| web
+  web -->|Enqueue| redis
+  redis -->|Dequeue| worker
+  web -->|ActiveRecord| pg
+  worker -->|ActiveRecord| pg
+  web -->|Files| storage
+  worker -->|Files| storage
+  worker -->|Publish events| redis
+  redis -->|Cable fan-out| web
+  external["Channel / LLM / integration providers"] -->|Webhooks| web
+  worker -->|Outbound requests| external

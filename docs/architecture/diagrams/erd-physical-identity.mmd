@@ -1,0 +1,57 @@
+erDiagram
+    direction LR
+    access_tokens {
+        integer id PK
+        string owner_type
+        bigint owner_id
+    }
+    account_users {
+        integer id PK
+        bigint account_id
+        bigint user_id
+        bigint inviter_id
+        bigint custom_role_id
+        bigint agent_capacity_policy_id
+    }
+    accounts {
+        integer id PK
+        string name
+        integer status
+    }
+    agent_sessions {
+        integer id PK
+        integer session_type
+        string subject_type
+        bigint subject_id
+        string result_type
+        bigint result_id
+    }
+    leaves {
+        integer id PK
+        bigint account_id
+        bigint user_id
+        integer leave_type
+        integer status
+        bigint approved_by_id
+    }
+    team_members {
+        integer id PK
+        bigint team_id
+        bigint user_id
+    }
+    teams {
+        integer id PK
+        string name
+        bigint account_id
+    }
+    user_sessions {
+        integer id PK
+        bigint user_id
+        string client_id
+    }
+    users {
+        integer id PK
+        string name
+        string email
+    }
+    user_sessions }o--|| users : "FK user_id"

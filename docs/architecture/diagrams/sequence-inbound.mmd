@@ -1,0 +1,21 @@
+sequenceDiagram
+  participant W as WhatsApp provider
+  participant C as Webhooks controller
+  participant Q as Sidekiq
+  participant S as Incoming service
+  participant M as Models
+  participant E as Dispatcher
+  W->>C: Event payload and provider authentication
+  C->>C: Signature policy, inactive / tracking-only checks
+  C->>Q: Enqueue WhatsappEventsJob
+  C-->>W: Acknowledge accepted payload
+  Q->>Q: Find channel, serialize sender work when applicable
+  Q->>S: Process incoming message / echo / status
+  alt Incoming customer message
+    S->>M: Resolve identity and conversation, create Message
+    M->>E: Commit then dispatch message.created
+    E->>Q: Async listener job
+    E->>E: Sync listeners and realtime scheduling
+  else Delivery status or echo
+    S->>M: Update status or record external echo
+  end

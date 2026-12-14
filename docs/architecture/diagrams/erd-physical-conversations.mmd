@@ -1,0 +1,57 @@
+erDiagram
+    direction LR
+    attachments {
+        integer id PK
+        integer file_type
+        integer message_id
+        integer account_id
+    }
+    contact_inboxes {
+        integer id PK
+        bigint contact_id
+        bigint inbox_id
+        text source_id
+    }
+    contacts {
+        integer id PK
+        string name
+        string email
+        integer account_id
+        integer contact_type
+        bigint company_id
+    }
+    conversation_participants {
+        integer id PK
+        bigint account_id
+        bigint user_id
+        bigint conversation_id
+    }
+    conversations {
+        integer id PK
+        integer account_id
+        integer inbox_id
+        integer status
+        integer assignee_id
+        bigint contact_id
+    }
+    mentions {
+        integer id PK
+        bigint user_id
+        bigint conversation_id
+        bigint account_id
+    }
+    messages {
+        integer id PK
+        text content
+        integer account_id
+        integer inbox_id
+        integer conversation_id
+        integer message_type
+    }
+    notes {
+        integer id PK
+        text content
+        bigint account_id
+        bigint contact_id
+        bigint user_id
+    }

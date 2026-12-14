@@ -1,0 +1,24 @@
+sequenceDiagram
+  actor C as Customer
+  participant AI as AI reply / ActionSchema
+  participant S as ConversationSession
+  participant B as Booking
+  actor U as Staff
+  participant API as BookingsController / policy
+  C->>AI: Service/time/details and confirmation when required
+  AI->>AI: Parse fields and summary/confirmation rules
+  AI->>S: Structured booking command
+  S->>B: Lock conversation, create or mutate held booking
+  B-->>S: Booking and audit / validation failure
+  S-->>U: Activity and label, rejection reason if invalid
+  U->>API: Read scoped booking, version and review condition
+  U->>API: Review / edit / cancel with expected version
+  API->>B: Lock and check current version / slot rules
+  alt Version or slot conflict
+    B-->>API: Domain error
+    API-->>U: Error response (422)
+  else Valid command
+    B->>B: Update status/version/review fields and audit
+    B-->>C: Configured status message when applicable
+    API-->>U: Updated booking
+  end

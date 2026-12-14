@@ -1,0 +1,27 @@
+flowchart TB
+  subgraph admin["Administrator"]
+    edit["Edit knowledge / products / promotions"]
+    archive["Archive or restore product"]
+  end
+  subgraph system["Source processing and indexing"]
+    validate{"Authorized and valid?"}
+    extract["Extract file/website if needed"]
+    ready{"Ready source / active catalog record?"}
+    index["Chunk, optional embedding, index metadata"]
+    error["Show validation / processing / training error"]
+  end
+  subgraph ai["Reply context"]
+    query["Customer turn"]
+    retrieve["Search and rank eligible chunks"]
+    fresh["Refresh matched product facts; filter expired/archived content"]
+    answer["Generate and validate reply"]
+  end
+  edit --> validate
+  archive --> validate
+  validate -->|No| error
+  validate -->|Yes| extract --> ready
+  ready -->|Processing failed| error
+  ready -->|Archived / inactive| excluded(["Excluded from eligible context"])
+  ready -->|Ready / active| index
+  index --> retrieve
+  query --> retrieve --> fresh --> answer

@@ -1,0 +1,22 @@
+sequenceDiagram
+  actor A as Agent
+  participant C as MessagesController
+  participant B as MessageBuilder
+  participant M as Message
+  participant J as SendReplyJob
+  participant S as Channel service
+  participant P as Provider
+  A->>C: Content, attachments, private flag
+  C->>B: Scoped conversation and permitted parameters
+  B->>M: Build and save
+  M-->>C: Persisted message
+  C-->>A: JSON response
+  M->>J: Schedule delivery callback
+  J->>S: Dispatch by inbox channel
+  S->>S: Check outgoing/public eligibility and channel rules
+  opt Eligible external reply
+    S->>P: Provider send request
+    P-->>S: Provider result / id or failure
+    S->>M: Delivery metadata / status where implemented
+  end
+  Note over M,P: Saved message is not proof of provider delivery
