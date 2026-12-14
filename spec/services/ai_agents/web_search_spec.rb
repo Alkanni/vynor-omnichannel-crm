@@ -155,11 +155,13 @@ RSpec.describe AiAgents::WebSearch do
     request = stub_request(:post, url).to_return(exa_response)
     searched = travel_to(Time.utc(2026, 11, 4, 8, 0)) { described_class.new(query: query).perform }
 
-    cached = travel_to(Time.utc(2026, 11, 4, 13, 59)) { described_class.new(query: query).perform }
+    travel_to(Time.utc(2026, 11, 4, 13, 59)) do
+      cached = described_class.new(query: query).perform
 
-    expect(cached).to have_attributes(status: 'cached', results: searched.results, latency_ms: nil, cost_usd: 0)
-    expect(request).to have_been_made.once
-    expect(Redis::Alfred.get('ai_agents:web_search:spend:2026-11')).to eq('4000')
+      expect(cached).to have_attributes(status: 'cached', results: searched.results, latency_ms: nil, cost_usd: 0)
+      expect(request).to have_been_made.once
+      expect(Redis::Alfred.get('ai_agents:web_search:spend:2026-11')).to eq('4000')
+    end
 
     travel_to(Time.utc(2026, 11, 4, 14, 1)) { described_class.new(query: query).perform }
     expect(request).to have_been_made.twice
