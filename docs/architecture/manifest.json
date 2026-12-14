@@ -18,10 +18,10 @@
         "flows.md",
         "code-map.md"
       ],
-      "review_note": "Reviewed initial atlas against source baseline and uncommitted documentation tooling: lifecycle/booking state corrections, source inventory pagination, schema coverage and physical-versus-ORM relationships. Runtime behavior remains unexecuted; review notes describe static evidence.",
-      "reviewed_commit": "003a53115edd040db4a5c70e780ea9e559d4bef1",
+      "review_note": "Reviewed the BookingSummary preview and the bookings domain, flow and code map. The new Ruby comment does not change behavior or diagrams. Refreshed the declaration inventory for the shifted line numbers.",
+      "reviewed_commit": "889275d0242c4d2caf03892e668243563e16a471",
       "source_count": 13,
-      "source_sha256": "57af8cb31d73a628a90c990f63c3f7680673360b8f8c56989e24f2596fe8afd3"
+      "source_sha256": "487968a51cbf1f21ba306c78acf6d460af6811c87fd9cdc7279e95c0c0d54e42"
     },
     "catalog": {
       "documents": [
