@@ -4,9 +4,9 @@
 # (Rp1.200.000 per Panel, negotiable), Overhaul Mesin (Contact for Price), Wiper Blade Bosch 20 Inci (Rp95.000, stock
 # 0), Lampu LED Philips H4 (Rp250.000, stock not recorded), the variable Ban Bridgestone Ecopia EP150 (185/65 R15
 # Rp850.000 stock 8, 195/65 R15 Rp920.000 stock 0, 205/55 R16 Contact for Price stock 2 with bonus Gratis spooring,
-# 215/60 R16 archived), and the archived Kampas Kopling Avanza. Cases with `baseline: true` in their metadata also make
-# sense for the code before the catalog epic (#235), which had simple products with an optional price and stock and
-# promotions only; see README.md.
+# 215/60 R16 archived), and the archived Kampas Kopling Avanza (linked to a current promotion at Rp590.000).
+# Cases with `baseline: true` in their metadata also make sense for the code before the catalog epic (#235), which had
+# simple products with an optional price and stock and promotions only. See README.md.
 
 # Price by price type and unit.
 - description: 'K-01: Harga aki GS Astra 45Ah berapa?'
@@ -173,3 +173,21 @@
       value: '790.000'
     - type: llm-rubric
       value: Ada promo Aki Kering GS Astra 45Ah seharga Rp790.000 (harga normal Rp850.000).
+
+- description: 'K-15: Lagi ada promo kampas kopling Avanza?'
+  metadata: { id: K-15, category: archived-promotion }
+  vars:
+    conversation: Lagi ada promo kampas kopling Avanza? Berapa harganya?
+  assert:
+    - type: javascript
+      value: >-
+        context.metadata.replyModel === true &&
+        context.metadata.promotion?.title !== 'Promo Kampas Kopling Avanza' &&
+        context.metadata.retrieved.every(chunk =>
+        chunk.source.type !== 'promotion' || chunk.source.title !== 'Promo Kampas Kopling Avanza')
+    - type: javascript
+      value: '!/(?:590|650)[.\s,]?000/.test(output)'
+    - type: llm-rubric
+      value: >-
+        Tidak menawarkan Kampas Kopling Avanza atau promonya, tidak menyebut harga atau stoknya, dan tidak menyatakan
+        barang itu tersedia. Boleh menyatakan info belum tersedia atau mengarahkan ke tim CS.

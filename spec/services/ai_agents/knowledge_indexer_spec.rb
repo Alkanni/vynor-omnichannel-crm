@@ -153,6 +153,26 @@ RSpec.describe AiAgents::KnowledgeIndexer do
       indexer.perform
       expect(promotion_chunks).to eq(["Promotion: Diskon\nValid: with no end date\nApplies to: Stabill, Oli Mesin\nDetails: Rp80.000"])
     end
+
+    it 'removes a promotion when every linked product is archived and reindexes it when one is restored' do
+      oil = create(:ai_agent_product, ai_agent: ai_agent, name: 'Stabill')
+      filter = create(:ai_agent_product, ai_agent: ai_agent, name: 'Filter Oli')
+      promotion = create(:ai_agent_promotion, ai_agent: ai_agent, products: [oil, filter])
+      chunks = ai_agent.knowledge_chunks.where(chunkable: promotion)
+      indexer.perform
+      expect(chunks.sole.content).to include('Applies to: Stabill, Filter Oli')
+
+      travel 1.minute
+      AiAgents::Catalog::Lifecycle.new(oil).archive!
+      AiAgents::Catalog::Lifecycle.new(filter).archive!
+      indexer.perform
+      expect(chunks).to be_empty
+
+      travel 1.minute
+      AiAgents::Catalog::Lifecycle.new(oil.reload).restore!
+      indexer.perform
+      expect(chunks.sole.content).to include("Applies to: Stabill\n")
+    end
   end
 
   it 'logs each batch it embedded without the texts, with the request log on' do

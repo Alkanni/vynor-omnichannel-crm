@@ -44,7 +44,7 @@ Evidence: [listener](../../app/listeners/ai_agent_listener.rb), [ReplyJob](../..
 
 ![Knowledge sequence](diagrams/sequence-knowledge.svg)
 
-[Editable sequence](diagrams/sequence-knowledge.mmd). Text/Q&A can be ready immediately; file/website inputs are processed asynchronously and record ready/failed state. Indexing uses a per-agent lock and schedules a later attempt if the lock is held. Ready sources, effectively active products and non-archived promotions form the index input. Embedding configuration selects vector-capable versus keyword-only storage/search. Retrieval fuses rankings and can expand neighboring context. It filters eligible catalog/promotion hits and refreshes product text from current product records.
+[Editable sequence](diagrams/sequence-knowledge.mmd). Text/Q&A can be ready immediately; file/website inputs are processed asynchronously and record ready/failed state. Indexing uses a per-agent lock and schedules a later attempt if the lock is held. Ready sources, effectively active products and eligible nonexpired promotions form the index input. Embedding configuration selects vector-capable versus keyword-only storage/search. Retrieval fuses rankings and can expand neighboring context. It filters eligible catalog/promotion hits and refreshes product text from current product records.
 
 This current-facts refresh applies to **matched product hits**; it does not guarantee immediate discoverability of a newly created product before indexing. Indexing failure and extraction failure are separate conditions exposed in source/agent status.
 
@@ -80,7 +80,7 @@ A staff-created booking starts confirmed and reviewed. A staff edit increments v
 
 Conversion keeps the simple product identity and promotion links, then transfers its sale fields to the first variant in a transaction. Invalid first variants roll back the conversion. A move locks both variable parents in ID order, rejects a last active variant or invalid target, and records a history entry. Both parents are touched for reindexing. See [Lifecycle](../../app/services/ai_agents/catalog/lifecycle.rb) and the [catalog rollout and evaluation guide](../ai-agent-product-catalog-rollout.md).
 
-Promotion eligibility uses the agent's current date and session mention state. Promotion status is computed from its date range (inclusive); an offer becomes archived after its end date without a background archive job and can become active again when its dates change. This differs from product archived_at. Time-expired/archived offers and effectively archived products are excluded by their current eligibility rules. Promotion links can remain stored while product presentation excludes inactive products. Knowledge indexing and retrieval are projections of these authoring records, not the authority for current product prices.
+Promotion status follows its date range (inclusive) in the agent's timezone. AI retrieval and proactive offers also apply the session mention limit. Indexing, retrieval and offers accept a general promotion with no product links or a promotion with at least one effectively active linked product. When all linked products are archived, retrieval excludes the promotion immediately and indexing removes the stored chunk on the next run. Restoring a linked product makes the promotion eligible again. If its chunk was removed, the next indexing run recreates it. The product links and the promotion's dates remain stored.
 
 ![Knowledge/catalog process](diagrams/flow-knowledge-catalog.svg)
 

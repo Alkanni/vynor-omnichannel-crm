@@ -20,8 +20,8 @@
 # A promotion is valid from starts_on to ends_on in the agent's timezone, both days included, and a blank date leaves
 # that side open. Its status follows from the dates, so it is archived on the day after it ends without any job, and
 # active again once its end date moves. Only active promotions reach the model (see AiAgents::KnowledgeRetriever), and
-# archived ones are not indexed (see AiAgents::KnowledgeIndexer). A conversation session mentions at most SESSION_LIMIT
-# promotions (see AiAgents::ConversationSession#promotion_ids).
+# archived ones are not indexed (see AiAgents::KnowledgeIndexer). Both paths exclude promotions whose linked products are
+# all effectively archived. A conversation session mentions at most SESSION_LIMIT promotions (see AiAgents::ConversationSession#promotion_ids).
 class AiAgent::Promotion < ApplicationRecord
   STATUSES = %w[active scheduled archived].freeze
   SESSION_LIMIT = 3
@@ -48,10 +48,17 @@ class AiAgent::Promotion < ApplicationRecord
     end
   }
 
-  # The promotions a reply may have in its prompt on a date, in a session that mentioned mentioned_ids: the active ones, and
-  # once the session mentioned SESSION_LIMIT promotions, only those, which the customer can still ask about.
+  # General promotions have no links. A product promotion needs at least one effectively active linked product.
+  scope :with_eligible_products, lambda {
+    promotion_id = AiAgent::PromotionProduct.arel_table[:promotion_id]
+    links = AiAgent::PromotionProduct.where(promotion_id.eq(arel_table[:id]))
+    active_links = links.where(product_id: AiAgent::Product.effectively_active.select(:id))
+    where(links.arel.exists.not).or(where(active_links.arel.exists))
+  }
+
+  # The eligible active promotions a reply may include. Once a session hits SESSION_LIMIT, it can only revisit promotions it already mentioned.
   scope :mentionable, lambda { |date, mentioned_ids|
-    active = status_on('active', date)
+    active = status_on('active', date).with_eligible_products
     mentioned_ids.size < SESSION_LIMIT ? active : active.where(id: mentioned_ids)
   }
 

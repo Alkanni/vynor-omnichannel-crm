@@ -97,6 +97,13 @@
       "products": ["Aki Kering GS Astra 45Ah"],
       "startsInDays": -5,
       "endsInDays": 10
+    },
+    {
+      "title": "Promo Kampas Kopling Avanza",
+      "description": "Kampas Kopling Avanza Rp590.000 (harga normal Rp650.000) selama promo berlaku.",
+      "products": ["Kampas Kopling Avanza"],
+      "startsInDays": -5,
+      "endsInDays": 10
     }
   ],
   "agents": {
