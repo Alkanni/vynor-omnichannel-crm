@@ -107,8 +107,10 @@ module Redis::RedisKeys
   # Track conversation assignments to agents for rate limiting
   ASSIGNMENT_KEY = 'ASSIGNMENT::%<inbox_id>d::AGENT::%<agent_id>d::CONVERSATION::%<conversation_id>d'.freeze
   ASSIGNMENT_KEY_PATTERN = 'ASSIGNMENT::%<inbox_id>d::AGENT::%<agent_id>d::*'.freeze
-  # At-most-one AssignmentJob per inbox in-flight (queued or running); further enqueues are skipped
+  # At-most-one AssignmentJob per inbox in-flight (queued or running); further enqueues are coalesced
   AUTO_ASSIGNMENT_IN_FLIGHT_KEY = 'AUTO_ASSIGNMENT_IN_FLIGHT::%<inbox_id>d'.freeze
+  # Set by a coalesced enqueue; the in-flight job runs once more when it finishes
+  AUTO_ASSIGNMENT_RERUN_KEY = 'AUTO_ASSIGNMENT_RERUN::%<inbox_id>d'.freeze
 
   ## Account Onboarding
   ACCOUNT_ONBOARDING_ENRICHMENT = 'ONBOARDING_ENRICHMENT::%<account_id>d'.freeze

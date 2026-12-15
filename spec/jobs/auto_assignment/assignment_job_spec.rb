@@ -80,7 +80,52 @@ RSpec.describe AutoAssignment::AssignmentJob, type: :job do
   end
 
   describe '.enqueue_for_inbox' do
-    after { Redis::Alfred.delete(format(Redis::Alfred::AUTO_ASSIGNMENT_IN_FLIGHT_KEY, inbox_id: inbox.id)) }
+    let(:in_flight_key) { format(Redis::Alfred::AUTO_ASSIGNMENT_IN_FLIGHT_KEY, inbox_id: inbox.id) }
+    let(:rerun_key) { format(Redis::Alfred::AUTO_ASSIGNMENT_RERUN_KEY, inbox_id: inbox.id) }
+    let(:service) { instance_double(AutoAssignment::AssignmentService, perform_bulk_assignment: 0) }
+
+    before { allow(AutoAssignment::AssignmentService).to receive(:new).and_return(service) }
+
+    after do
+      Redis::Alfred.delete(in_flight_key)
+      Redis::Alfred.delete(rerun_key)
+    end
+
+    it 'runs once more after the in-flight job when a trigger was coalesced into it' do
+      tokens = []
+      allow(described_class).to receive(:perform_later) { |args| tokens << args[:token] }
+
+      described_class.enqueue_for_inbox(inbox.id)
+      expect(described_class.enqueue_for_inbox(inbox.id)).to be(false)
+      expect(described_class).to have_received(:perform_later).once
+
+      described_class.new.perform(inbox_id: inbox.id, token: tokens.first)
+
+      expect(described_class).to have_received(:perform_later).twice
+      expect(Redis::Alfred.get(in_flight_key)).to eq(tokens.last)
+      expect(Redis::Alfred.exists?(rerun_key)).to be(false)
+    end
+
+    it 'does not run again when no trigger arrived during the job' do
+      tokens = []
+      allow(described_class).to receive(:perform_later) { |args| tokens << args[:token] }
+
+      described_class.enqueue_for_inbox(inbox.id)
+      described_class.new.perform(inbox_id: inbox.id, token: tokens.first)
+
+      expect(described_class).to have_received(:perform_later).once
+      expect(Redis::Alfred.exists?(in_flight_key)).to be(false)
+    end
+
+    it 'claims the inbox itself when the in-flight job released before seeing the rerun marker' do
+      allow(described_class).to receive(:perform_later).and_return(true)
+      allow(Redis::Alfred).to receive(:set).and_call_original
+      allow(Redis::Alfred).to receive(:set).with(in_flight_key, anything, nx: true, ex: described_class::IN_FLIGHT_TTL)
+                                           .and_return(false, true)
+
+      expect(described_class.enqueue_for_inbox(inbox.id)).to be(true)
+      expect(described_class).to have_received(:perform_later).once
+    end
 
     it 'enqueues one run per inbox and coalesces concurrent triggers' do
       allow(described_class).to receive(:perform_later).and_return(true)

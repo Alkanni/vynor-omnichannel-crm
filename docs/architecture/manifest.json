@@ -74,10 +74,10 @@
         "code-map.md",
         "access.md"
       ],
-      "review_note": "Reviewed Vynor::Preset export/import, transactional writes, preset data boundaries and import file exception. Documented runtime and operator entry points. Receipt includes pending merge.",
-      "reviewed_commit": "4e343f36625a11475e121bb58671d79cb8773c7b",
+      "review_note": "Reviewed #123: AutoAssignmentHandler#run_auto_assignment now enqueues the V2 AssignmentJob via ActiveRecord.after_all_transactions_commit (upstream #16154); AssignmentJob.enqueue_for_inbox sets a per-inbox AUTO_ASSIGNMENT_RERUN Redis marker and retries the claim when the in-flight claim is held, and #perform re-enqueues once after releasing its claim. Callers (AutoAssignmentHandler, PeriodicAssignmentJob), Redis keys and AssignmentService traced. No semantic map change: domains.md keeps assignment at domain level (assignment service, Redis state, concurrency runtime UNKNOWN), flows/code-map/access describe no job trigger semantics and no diagram shows them; no table, route or policy change.",
+      "reviewed_commit": "615503f18a289a8be801719844bcc332657cbd2f",
       "source_count": 1080,
-      "source_sha256": "0c73e50233b67d1e6205bc3acc9fb7eb6804dd29300d5ebc165df84f95e46b7a"
+      "source_sha256": "b7ad2577232e82e79c97a8d4199ad31275a60dce3def2d26a648c51598ca96b2"
     },
     "runtime": {
       "documents": [
