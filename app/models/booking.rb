@@ -3,14 +3,14 @@
 # Table name: bookings
 #
 #  id                  :bigint           not null, primary key
+#  cancel_reason       :text
 #  customer_name       :string           not null
 #  details             :jsonb            not null
 #  notes               :text
-#  scheduled_at        :datetime         not null
-#  service             :string           not null
-#  cancel_reason       :text
 #  reviewed_at         :datetime
 #  reviewed_version    :integer
+#  scheduled_at        :datetime         not null
+#  service             :string           not null
 #  status              :integer
 #  version             :integer          default(1), not null
 #  created_at          :datetime         not null
@@ -30,13 +30,6 @@
 #  index_bookings_on_contact_id                   (contact_id)
 #  index_bookings_on_conversation_id              (conversation_id)
 #  index_bookings_on_rescheduled_from_id          (rescheduled_from_id)
-#
-# A booking a customer asked for in a conversation. The AI agent records it, without a status, once the customer confirmed
-# its summary (see AiAgents::ActionSchema and AiAgents::ConversationSession#apply!); staff check it (#review!), which
-# makes it confirmed (Booked), or cancel it with a reason (#cancel!). details holds the agent's own booking fields
-# (AiAgent#booking_fields) as name => value. The AI agent changes or cancels a booking the customer still has at their
-# request (#change_for_customer!, #cancel_for_customer!). rescheduled_from links a booking the AI recorded before #227 to
-# the one it replaced, which the AI no longer does.
 #
 # version counts the booking's changes: each change of its fields (see #edit!) and its cancellation add one, while a check
 # does not. reviewed_version is the version a user last checked (reviewed_by, at reviewed_at), so a booking is checked
@@ -59,6 +52,9 @@ class Booking < ApplicationRecord
   OPEN_STATUSES = [nil, 'confirmed', 'rescheduled'].freeze
   # The review filters of the bookings API, each a scope below.
   REVIEW_FILTERS = %w[unchecked needs_check].freeze
+  # The orders of the bookings API (see .sorted), a leading - for descending.
+  SORTS = %w[upcoming needs_check -updated_at scheduled_at -scheduled_at created_at -created_at customer_name -customer_name
+             status -status].freeze
   # What the staff may change on a booking besides its status, in the order an edit's activity names them (see #edit!).
   EDITABLE_FIELDS = %w[service customer_name scheduled_at notes details].freeze
   # What the booking's history keeps, in the order the API lists a change's fields (see #audits); a change of
@@ -91,6 +87,49 @@ class Booking < ApplicationRecord
   # blank when the customer never said it; nil when neither has one.
   def self.ai_customer_name(name, contact)
     name.presence || contact&.name.to_s.strip.presence
+  end
+
+  # The bookings in one of SORTS, by time without one: upcoming puts the next booking first and those that passed after,
+  # the latest first; needs_check puts the open bookings no one checked at their latest version first, then upcoming;
+  # -updated_at the last changed first, which for a cancelled booking is its cancellation, since nothing changes it after;
+  # and status goes from none (new) to Booked, Reschedule, and Cancel. Of bookings that tie, the one recorded first leads.
+  def self.sorted(sort)
+    direction = sort&.start_with?('-') ? 'DESC' : 'ASC'
+    order(*sort_order(sort&.delete_prefix('-'), direction), :created_at, :id)
+  end
+
+  def self.sort_order(column, direction)
+    case column
+    when nil then [:scheduled_at]
+    when 'upcoming' then upcoming_order
+    when 'needs_check'
+      [Arel.sql("CASE WHEN bookings.status IS DISTINCT FROM #{statuses[:cancelled]} AND " \
+                "bookings.reviewed_version IS DISTINCT FROM bookings.version THEN 0 ELSE 1 END"), *upcoming_order]
+    when 'status'
+      [Arel.sql("CASE WHEN bookings.status IS NULL THEN 0 WHEN bookings.status = #{statuses[:confirmed]} THEN 1 " \
+                "WHEN bookings.status = #{statuses[:rescheduled]} THEN 2 ELSE 3 END #{direction}")]
+    when 'customer_name' then [Arel.sql("LOWER(bookings.customer_name) #{direction}")]
+    else [{ column => direction.downcase }]
+    end
+  end
+  private_class_method :sort_order
+
+  def self.upcoming_order
+    now = Time.current
+    [Arel.sql(sanitize_sql_array(['bookings.scheduled_at < ?', now])),
+     Arel.sql(sanitize_sql_array(['CASE WHEN bookings.scheduled_at >= ? THEN bookings.scheduled_at END', now])),
+     { scheduled_at: :desc }]
+  end
+  private_class_method :upcoming_order
+
+  # The bookings whose notes, detail values (such as the plate number), or contact's phone number (their WhatsApp number)
+  # hold text, whatever the case.
+  def self.search(text)
+    where(<<~SQL.squish, pattern: "%#{sanitize_sql_like(text)}%")
+      bookings.notes ILIKE :pattern
+      OR EXISTS (SELECT 1 FROM jsonb_each_text(bookings.details) AS detail WHERE detail.value ILIKE :pattern)
+      OR EXISTS (SELECT 1 FROM contacts WHERE contacts.id = bookings.contact_id AND contacts.phone_number ILIKE :pattern)
+    SQL
   end
 
   # Not applicable to a cancelled booking, else whether a user checked it never, at an earlier version, or at this one.
