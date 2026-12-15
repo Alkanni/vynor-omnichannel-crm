@@ -153,7 +153,13 @@ RSpec.describe 'AI Agent products API', type: :request do
   end
 
   describe 'archive and restore (#238)' do
-    let(:parent) { create(:ai_agent_variable_product, ai_agent: ai_agent, name: 'Helix Ultra', variant_names: %w[1L 4L 5L]) }
+    # Fixed SKUs, so a generated one never matches the searches below (#287).
+    let(:parent) do
+      build(:ai_agent_variable_product, ai_agent: ai_agent, name: 'Helix Ultra', sku: 'HX', variant_names: %w[1L 4L 5L]).tap do |product|
+        product.variants.zip(%w[HX-A HX-B HX-C]) { |variant, sku| variant.sku = sku }
+        product.save!
+      end
+    end
 
     def listed(status)
       get base_url, params: { status: status }, headers: admin.create_new_auth_token, as: :json
