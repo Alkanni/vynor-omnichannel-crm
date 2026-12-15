@@ -65,9 +65,15 @@ const TABS = [
 ];
 // The table's columns and, for a sortable one, the orders its header goes through on each click before the tab's own.
 const COLUMNS = [
-  { label: 'BOOKINGS.TABLE.SCHEDULE', sorts: ['scheduled_at', '-scheduled_at'] },
+  {
+    label: 'BOOKINGS.TABLE.SCHEDULE',
+    sorts: ['scheduled_at', '-scheduled_at'],
+  },
   { label: 'BOOKINGS.TABLE.CREATED', sorts: ['-created_at', 'created_at'] },
-  { label: 'BOOKINGS.TABLE.CUSTOMER', sorts: ['customer_name', '-customer_name'] },
+  {
+    label: 'BOOKINGS.TABLE.CUSTOMER',
+    sorts: ['customer_name', '-customer_name'],
+  },
   { label: 'BOOKINGS.TABLE.SERVICE' },
   { label: 'BOOKINGS.TABLE.STATUS', sorts: ['status', '-status'] },
   { label: 'BOOKINGS.TABLE.CONVERSATION' },
@@ -77,7 +83,11 @@ const addDays = (date, days) =>
   new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
 // The quick ranges, each the first and last day it sets From and To to: today, tomorrow, and this week from Monday.
 const QUICK_RANGES = [
-  { key: 'today', label: 'BOOKINGS.FILTERS.TODAY', days: today => [today, today] },
+  {
+    key: 'today',
+    label: 'BOOKINGS.FILTERS.TODAY',
+    days: today => [today, today],
+  },
   {
     key: 'tomorrow',
     label: 'BOOKINGS.FILTERS.TOMORROW',
@@ -142,8 +152,11 @@ const toggleSort = sorts => {
 };
 
 const sortIcon = sorts => {
-  if (!sorts.includes(filters.sort)) return 'i-lucide-arrow-up-down text-n-slate-10';
-  return filters.sort.startsWith('-') ? 'i-lucide-arrow-down' : 'i-lucide-arrow-up';
+  if (!sorts.includes(filters.sort))
+    return 'i-lucide-arrow-up-down text-n-slate-10';
+  return filters.sort.startsWith('-')
+    ? 'i-lucide-arrow-down'
+    : 'i-lucide-arrow-up';
 };
 
 const quickRangeDates = range => range.days(new Date()).map(localDate);
@@ -317,7 +330,10 @@ watch(
                   @click="toggleSort(column.sorts)"
                 >
                   {{ header }}
-                  <span class="size-3.5 shrink-0" :class="sortIcon(column.sorts)" />
+                  <span
+                    class="size-3.5 shrink-0"
+                    :class="sortIcon(column.sorts)"
+                  />
                 </button>
                 <template v-else>{{ header }}</template>
               </template>

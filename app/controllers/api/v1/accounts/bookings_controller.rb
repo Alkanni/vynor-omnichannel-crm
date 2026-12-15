@@ -27,7 +27,7 @@ class Api::V1::Accounts::BookingsController < Api::V1::Accounts::BaseController
     bookings = bookings.where(scheduled_at: @from..) if @from
     bookings = bookings.where(scheduled_at: ...@to) if @to
     bookings = bookings.search(@query) if @query
-    @bookings = bookings.sorted(@sort).page(params[:page] || 1).per(RESULTS_PER_PAGE)
+    @bookings = bookings.sorted(@sort).page(params[:page]).per(RESULTS_PER_PAGE)
   end
 
   # A booking the staff recorded themselves is booked and checked by them already, so the customer gets no status message.

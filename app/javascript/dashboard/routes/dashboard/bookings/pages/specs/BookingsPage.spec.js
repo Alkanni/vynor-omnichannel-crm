@@ -253,31 +253,36 @@ describe('BookingsPage', () => {
     expect(lastListParams()).toMatchObject({ sort: 'status' });
 
     // A tab lists in its own order again.
-    wrapper.findComponent(TabBar).vm.$emit('tabChanged', { value: 'cancelled' });
+    wrapper
+      .findComponent(TabBar)
+      .vm.$emit('tabChanged', { value: 'cancelled' });
     await flushPromises();
     expect(lastListParams()).toMatchObject({ sort: '-updated_at' });
   });
 
   it('searches the typed text once typing stops, from the first page', async () => {
+    // The Date-only fake of beforeEach stays installed when faked again, so swap it for one that also holds the debounce.
+    vi.useRealTimers();
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] });
+    vi.setSystemTime(new Date('2026-11-20T10:00:00Z'));
     const wrapper = mountPage();
     await flushPromises();
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-
-    const search = wrapper.findAllComponents(Input)[0];
-    console.log(wrapper.findAllComponents(Input).map(i => i.props('id')));
-    search.vm.$emit('update:modelValue', ' B 12');
-    await wrapper.vm.$nextTick();
-    search.vm.$emit('update:modelValue', ' B 1234 ');
-    await wrapper.vm.$nextTick();
-    console.log('1 searchText:', JSON.stringify(wrapper.vm.searchText));
-    console.log('1b timers:', vi.getTimerCount());
-    vi.advanceTimersByTime(400);
-    console.log('2 query:', JSON.stringify(wrapper.vm.filters.query));
-    vi.useRealTimers();
+    wrapper.findComponent(PaginationFooter).vm.$emit('update:currentPage', 2);
     await flushPromises();
-    console.log('3 calls:', BookingsAPI.list.mock.calls.length);
+    const search = wrapper.findAllComponents(Input)[0];
 
+    search.vm.$emit('update:modelValue', ' B 12');
+    await flushPromises();
+    vi.advanceTimersByTime(300);
+    search.vm.$emit('update:modelValue', ' B 1234 ');
+    await flushPromises();
+    vi.advanceTimersByTime(300);
+    await flushPromises();
     expect(BookingsAPI.list).toHaveBeenCalledTimes(2);
+
+    vi.advanceTimersByTime(100);
+    await flushPromises();
+    expect(BookingsAPI.list).toHaveBeenCalledTimes(3);
     expect(lastListParams()).toMatchObject({ q: 'B 1234', page: 1 });
   });
 
