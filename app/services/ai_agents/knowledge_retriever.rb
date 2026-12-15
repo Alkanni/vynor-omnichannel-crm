@@ -17,14 +17,11 @@
 # model, the reply check, the Retrieval Test, and the request log get are current even before the product is indexed again
 # or when that failed. A renamed product is found by its new name once it is indexed again.
 #
-# A follow-up question often leaves out its subject ("How much for 4?"), so a conversation with earlier customer turns
-# is searched twice: with the latest turn, and with that turn joined to the ones before it. The first keeps a change of
-# topic in the results, and the second counts less when the latest turn names its own subject (see
-# NEW_TOPIC_QUERY_WEIGHTS). Agent replies stay out of the search, because they added noise.
+# Only the latest customer message is searched (#300): earlier messages and agent replies stay out of the search, because
+# with them the results leaned toward the earlier topic. The model still gets the whole history, but a follow-up that
+# leaves out its subject ("How much for 4?") finds only what its own words match.
 class AiAgents::KnowledgeRetriever
   MAX_QUERY_CHARACTERS = 4_000
-  CONTEXT_TURNS = 2
-  MAX_CONTEXT_CHARACTERS = 1_000
 
   # Each list takes this many chunks, or the Context Limit when it is higher, and only the top context_limit chunks of the
   # fused ranking reach the model, so a lower limit sends less without changing the ranking. Smaller lists ranked some
@@ -32,15 +29,9 @@ class AiAgents::KnowledgeRetriever
   CANDIDATES = 40
 
   # Fusion settings, chosen with evals/ai-agent on lists of CANDIDATES: k evens out how much a top rank counts against a
-  # lower one, keywords count half as much as embeddings because they match on any shared word, however common, and the
-  # query with earlier turns counts most because a follow-up is hardly searchable on its own. When the vector and keyword
-  # searches of the latest turn agree on their top chunk, that turn names its own subject, so the query with earlier turns
-  # counts no more than it: at 4 the earlier topic outranked a new one, most of all in Q&A that ask the same questions
-  # about many services (#141). A follow-up that leaves out its subject rarely gets the same top chunk from both searches.
+  # lower one, and keywords count half as much as embeddings because they match on any shared word, however common.
   RRF_K = 20
   KEYWORD_WEIGHT = 0.5
-  QUERY_WEIGHTS = [1.0, 4.0].freeze
-  NEW_TOPIC_QUERY_WEIGHTS = [1.0, 1.0].freeze
 
   # rank starts at 1 and orders the chunks in the prompt. score is the RRF score: higher is closer, and it says nothing
   # about relevance on its own. A chunk sent as the neighbor of a match (see AiAgents::ContextExpansion) has no score, and
@@ -50,7 +41,7 @@ class AiAgents::KnowledgeRetriever
       super
     end
   end
-  # queries: the latest customer turn, then that turn with the earlier ones when there are any. offer_rank is the rank of
+  # queries: the latest customer message, none when it is blank. offer_rank is the rank of
   # the promotion a reply offers, the last of the hits, when there is one (see AiAgents::PromotionPrompt).
   Result = Data.define(:mode, :embedding_model, :queries, :hits, :offer_rank) do
     def initialize(mode:, embedding_model:, queries:, hits:, offer_rank: nil)
@@ -100,19 +91,8 @@ class AiAgents::KnowledgeRetriever
   private
 
   def search_queries
-    *earlier, latest = customer_turns.last(CONTEXT_TURNS + 1)
-    return [] if latest.blank?
-
-    latest_query = latest.last(MAX_QUERY_CHARACTERS)
-    return [latest_query] if earlier.empty?
-
-    [latest_query, "#{earlier.join("\n").last(MAX_CONTEXT_CHARACTERS)}\n#{latest}".last(MAX_QUERY_CHARACTERS)]
-  end
-
-  # The messages between two replies are one turn, so a burst of short messages is searched as one question.
-  def customer_turns
-    messages.slice_when { |before, after| before[:role] != after[:role] }.select { |turn| turn.first[:role] == :user }
-            .map { |turn| turn.pluck(:content).join("\n") }
+    latest = messages.reverse_each.find { |message| message[:role] == :user }&.fetch(:content)
+    latest.blank? ? [] : [latest.last(MAX_QUERY_CHARACTERS)]
   end
 
   # The request log gets the search after its embedding step, with the content of each chunk it found (see
@@ -121,9 +101,9 @@ class AiAgents::KnowledgeRetriever
     chunks = searched_chunks(embedding_model)
     return [] if queries.empty? || !chunks.exists?
 
-    vectors = embedding_model ? AiAgents::LlmClient.new.embed(queries, input_type: :query) : []
+    vector = AiAgents::LlmClient.new.embed(queries, input_type: :query).sole if embedding_model
     AiAgents::RequestRecorder.step(:retrieval, { mode: mode, queries: queries }) do |step|
-      with_current_products(ranked(chunks, queries, vectors)).tap { |hits| step.output = { hits: hits.map { |hit| logged_hit(hit) } } }
+      with_current_products(ranked(chunks, queries.sole, vector)).tap { |hits| step.output = { hits: hits.map { |hit| logged_hit(hit) } } }
     end
   end
 
@@ -152,8 +132,8 @@ class AiAgents::KnowledgeRetriever
     ai_agent.products.effectively_active.includes(:brand, :category, :price_unit, variants: :price_unit).where(id: ids).index_by(&:id)
   end
 
-  def ranked(chunks, queries, vectors)
-    scored = fused(chunks, queries, vectors)
+  def ranked(chunks, query, vector)
+    scored = fused(chunks, query, vector)
     promotions = scored.select { |chunk, _score| chunk.chunkable_type == AiAgent::Promotion.name }
     matches = (scored - promotions.drop(1)).first(ai_agent.context_limit)
     radius = ai_agent.context_expansion_radius
@@ -169,24 +149,15 @@ class AiAgents::KnowledgeRetriever
       distance: chunk.attributes['neighbor_distance'], neighbor_of: hit.neighbor_of, content: chunk.content }
   end
 
-  # A chunk scores weight / (RRF_K + rank) for each list it is in, so one found by several searches ranks above one found
+  # A chunk scores weight / (RRF_K + rank) for each list it is in, so one found by both searches ranks above one found
   # by a single search. The vector list goes first so that a chunk it found keeps its distance.
-  def fused(chunks, queries, vectors)
-    lists = queries.zip(vectors).map do |query, vector|
-      [vector ? nearest_chunks(chunks, vector).to_a : [], keyword_matches(chunks, query)]
-    end
+  def fused(chunks, query, vector)
+    nearest = vector ? nearest_chunks(chunks, vector).to_a : []
     scores = Hash.new(0.0)
-    lists.zip(query_weights(*lists.first)) do |(nearest, keyword), query_weight|
-      [[nearest, 1.0], [keyword, KEYWORD_WEIGHT]].each do |list, list_weight|
-        list.each.with_index(1) { |chunk, rank| scores[chunk] += query_weight * list_weight / (RRF_K + rank) }
-      end
+    [[nearest, 1.0], [keyword_matches(chunks, query), KEYWORD_WEIGHT]].each do |list, weight|
+      list.each.with_index(1) { |chunk, rank| scores[chunk] += weight / (RRF_K + rank) }
     end
     scores.sort_by { |chunk, score| [-score, chunk.id] }
-  end
-
-  # nearest and keyword are the lists of the latest turn.
-  def query_weights(nearest, keyword)
-    nearest.any? && nearest.first == keyword.first ? NEW_TOPIC_QUERY_WEIGHTS : QUERY_WEIGHTS
   end
 
   def nearest_chunks(chunks, vector)

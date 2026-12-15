@@ -44,7 +44,7 @@ Evidence: [listener](../../app/listeners/ai_agent_listener.rb), [ReplyJob](../..
 
 ![Knowledge sequence](diagrams/sequence-knowledge.svg)
 
-[Editable sequence](diagrams/sequence-knowledge.mmd). Text/Q&A can be ready immediately; file/website inputs are processed asynchronously and record ready/failed state. Indexing uses a per-agent lock and schedules a later attempt if the lock is held. Ready sources, effectively active products and eligible nonexpired promotions form the index input. Embedding configuration selects vector-capable versus keyword-only storage/search. Retrieval fuses rankings and can expand neighboring context. It filters eligible catalog/promotion hits and refreshes product text from current product records.
+[Editable sequence](diagrams/sequence-knowledge.mmd). Text/Q&A can be ready immediately; file/website inputs are processed asynchronously and record ready/failed state. Indexing uses a per-agent lock and schedules a later attempt if the lock is held. Ready sources, effectively active products and eligible nonexpired promotions form the index input. Embedding configuration selects vector-capable versus keyword-only storage/search. Retrieval searches only the latest customer message, fuses its vector and keyword rankings and can expand neighboring context. It filters eligible catalog/promotion hits and refreshes product text from current product records.
 
 This current-facts refresh applies to **matched product hits**; it does not guarantee immediate discoverability of a newly created product before indexing. Indexing failure and extraction failure are separate conditions exposed in source/agent status.
 

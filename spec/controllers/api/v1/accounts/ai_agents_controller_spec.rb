@@ -801,18 +801,18 @@ RSpec.describe 'AI Agents API', type: :request do
       expect(response.parsed_body['chunks'].sole).to include('score' => be_within(1e-9).of(1.5 / 21), 'distance' => be_within(1e-6).of(0))
     end
 
-    it 'searches with the earlier customer turns of an optional history, up to the history limit' do
+    it 'searches only the query, whatever the optional history, and keeps the history up to the history limit' do
+      create(:installation_config, name: 'AI_AGENT_REQUEST_LOG_ENABLED', value: 'true')
+      ai_agent.update!(history_limit: 2)
       history = [{ role: 'user', content: 'Alamat toko di mana?' }, { role: 'assistant', content: 'Jalan Merdeka 10.' }]
 
       post url, params: { query: 'Buka jam berapa?', history: history }, headers: admin.create_new_auth_token, as: :json
 
       expect(response).to have_http_status(:success)
-      expect(response.parsed_body['queries']).to eq(['Buka jam berapa?', "Alamat toko di mana?\nBuka jam berapa?"])
-
-      ai_agent.update!(history_limit: 1)
-      post url, params: { query: 'Buka jam berapa?', history: history }, headers: admin.create_new_auth_token, as: :json
-
       expect(response.parsed_body['queries']).to eq(['Buka jam berapa?'])
+      expect(AiAgent::RequestLog.sole.input['messages']).to eq(
+        [{ 'role' => 'assistant', 'content' => 'Jalan Merdeka 10.' }, { 'role' => 'user', 'content' => 'Buka jam berapa?' }]
+      )
     end
 
     it 'rejects a history that is not a valid list of messages' do

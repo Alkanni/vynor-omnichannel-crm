@@ -16,18 +16,12 @@ export function toMessages(conversation) {
     );
 }
 
-// What the Retrieval Test takes: the customer messages since the last agent reply as the question, and the messages
-// before them as history.
+// What the Retrieval Test takes: the last customer message as the question, the only one a reply searches (#300), and
+// the messages before it as history.
 export function toRetrievalTest(conversation) {
   const messages = toMessages(conversation);
-  const lastReply = messages.findLastIndex(
-    message => message.role === 'assistant'
-  );
   return {
-    history: messages.slice(0, lastReply + 1),
-    query: messages
-      .slice(lastReply + 1)
-      .map(message => message.content)
-      .join('\n'),
+    history: messages.slice(0, -1),
+    query: messages.at(-1).content,
   };
 }

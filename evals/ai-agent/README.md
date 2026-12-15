@@ -440,12 +440,14 @@ node retrieval-report.mjs output/retrieval-vector.json
 - `answer` is for sources split into several chunks: the case passes only when the chunk in the top 5 also contains one
   of these texts, because finding the right source says little when the answer sits in another of its chunks.
 - A case runs against the `large` agent unless it sets `agent`.
-- Multi-turn and topic change cases send the messages up to the last `AI:` line as the Retrieval Test `history`, and
-  the customer messages after it as `query`, so they search with the queries a reply builds.
+- Every case sends its last line as the Retrieval Test `query` and the lines before it as `history`, because since
+  issue #300 a reply searches only the latest customer message: the history no longer changes what is retrieved.
 - `ganti-topik-qa` and `lanjutan-qa` (issue #141) run against `bengkel-qa`, where an earlier question about one service
   also matches the Q&A of the same question about another. In `ganti-topik-qa` the customer moves to a new topic, and the
-  Q&A of the new question should rank first (hit@1); in `lanjutan-qa` the latest message leaves out its service, so only
-  the query with the earlier turns can find it.
+  Q&A of the new question should rank first (hit@1); in `lanjutan-qa` the latest message leaves out its service.
+- Known limitation (issue #300): `multi-turn` and `lanjutan-qa` cases whose latest message leaves out its subject were
+  found through a query with the earlier customer turns, which retrieval no longer builds. The owner accepted a lower
+  score for them; they stay in `tests/retrieval.yaml` to measure the cost.
 - The mode follows `AI_AGENT_EMBEDDING_MODEL` in Super Admin: hybrid when it is set, keyword when it is blank. To
   measure keyword mode, blank it, run the eval, and set it back. This affects every agent of the installation while it
   is blank, but no re-index is needed. Scores are Reciprocal Rank Fusion scores in both modes: higher is closer, but they
