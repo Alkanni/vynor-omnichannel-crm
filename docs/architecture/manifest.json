@@ -51,10 +51,10 @@
         "access.md",
         "runtime.md"
       ],
-      "review_note": "Reviewed #124: CategoryCard.vue description prop is now optional (default empty) and hasDescription uses Boolean(description), so a category whose description is null from the categories API renders with \"No description added\" instead of throwing in PortalsCategoriesIndexPage. Traced CategoryList.vue and CategoryEmptyState.vue callers. No semantic map change: domains.md/access.md/runtime.md describe Help Center at domain and delivery-surface level only; no route, store, API contract, policy or diagram change.",
-      "reviewed_commit": "e407162e7ec22e38e915a4c64e6a1654cbd60554",
+      "review_note": "Reviewed #124 (scope expanded by owner 2026-12-15): CategoryCard.vue treats a null description as empty and makes the prop optional; CategoryForm.vue edit mode copies description || \"\" into state so TextArea (show-character-count reads modelValue.length) renders the Description field for categories whose description is null. Traced CategoryList.vue, CategoryEmptyState.vue, EditCategoryDialog.vue and TextArea.vue. No semantic map change: domains.md/access.md/runtime.md describe Help Center at domain and delivery-surface level only; no route, store, API contract, policy or diagram change.",
+      "reviewed_commit": "9ccd71e932e94810d6cc72e2a9b43939db6ef67c",
       "source_count": 4629,
-      "source_sha256": "aab513f993d19921ee9916d4d2faf42d7e763b46fee25f82c9108a8a7e6febfc"
+      "source_sha256": "6701df0b4902a858c39406e86903beed61206bafbc77f28ecedb80073cc962ce"
     },
     "identity": {
       "documents": [

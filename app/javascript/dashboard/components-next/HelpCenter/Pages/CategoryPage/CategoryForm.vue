@@ -159,7 +159,7 @@ watch(
         icon,
         iconColor: newCategory.icon_color || '',
         slug,
-        description,
+        description: description || '',
       });
     }
   },
