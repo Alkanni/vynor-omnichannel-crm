@@ -7,10 +7,10 @@
         "code-map.md",
         "decisions/README.md"
       ],
-      "review_note": "#122: 18 hardcoded AI Agent request/upload error strings (ai_agents, knowledge_sources, product_imports, product_options, products, promotions controllers; AiAgent::Product image and AiAgent::KnowledgeSource file validations) now read from config/locales/en.yml under ai_agents.errors / products.errors / knowledge.errors with unchanged English text. No behavior, status code, route, data, job or flow change; narrative docs and diagrams do not describe these texts, so no prose/diagram update. Reviewed source is commit 77376aa2a9.",
-      "reviewed_commit": "77376aa2a91e58adff65a9256320e28718b0f170",
+      "review_note": "Reviewed KnowledgeRetriever search_queries/fused (#300): retrieval now searches only the latest customer message; callers ReplyGenerator and retrieval_test unchanged, Result#queries stays an array. Updated flows.md section 5 and code-map.md retrieval row; domains.md, decisions and diagrams do not describe the query construction, so they stay valid.",
+      "reviewed_commit": "f3dc35360cbcca53ce37ef11d4b20bf617b663f5",
       "source_count": 76,
-      "source_sha256": "6f02aa730190c0f4bd43757d6bbca145875b302e2b18a75644c903245bc72913"
+      "source_sha256": "6bde9b347b66bc456c7df8df39036760079d463215c8ebf494425faefa5b4559"
     },
     "bookings": {
       "documents": [

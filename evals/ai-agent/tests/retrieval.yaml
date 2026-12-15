@@ -232,8 +232,9 @@
     expected: Kebijakan toko
     answer: sebelum pukul 14.00
 
-# Multi-turn: pesan terakhir pelanggan bergantung pada giliran sebelumnya. Baris sebelum "AI:" terakhir dikirim sebagai
-# riwayat Retrieval Test.
+# Multi-turn: pesan terakhir pelanggan bergantung pada giliran sebelumnya. Baris terakhir dikirim sebagai query dan
+# baris sebelumnya sebagai riwayat Retrieval Test. Sejak #300 retrieval hanya mencari pesan terakhir, jadi kasus yang
+# pesan terakhirnya tidak menyebut subjek diperkirakan gagal (known limitation, lihat README).
 - description: 'R-M01: Kalau beli 3 totalnya berapa? (lanjutan Roti Sobek Pandan)'
   metadata: { id: R-M01, category: multi-turn }
   vars:

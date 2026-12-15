@@ -72,24 +72,14 @@ RSpec.describe AiAgents::KnowledgeRetriever do
       expect(described_class.new(ai_agent: ai_agent, messages: [{ role: :user, content: 'Jam buka?' }]).perform.hits).to be_empty
     end
 
-    it 'embeds both queries of a follow-up in one request and scores a chunk for each list it is in' do
+    it 'embeds and scores only the latest customer message of a follow-up' do
       chunk = create_chunk('Alamat toko', embedding: query_vector, embedding_model: 'text-embedding-3-small')
       messages = [{ role: :user, content: 'Ada Roti Keju?' }, { role: :assistant, content: 'Ada.' }, { role: :user, content: 'Kalau beli 4?' }]
 
       result = described_class.new(ai_agent: ai_agent, messages: messages).perform
 
-      expect(embedding_requests.sole['input']).to eq(['query: Kalau beli 4?', "query: Ada Roti Keju?\nKalau beli 4?"])
-      # Only the vector search of the latest turn finds the chunk, so the query with earlier turns counts four times.
-      expect(result.hits.sole).to have_attributes(chunk: chunk, rank: 1, score: be_within(1e-9).of(5 / 21.0))
-    end
-
-    it 'counts the query with earlier turns no more than the latest turn when both searches of the latest turn rank the same chunk first' do
-      chunk = create_chunk('Tempat parkir luas', embedding: query_vector, embedding_model: 'text-embedding-3-small')
-      messages = [{ role: :user, content: 'Ada Roti Keju?' }, { role: :assistant, content: 'Ada.' }, { role: :user, content: 'Tempat parkir?' }]
-
-      result = described_class.new(ai_agent: ai_agent, messages: messages).perform
-
-      expect(result.hits.sole).to have_attributes(chunk: chunk, rank: 1, score: be_within(1e-9).of(3 / 21.0))
+      expect(embedding_requests.sole['input']).to eq(['query: Kalau beli 4?'])
+      expect(result.hits.sole).to have_attributes(chunk: chunk, rank: 1, score: be_within(1e-9).of(1 / 21.0))
     end
 
     it 'does not embed the query when no chunk uses the current embedding model' do
@@ -370,47 +360,30 @@ RSpec.describe AiAgents::KnowledgeRetriever do
       expect(result.queries).to eq(['Jam buka?'])
     end
 
-    it 'searches a burst of messages as one question, without a welcome message' do
+    it 'searches only the last message of a burst' do
       messages = [reply, { role: :user, content: 'Jam buka?' }, { role: :user, content: 'Hari Minggu juga?' }]
 
-      expect(described_class.new(ai_agent: ai_agent, messages: messages).perform.queries).to eq(["Jam buka?\nHari Minggu juga?"])
+      expect(described_class.new(ai_agent: ai_agent, messages: messages).perform.queries).to eq(['Hari Minggu juga?'])
     end
 
-    it 'adds a query with the earlier customer turns after a reply, without the reply' do
+    it 'searches only the latest customer message after a reply, without the earlier messages or the reply' do
       messages = [{ role: :user, content: 'Ada Roti Keju?' }, reply, { role: :user, content: 'Kalau beli 4?' }]
 
-      expect(described_class.new(ai_agent: ai_agent, messages: messages).perform.queries).to eq(['Kalau beli 4?', "Ada Roti Keju?\nKalau beli 4?"])
+      expect(described_class.new(ai_agent: ai_agent, messages: messages).perform.queries).to eq(['Kalau beli 4?'])
     end
 
-    it 'keeps two earlier turns' do
-      messages = %w[Satu Dua Tiga Empat].flat_map { |content| [{ role: :user, content: content }, reply] }.tap(&:pop)
-
-      expect(described_class.new(ai_agent: ai_agent, messages: messages).perform.queries).to eq(%W[Empat Dua\nTiga\nEmpat])
-    end
-
-    it 'limits the earlier turns and each query' do
-      messages = [{ role: :user, content: 'a' * 5_000 }, reply, { role: :user, content: 'Kalau beli 4?' }]
-      expect(described_class.new(ai_agent: ai_agent, messages: messages).perform.queries.last).to eq("#{'a' * 1_000}\nKalau beli 4?")
-
+    it 'limits the query' do
       messages = [{ role: :user, content: 'Ada Roti Keju?' }, reply, { role: :user, content: 'b' * 5_000 }]
-      queries = described_class.new(ai_agent: ai_agent, messages: messages).perform.queries
-      expect(queries.map(&:length)).to eq([4_000, 4_000])
+
+      expect(described_class.new(ai_agent: ai_agent, messages: messages).perform.queries).to eq(['b' * 4_000])
     end
 
-    it 'finds what a follow-up refers to through the earlier turn' do
-      subject_chunk = create_chunk('Roti Keju lembut')
+    it 'leaves out chunks matching only an earlier message' do
+      create_chunk('Roti Keju lembut')
       follow_up = create_chunk('Harga total termasuk kemasan')
       messages = [{ role: :user, content: 'Ada Roti Keju?' }, reply, { role: :user, content: 'Harga total?' }]
 
-      expect(described_class.new(ai_agent: ai_agent, messages: messages).perform.hits.map(&:chunk)).to contain_exactly(subject_chunk, follow_up)
-    end
-
-    it 'keeps a chunk matching a new topic above one matching only the earlier turn' do
-      create_chunk('Roti Keju lembut')
-      new_topic = create_chunk('Tempat parkir luas')
-      messages = [{ role: :user, content: 'Ada Roti Keju?' }, reply, { role: :user, content: 'Tempat parkir?' }]
-
-      expect(described_class.new(ai_agent: ai_agent, messages: messages).perform.hits.first.chunk).to eq(new_topic)
+      expect(described_class.new(ai_agent: ai_agent, messages: messages).perform.hits.map(&:chunk)).to eq([follow_up])
     end
   end
 
