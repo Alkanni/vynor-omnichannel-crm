@@ -252,6 +252,35 @@ RSpec.describe AiAgents::KnowledgeRetriever do
       expect(described_class.new(ai_agent: ai_agent, messages: messages).perform.hits.map(&:chunk)).to contain_exactly(scheduled, knowledge)
     end
 
+    it 'skips a stale promotion chunk when its linked product is archived and finds it again after restore' do
+      oil = create(:ai_agent_product, ai_agent: ai_agent)
+      promotion = create(:ai_agent_promotion, ai_agent: ai_agent, products: [oil])
+      linked = create_chunk('Promo diskon oli mesin', chunkable: promotion)
+      general = create_chunk('Promo diskon', chunkable: create(:ai_agent_promotion, ai_agent: ai_agent))
+      retriever = described_class.new(ai_agent: ai_agent, messages: messages)
+      expect(retriever.perform.promotion_hit.chunk).to eq(linked)
+
+      AiAgents::Catalog::Lifecycle.new(oil).archive!
+      expect(retriever.perform.promotion_hit.chunk).to eq(general)
+
+      AiAgents::Catalog::Lifecycle.new(oil.reload).restore!
+      expect(retriever.perform.promotion_hit.chunk).to eq(linked)
+    end
+
+    it 'keeps a promotion eligible while a linked variant has an active parent' do
+      oil = create(:ai_agent_variable_product, ai_agent: ai_agent)
+      filter = create(:ai_agent_product, ai_agent: ai_agent)
+      promotion = create(:ai_agent_promotion, ai_agent: ai_agent, products: [oil.variants.first, filter])
+      chunk = create_chunk('Promo diskon oli mesin', chunkable: promotion)
+      retriever = described_class.new(ai_agent: ai_agent, messages: messages)
+
+      AiAgents::Catalog::Lifecycle.new(filter).archive!
+      expect(retriever.perform.promotion_hit.chunk).to eq(chunk)
+
+      AiAgents::Catalog::Lifecycle.new(oil.reload).archive!
+      expect(retriever.perform.promotion_hit).to be_nil
+    end
+
     it 'keeps only the best ranked promotion and gives the places of the others to the next chunks' do
       best = create_chunk('Promo diskon oli mesin', chunkable: create(:ai_agent_promotion, ai_agent: ai_agent))
       create_chunk('Promo diskon oli', chunkable: create(:ai_agent_promotion, ai_agent: ai_agent))
