@@ -105,6 +105,63 @@ RSpec.describe 'Bookings API', type: :request do
       expect(response.parsed_body['payload'].pluck('id')).to eq([recheck.id])
     end
 
+    it 'lists the next booking first and those that passed after, the latest first, and the bookings to check before them' do
+      past = create(:booking, account: account, conversation: conversation, status: :confirmed, scheduled_at: Time.utc(2026, 11, 19, 3, 0),
+                              reviewed_version: 1)
+      same_time = create(:booking, account: account, conversation: conversation, scheduled_at: Time.utc(2026, 11, 22, 3, 0))
+      headers = administrator.create_new_auth_token
+
+      travel_to(Time.utc(2026, 11, 21, 3, 0)) do
+        get url, params: { sort: 'upcoming' }, headers: headers
+        expect(response.parsed_body['payload'].pluck('id')).to eq([later.id, same_time.id, tomorrow.id, past.id])
+        get url, params: { sort: 'needs_check' }, headers: headers
+        expect(response.parsed_body['payload'].pluck('id')).to eq([same_time.id, tomorrow.id, later.id, past.id])
+      end
+    end
+
+    it 'sorts by time, when recorded, customer name whatever the case, status from new to cancelled, or last change' do
+      cancelled = create(:booking, account: account, conversation: conversation, status: :cancelled, customer_name: 'andi',
+                                   scheduled_at: Time.utc(2026, 11, 21, 3, 0), created_at: 1.day.ago)
+      rescheduled = create(:booking, account: account, conversation: conversation, status: :rescheduled, customer_name: 'Citra',
+                                     scheduled_at: Time.utc(2026, 11, 23, 3, 0), created_at: 2.days.ago)
+      tomorrow.update!(customer_name: 'Dewi')
+      headers = administrator.create_new_auth_token
+      expectations = {
+        'scheduled_at' => [tomorrow, cancelled, later, rescheduled], '-scheduled_at' => [rescheduled, later, cancelled, tomorrow],
+        '-created_at' => [later, tomorrow, cancelled, rescheduled], 'created_at' => [rescheduled, cancelled, tomorrow, later],
+        'customer_name' => [cancelled, later, rescheduled, tomorrow], '-customer_name' => [tomorrow, rescheduled, later, cancelled],
+        'status' => [tomorrow, later, rescheduled, cancelled], '-status' => [cancelled, rescheduled, later, tomorrow],
+        '-updated_at' => [tomorrow, rescheduled, cancelled, later]
+      }
+
+      expectations.each do |sort, bookings|
+        get url, params: { sort: sort }, headers: headers
+        expect(response.parsed_body['payload'].pluck('id')).to eq(bookings.map(&:id)), sort
+      end
+    end
+
+    it 'searches the notes, the details, and the contact\'s phone number, whatever the case' do
+      tomorrow.update!(notes: 'Bawa STNK')
+      tomorrow.contact.update!(phone_number: '+6281234567890')
+      headers = administrator.create_new_auth_token
+
+      { 'stnk' => [tomorrow], 'b 1' => [later], '81234567' => [tomorrow], 'Budi' => [], '100%' => [] }.each do |query, bookings|
+        get url, params: { q: query }, headers: headers
+        expect(response.parsed_body['payload'].pluck('id')).to eq(bookings.map(&:id)), query
+      end
+    end
+
+    it 'returns unprocessable entity for an unknown sort, or a search that is not text' do
+      headers = administrator.create_new_auth_token
+
+      ['scheduled_at desc', '-upcoming', 'id', ['status']].each do |sort|
+        get url, params: { sort: sort }, headers: headers
+        expect(response).to have_http_status(:unprocessable_entity), sort.to_s
+      end
+      get url, params: { q: %w[stnk] }, headers: headers
+      expect(response).to have_http_status(:unprocessable_entity)
+    end
+
     it 'returns unprocessable entity for an unknown status or review, or a time that does not parse' do
       headers = administrator.create_new_auth_token
 

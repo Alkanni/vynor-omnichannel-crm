@@ -145,7 +145,7 @@ Lexical declarations from app/models; not physical foreign keys. Multiline optio
 | [app/models/booking.rb](../../../app/models/booking.rb#L49) | `belongs_to :ai_agent, optional: true` |
 | [app/models/booking.rb](../../../app/models/booking.rb#L50) | `belongs_to :rescheduled_from, class_name: 'Booking', optional: true` |
 | [app/models/booking.rb](../../../app/models/booking.rb#L51) | `belongs_to :reviewed_by, class_name: 'User', optional: true` |
-| [app/models/booking.rb](../../../app/models/booking.rb#L75) | `has_many :audits, -> { order(version: :asc) }, as: :auditable, class_name: 'Audited::Audit', inverse_of: :auditable, dependent: :delete_all` |
+| [app/models/booking.rb](../../../app/models/booking.rb#L78) | `has_many :audits, -> { order(version: :asc) }, as: :auditable, class_name: 'Audited::Audit', inverse_of: :auditable, dependent: :delete_all` |
 | [app/models/campaign.rb](../../../app/models/campaign.rb#L47) | `belongs_to :account` |
 | [app/models/campaign.rb](../../../app/models/campaign.rb#L48) | `belongs_to :inbox` |
 | [app/models/campaign.rb](../../../app/models/campaign.rb#L49) | `belongs_to :sender, class_name: 'User', optional: true` |

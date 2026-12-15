@@ -2,6 +2,7 @@
 import { computed, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
+import { useDebounceFn } from '@vueuse/core';
 import { useAccount } from 'dashboard/composables/useAccount';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 import BookingsAPI from 'dashboard/api/bookings';
@@ -31,25 +32,75 @@ import {
 } from 'dashboard/components-next/Bookings/helpers';
 
 const BOOKINGS_PER_PAGE = 25;
-// The tabs and the filters each sends: All none, the review tabs a review (see Booking::REVIEW_FILTERS), and the status
-// tabs a status. Needs check also lists the bookings not checked yet.
+const SEARCH_DEBOUNCE_MS = 400;
+// The order each status tab lists its bookings in until a column is sorted (see Booking::SORTS): Booked the bookings
+// still to check first, Cancel the latest cancelled first, and the others the next booking first.
+const STATUS_TAB_SORTS = {
+  confirmed: 'needs_check',
+  rescheduled: 'upcoming',
+  cancelled: '-updated_at',
+};
+// The tabs, the filters each sends, and its order: All none, the review tabs a review (see Booking::REVIEW_FILTERS), and
+// the status tabs a status. Needs check also lists the bookings not checked yet.
 const TABS = [
-  { key: 'all', label: 'BOOKINGS.FILTERS.ALL', params: {} },
+  { key: 'all', label: 'BOOKINGS.FILTERS.ALL', params: {}, sort: 'upcoming' },
   {
     key: 'unchecked',
     label: 'BOOKINGS.FILTERS.NOT_CHECKED',
     params: { review: 'unchecked' },
+    sort: 'upcoming',
   },
   {
     key: 'needs_check',
     label: 'BOOKINGS.FILTERS.NEEDS_CHECK',
     params: { review: 'needs_check' },
+    sort: 'upcoming',
   },
   ...BOOKING_STATUSES.map(status => ({
     key: status,
     label: BOOKING_STATUS_LABELS[status],
     params: { status },
+    sort: STATUS_TAB_SORTS[status],
   })),
+];
+// The table's columns and, for a sortable one, the orders its header goes through on each click before the tab's own.
+const COLUMNS = [
+  {
+    label: 'BOOKINGS.TABLE.SCHEDULE',
+    sorts: ['scheduled_at', '-scheduled_at'],
+  },
+  { label: 'BOOKINGS.TABLE.CREATED', sorts: ['-created_at', 'created_at'] },
+  {
+    label: 'BOOKINGS.TABLE.CUSTOMER',
+    sorts: ['customer_name', '-customer_name'],
+  },
+  { label: 'BOOKINGS.TABLE.SERVICE' },
+  { label: 'BOOKINGS.TABLE.STATUS', sorts: ['status', '-status'] },
+  { label: 'BOOKINGS.TABLE.CONVERSATION' },
+];
+
+const addDays = (date, days) =>
+  new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
+// The quick ranges, each the first and last day it sets From and To to: today, tomorrow, and this week from Monday.
+const QUICK_RANGES = [
+  {
+    key: 'today',
+    label: 'BOOKINGS.FILTERS.TODAY',
+    days: today => [today, today],
+  },
+  {
+    key: 'tomorrow',
+    label: 'BOOKINGS.FILTERS.TOMORROW',
+    days: today => [addDays(today, 1), addDays(today, 1)],
+  },
+  {
+    key: 'this_week',
+    label: 'BOOKINGS.FILTERS.THIS_WEEK',
+    days: today => {
+      const monday = addDays(today, -((today.getDay() + 6) % 7));
+      return [monday, addDays(monday, 6)];
+    },
+  },
 ];
 
 const { t, locale } = useI18n();
@@ -61,12 +112,20 @@ const isBookingsEnabled = computed(() =>
   isCloudFeatureEnabled(FEATURE_FLAGS.BOOKINGS)
 );
 
+// sort is the order of a sorted column, none for the tab's own; query the text searched, set a moment after typing stops.
 const filters = reactive({
   tab: TABS[0].key,
   from: localDate(new Date()),
   to: '',
+  query: '',
+  sort: null,
   page: 1,
 });
+const searchText = ref('');
+const commitSearch = useDebounceFn(() => {
+  filters.query = searchText.value.trim();
+}, SEARCH_DEBOUNCE_MS);
+watch(searchText, () => commitSearch());
 const bookings = ref([]);
 const totalCount = ref(0);
 const isLoading = ref(true);
@@ -78,23 +137,49 @@ const tabs = computed(() =>
 const activeTab = computed(() =>
   TABS.findIndex(tab => tab.key === filters.tab)
 );
-const headers = computed(() => [
-  t('BOOKINGS.TABLE.SCHEDULE'),
-  t('BOOKINGS.TABLE.CUSTOMER'),
-  t('BOOKINGS.TABLE.SERVICE'),
-  t('BOOKINGS.TABLE.STATUS'),
-  t('BOOKINGS.TABLE.CONVERSATION'),
-]);
+const headers = computed(() => COLUMNS.map(column => t(column.label)));
+
+// A tab lists in its own order, so choosing one leaves the sorted column.
+const selectTab = key => {
+  filters.tab = key;
+  filters.sort = null;
+};
+
+// The next order of a column's header: its first, then each after, then back to the tab's own.
+const toggleSort = sorts => {
+  const index = sorts.indexOf(filters.sort);
+  filters.sort = index === -1 ? sorts[0] : (sorts[index + 1] ?? null);
+};
+
+const sortIcon = sorts => {
+  if (!sorts.includes(filters.sort))
+    return 'i-lucide-arrow-up-down text-n-slate-10';
+  return filters.sort.startsWith('-')
+    ? 'i-lucide-arrow-down'
+    : 'i-lucide-arrow-up';
+};
+
+const quickRangeDates = range => range.days(new Date()).map(localDate);
+const isQuickRangeActive = range => {
+  const [from, to] = quickRangeDates(range);
+  return filters.from === from && filters.to === to;
+};
+const applyQuickRange = range => {
+  [filters.from, filters.to] = quickRangeDates(range);
+};
 
 const fetchBookings = async () => {
   isLoading.value = true;
   hasError.value = false;
+  const tab = TABS.find(({ key }) => key === filters.tab);
   try {
     const { data } = await BookingsAPI.list({
-      ...TABS.find(tab => tab.key === filters.tab).params,
+      ...tab.params,
       from: filters.from ? startOfLocalDay(filters.from) : undefined,
       // The whole To day is included, so the range ends where the next day starts.
       to: filters.to ? startOfLocalDay(filters.to, 1) : undefined,
+      q: filters.query || undefined,
+      sort: filters.sort || tab.sort,
       page: filters.page,
     });
     bookings.value = data.payload;
@@ -133,7 +218,7 @@ const saveBooking = saved => {
 
 // A filter change starts again from the first page, whose change fetches.
 watch(
-  () => [filters.tab, filters.from, filters.to],
+  () => [filters.tab, filters.from, filters.to, filters.query, filters.sort],
   () => {
     if (filters.page === 1) fetchBookings();
     else filters.page = 1;
@@ -165,29 +250,49 @@ watch(
         {{ t('BOOKINGS.DISABLED') }}
       </p>
       <template v-else>
-        <div
-          class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between"
-        >
-          <div class="min-w-0 p-1 -m-1 overflow-x-auto no-scrollbar">
-            <TabBar
-              :tabs="tabs"
-              :initial-active-tab="activeTab"
-              @tab-changed="tab => (filters.tab = tab.value)"
+        <div class="min-w-0 p-1 -m-1 overflow-x-auto no-scrollbar">
+          <TabBar
+            :tabs="tabs"
+            :initial-active-tab="activeTab"
+            @tab-changed="tab => selectTab(tab.value)"
+          />
+        </div>
+        <div class="flex flex-wrap items-end gap-3">
+          <div class="w-full min-w-56 sm:w-auto sm:flex-1 lg:max-w-md">
+            <Input
+              id="bookings-search"
+              v-model="searchText"
+              type="search"
+              :placeholder="t('BOOKINGS.FILTERS.SEARCH')"
+              class="w-full"
             />
           </div>
-          <div class="flex flex-wrap gap-3">
-            <Input
-              id="bookings-from"
-              v-model="filters.from"
-              type="date"
-              :label="t('BOOKINGS.FILTERS.FROM')"
-            />
-            <Input
-              id="bookings-to"
-              v-model="filters.to"
-              type="date"
-              :label="t('BOOKINGS.FILTERS.TO')"
-            />
+          <div class="flex flex-wrap items-end gap-3">
+            <div class="flex items-center gap-2">
+              <Button
+                v-for="range in QUICK_RANGES"
+                :key="range.key"
+                :label="t(range.label)"
+                :variant="isQuickRangeActive(range) ? 'faded' : 'outline'"
+                :color="isQuickRangeActive(range) ? 'blue' : 'slate'"
+                size="sm"
+                @click="applyQuickRange(range)"
+              />
+            </div>
+            <div class="flex items-end gap-3">
+              <Input
+                id="bookings-from"
+                v-model="filters.from"
+                type="date"
+                :label="t('BOOKINGS.FILTERS.FROM')"
+              />
+              <Input
+                id="bookings-to"
+                v-model="filters.to"
+                type="date"
+                :label="t('BOOKINGS.FILTERS.TO')"
+              />
+            </div>
           </div>
         </div>
 
@@ -213,6 +318,25 @@ watch(
               :items="bookings"
               :no-data-message="t('BOOKINGS.EMPTY')"
             >
+              <template
+                v-for="(column, index) in COLUMNS"
+                :key="column.label"
+                #[`header-${index}`]="{ header }"
+              >
+                <button
+                  v-if="column.sorts"
+                  type="button"
+                  class="inline-flex items-center gap-1 capitalize hover:text-n-slate-11"
+                  @click="toggleSort(column.sorts)"
+                >
+                  {{ header }}
+                  <span
+                    class="size-3.5 shrink-0"
+                    :class="sortIcon(column.sorts)"
+                  />
+                </button>
+                <template v-else>{{ header }}</template>
+              </template>
               <template #row="{ items }">
                 <BaseTableRow
                   v-for="booking in items"
@@ -225,6 +349,13 @@ watch(
                         class="tabular-nums whitespace-nowrap text-body-main text-n-slate-12"
                       >
                         {{ formatBookingTime(booking.scheduled_at, locale) }}
+                      </span>
+                    </BaseTableCell>
+                    <BaseTableCell>
+                      <span
+                        class="tabular-nums whitespace-nowrap text-body-main text-n-slate-11"
+                      >
+                        {{ formatBookingTime(booking.created_at, locale) }}
                       </span>
                     </BaseTableCell>
                     <BaseTableCell>

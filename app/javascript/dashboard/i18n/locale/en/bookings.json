@@ -8,7 +8,11 @@
       "NOT_CHECKED": "Not checked",
       "NEEDS_CHECK": "Needs check",
       "FROM": "From",
-      "TO": "To"
+      "TO": "To",
+      "TODAY": "Today",
+      "TOMORROW": "Tomorrow",
+      "THIS_WEEK": "This week",
+      "SEARCH": "Search WhatsApp number, plate number, or notes"
     },
     "STATUS": {
       "CONFIRMED": "Booked",
@@ -24,6 +28,7 @@
     },
     "TABLE": {
       "SCHEDULE": "Schedule",
+      "CREATED": "Created",
       "CUSTOMER": "Customer",
       "SERVICE": "Service",
       "STATUS": "Status",

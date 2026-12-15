@@ -1,7 +1,8 @@
 # The bookings staff see, check, cancel, record, and correct (#178, #196, #226). A user reaches the bookings of the
 # conversations they can open (see BookingPolicy); a booking or conversation outside them is not found. index takes
 # `status` (one or several of confirmed, rescheduled, and cancelled), `review` (one of Booking::REVIEW_FILTERS), `from`
-# and `to` (ISO 8601 times; `to` excluded), `contact_id`, and `page`. create and fields need `conversation_id`, the
+# and `to` (ISO 8601 times; `to` excluded), `contact_id`, `q` (text the notes, details, or contact's phone number hold, see
+# Booking.search), `sort` (one of Booking::SORTS), and `page`. create and fields need `conversation_id`, the
 # conversation's display id. create and update take the booking fields (`service`, `customer_name`, `scheduled_at` as an
 # ISO 8601 time, `notes`, and `details` as names and text). update with `status` cancelled cancels the booking with
 # `cancel_reason` instead, and no other status is taken: review books it. update and review need `version`, the
@@ -12,20 +13,21 @@ class Api::V1::Accounts::BookingsController < Api::V1::Accounts::BaseController
   rescue_from CustomExceptions::Booking::SlotTaken, CustomExceptions::Booking::VersionConflict, with: :render_error_response
 
   before_action :check_authorization
-  before_action :validate_filters, :validate_review, only: :index
+  before_action :validate_filters, :validate_review, :validate_sort, :validate_query, only: :index
   before_action :fetch_booking, only: [:update, :review, :history]
   before_action :fetch_conversation, only: [:create, :fields]
   before_action :validate_version, only: [:update, :review]
   before_action :validate_fields, only: [:create, :update]
 
   def index
-    bookings = policy_scope(Current.account.bookings).includes(:contact, :conversation, :ai_agent, :reviewed_by).order(:scheduled_at, :id)
+    bookings = policy_scope(Current.account.bookings).includes(:contact, :conversation, :ai_agent, :reviewed_by)
     bookings = bookings.where(status: @statuses) if @statuses.any?
     bookings = bookings.public_send(@review) if @review
     bookings = bookings.where(contact_id: params[:contact_id]) if params[:contact_id].present?
     bookings = bookings.where(scheduled_at: @from..) if @from
     bookings = bookings.where(scheduled_at: ...@to) if @to
-    @bookings = bookings.page(params[:page] || 1).per(RESULTS_PER_PAGE)
+    bookings = bookings.search(@query) if @query
+    @bookings = bookings.sorted(@sort).page(params[:page]).per(RESULTS_PER_PAGE)
   end
 
   # A booking the staff recorded themselves is booked and checked by them already, so the customer gets no status message.
@@ -125,6 +127,16 @@ class Api::V1::Accounts::BookingsController < Api::V1::Accounts::BaseController
   def validate_review
     @review = params[:review].presence
     render_could_not_create_error('Invalid review') if @review && Booking::REVIEW_FILTERS.exclude?(@review)
+  end
+
+  def validate_sort
+    @sort = params[:sort].presence
+    render_could_not_create_error('Invalid sort') if @sort && Booking::SORTS.exclude?(@sort)
+  end
+
+  def validate_query
+    @query = params[:q].presence
+    render_could_not_create_error('Invalid search') if @query && !@query.is_a?(String)
   end
 
   def validate_filters

@@ -18,10 +18,10 @@
         "flows.md",
         "code-map.md"
       ],
-      "review_note": "Reviewed initial atlas against source baseline and uncommitted documentation tooling: lifecycle/booking state corrections, source inventory pagination, schema coverage and physical-versus-ORM relationships. Runtime behavior remains unexecuted; review notes describe static evidence.",
-      "reviewed_commit": "003a53115edd040db4a5c70e780ea9e559d4bef1",
+      "review_note": "PR 294: reviewed BookingsController#index (new q/sort params, validate_sort/validate_query 422s, Kaminari default page) and Booking.sorted/.search/SORTS. Added the staff list/search/sort row to code-map.md and widened the Bookings row in domains.md. No change to the booking mutation flows, sequence or flowchart diagrams, so those stay as is. Reviewed snapshot includes uncommitted fixes on development-ornen.",
+      "reviewed_commit": "c752d13a91b81757c6b29d67185938d76e17d47d",
       "source_count": 13,
-      "source_sha256": "57af8cb31d73a628a90c990f63c3f7680673360b8f8c56989e24f2596fe8afd3"
+      "source_sha256": "2b67107968c1aeafd98387d5dc595576552df48ffb1409be5c916f65c8841ef3"
     },
     "catalog": {
       "documents": [
@@ -51,10 +51,10 @@
         "access.md",
         "runtime.md"
       ],
-      "review_note": "Reviewed product-list workflow and API wrappers for convert, move, preview/history and export; documented administrator use and scope. Receipt includes pending merge.",
-      "reviewed_commit": "4e343f36625a11475e121bb58671d79cb8773c7b",
+      "review_note": "PR 294: reviewed BookingsPage.vue (search with 400 ms debounce, Today/Tomorrow/This week quick ranges, sortable headers with per-tab default sort, Created column) and en bookings.json strings. These only change the page UI and the bookings list API params, which code-map.md now describes. No change to access, runtime or diagrams. Reviewed snapshot includes uncommitted fixes on development-ornen.",
+      "reviewed_commit": "c752d13a91b81757c6b29d67185938d76e17d47d",
       "source_count": 4629,
-      "source_sha256": "5e6873bf785daab7b942670d813809c5215108abb3683e0f92f1afea90c89316"
+      "source_sha256": "19569e360c78f87d4294dfcfe4fe42831a1e9f91a58aa45f26423eae19d3e72d"
     },
     "identity": {
       "documents": [

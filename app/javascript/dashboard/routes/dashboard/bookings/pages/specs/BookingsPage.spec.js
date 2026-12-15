@@ -55,8 +55,13 @@ const DetailStub = {
 // The table renders its rows through slots, which shallow stubs leave out.
 const tableStubs = {
   BaseTable: {
-    props: ['items'],
-    template: '<div><slot name="row" :items="items" /></div>',
+    props: ['items', 'headers'],
+    template: `<div>
+      <div v-for="(header, index) in headers" :key="index" class="header">
+        <slot :name="'header-' + index" :header="header">{{ header }}</slot>
+      </div>
+      <slot name="row" :items="items" />
+    </div>`,
   },
   BaseTableRow: { template: '<div><slot /></div>' },
   BaseTableCell: { template: '<div><slot /></div>' },
@@ -107,7 +112,12 @@ describe('BookingsPage', () => {
     await flushPromises();
 
     expect(BookingsAPI.list).toHaveBeenCalledTimes(1);
-    expect(lastListParams()).toEqual({ from: TODAY, to: undefined, page: 1 });
+    expect(lastListParams()).toEqual({
+      from: TODAY,
+      to: undefined,
+      sort: 'upcoming',
+      page: 1,
+    });
   });
 
   it('offers All, the review tabs, then a tab for each status', async () => {
@@ -135,6 +145,7 @@ describe('BookingsPage', () => {
       review: 'unchecked',
       from: TODAY,
       to: undefined,
+      sort: 'upcoming',
       page: 1,
     });
 
@@ -148,6 +159,7 @@ describe('BookingsPage', () => {
       status: 'rescheduled',
       from: TODAY,
       to: undefined,
+      sort: 'upcoming',
       page: 1,
     });
   });
@@ -180,6 +192,7 @@ describe('BookingsPage', () => {
       status: 'confirmed',
       from: TODAY,
       to: undefined,
+      sort: 'needs_check',
       page: 1,
     });
   });
@@ -189,13 +202,120 @@ describe('BookingsPage', () => {
     await flushPromises();
 
     wrapper
-      .findAllComponents(Input)[1]
+      .findAllComponents(Input)[2]
       .vm.$emit('update:modelValue', '2026-11-30');
     await flushPromises();
 
     expect(lastListParams()).toMatchObject({
       from: TODAY,
       to: '2026-12-01T00:00:00.000Z',
+    });
+  });
+
+  it('lists the Booked tab with the bookings to check first, and the Cancel tab with the latest cancelled first', async () => {
+    const wrapper = mountPage();
+    await flushPromises();
+    const tabBar = wrapper.findComponent(TabBar);
+
+    tabBar.vm.$emit('tabChanged', { value: 'confirmed' });
+    await flushPromises();
+    expect(lastListParams()).toMatchObject({ sort: 'needs_check' });
+
+    tabBar.vm.$emit('tabChanged', { value: 'cancelled' });
+    await flushPromises();
+    expect(lastListParams()).toMatchObject({ sort: '-updated_at' });
+  });
+
+  it('sorts a column by its first order, then its second, then the tab order, on header clicks', async () => {
+    const wrapper = mountPage();
+    await flushPromises();
+    const sortButtons = wrapper.findAll('.header button');
+    expect(sortButtons.map(button => button.text())).toEqual([
+      'BOOKINGS.TABLE.SCHEDULE',
+      'BOOKINGS.TABLE.CREATED',
+      'BOOKINGS.TABLE.CUSTOMER',
+      'BOOKINGS.TABLE.STATUS',
+    ]);
+    const createdHeader = sortButtons[1];
+
+    await createdHeader.trigger('click');
+    await flushPromises();
+    expect(lastListParams()).toMatchObject({ sort: '-created_at', page: 1 });
+    await createdHeader.trigger('click');
+    await flushPromises();
+    expect(lastListParams()).toMatchObject({ sort: 'created_at' });
+    await createdHeader.trigger('click');
+    await flushPromises();
+    expect(lastListParams()).toMatchObject({ sort: 'upcoming' });
+
+    await sortButtons[3].trigger('click');
+    await flushPromises();
+    expect(lastListParams()).toMatchObject({ sort: 'status' });
+
+    // A tab lists in its own order again.
+    wrapper
+      .findComponent(TabBar)
+      .vm.$emit('tabChanged', { value: 'cancelled' });
+    await flushPromises();
+    expect(lastListParams()).toMatchObject({ sort: '-updated_at' });
+  });
+
+  it('searches the typed text once typing stops, from the first page', async () => {
+    // The Date-only fake of beforeEach stays installed when faked again, so swap it for one that also holds the debounce.
+    vi.useRealTimers();
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] });
+    vi.setSystemTime(new Date('2026-11-20T10:00:00Z'));
+    const wrapper = mountPage();
+    await flushPromises();
+    wrapper.findComponent(PaginationFooter).vm.$emit('update:currentPage', 2);
+    await flushPromises();
+    const search = wrapper.findAllComponents(Input)[0];
+
+    search.vm.$emit('update:modelValue', ' B 12');
+    await flushPromises();
+    vi.advanceTimersByTime(300);
+    search.vm.$emit('update:modelValue', ' B 1234 ');
+    await flushPromises();
+    vi.advanceTimersByTime(300);
+    await flushPromises();
+    expect(BookingsAPI.list).toHaveBeenCalledTimes(2);
+
+    vi.advanceTimersByTime(100);
+    await flushPromises();
+    expect(BookingsAPI.list).toHaveBeenCalledTimes(3);
+    expect(lastListParams()).toMatchObject({ q: 'B 1234', page: 1 });
+  });
+
+  it('sets From and To to today, tomorrow, or this week from Monday', async () => {
+    const wrapper = mountPage();
+    await flushPromises();
+    const quickRange = label =>
+      wrapper
+        .findAllComponents(Button)
+        .find(button => button.props('label') === label);
+
+    quickRange('BOOKINGS.FILTERS.TOMORROW').vm.$emit('click');
+    await flushPromises();
+    expect(lastListParams()).toMatchObject({
+      from: '2026-11-21T00:00:00.000Z',
+      to: '2026-11-22T00:00:00.000Z',
+    });
+    expect(quickRange('BOOKINGS.FILTERS.TOMORROW').props('variant')).toBe(
+      'faded'
+    );
+
+    quickRange('BOOKINGS.FILTERS.THIS_WEEK').vm.$emit('click');
+    await flushPromises();
+    expect(lastListParams()).toMatchObject({
+      from: '2026-11-16T00:00:00.000Z',
+      to: '2026-11-23T00:00:00.000Z',
+    });
+
+    quickRange('BOOKINGS.FILTERS.TODAY').vm.$emit('click');
+    await flushPromises();
+    expect(lastListParams()).toMatchObject({
+      from: TODAY,
+      to: '2026-11-21T00:00:00.000Z',
     });
   });
 
@@ -214,6 +334,7 @@ describe('BookingsPage', () => {
       version: 1,
       review_condition: reviewCondition,
       scheduled_at: '2026-11-21T03:00:00Z',
+      created_at: '2026-11-19T03:00:00Z',
       service: 'Cuci salon',
       customer_name: 'Budi',
       notes: null,
