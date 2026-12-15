@@ -5,7 +5,7 @@ class Api::V1::Accounts::AiAgents::ProductOptionsController < Api::V1::Accounts:
 
   def index
     kind = params[:kind]
-    return render_could_not_create_error('Invalid kind') if kind.present? && AiAgent::ProductOption::KINDS.exclude?(kind)
+    return render_could_not_create_error(I18n.t('ai_agents.errors.invalid_kind')) if kind.present? && AiAgent::ProductOption::KINDS.exclude?(kind)
 
     @options = @ai_agent.product_options.order(Arel.sql('lower(name)'), :id)
     @options = @options.where(kind: kind) if kind.present?

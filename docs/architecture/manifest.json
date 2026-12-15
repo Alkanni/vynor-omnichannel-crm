@@ -7,10 +7,10 @@
         "code-map.md",
         "decisions/README.md"
       ],
-      "review_note": "Reviewed the uncommitted promotion eligibility scope, indexer, retriever and proactive offer callers. Flows now specifies current product eligibility and chunk removal/restore. Diagram steps still apply and the generated AI inventory was refreshed.",
-      "reviewed_commit": "03e02fd871381718a574ab99504291e8b4018c92",
+      "review_note": "#122: 18 hardcoded AI Agent request/upload error strings (ai_agents, knowledge_sources, product_imports, product_options, products, promotions controllers; AiAgent::Product image and AiAgent::KnowledgeSource file validations) now read from config/locales/en.yml under ai_agents.errors / products.errors / knowledge.errors with unchanged English text. No behavior, status code, route, data, job or flow change; narrative docs and diagrams do not describe these texts, so no prose/diagram update. Reviewed source is commit 77376aa2a9.",
+      "reviewed_commit": "77376aa2a91e58adff65a9256320e28718b0f170",
       "source_count": 76,
-      "source_sha256": "b47dd5f18859f4836f3bde8f4879ace12bb909f2fafce34b85148bcb622c079a"
+      "source_sha256": "6f02aa730190c0f4bd43757d6bbca145875b302e2b18a75644c903245bc72913"
     },
     "bookings": {
       "documents": [
@@ -29,10 +29,10 @@
         "flows.md",
         "code-map.md"
       ],
-      "review_note": "Reviewed the uncommitted query against effectively active product rows, including variants of archived parents. Flows records the effects on linked promotions. Diagram steps remain accurate and the catalog inventory was regenerated.",
-      "reviewed_commit": "03e02fd871381718a574ab99504291e8b4018c92",
+      "review_note": "#122: 18 hardcoded AI Agent request/upload error strings (ai_agents, knowledge_sources, product_imports, product_options, products, promotions controllers; AiAgent::Product image and AiAgent::KnowledgeSource file validations) now read from config/locales/en.yml under ai_agents.errors / products.errors / knowledge.errors with unchanged English text. No behavior, status code, route, data, job or flow change; narrative docs and diagrams do not describe these texts, so no prose/diagram update. Reviewed source is commit 77376aa2a9.",
+      "reviewed_commit": "77376aa2a91e58adff65a9256320e28718b0f170",
       "source_count": 40,
-      "source_sha256": "2c7423a5af3d6b9420a6435ae794c4d6a930ffef2bdb8d6da063b57108250591"
+      "source_sha256": "ff87da5135328c2c8b7b8b12bbbba14f857bf499dc76b35ec513790c665f7bdf"
     },
     "data": {
       "documents": [
@@ -85,10 +85,10 @@
         "runtime.md",
         "maintenance.md"
       ],
-      "review_note": "Reviewed compose/publish, dependency updates, routes/schedule/locales, hosted CE, daily audit and the merged PR checklist. Updated runtime map and encoded catalog links. Receipt includes pending merge.",
-      "reviewed_commit": "4e343f36625a11475e121bb58671d79cb8773c7b",
+      "review_note": "#122: 18 hardcoded AI Agent request/upload error strings (ai_agents, knowledge_sources, product_imports, product_options, products, promotions controllers; AiAgent::Product image and AiAgent::KnowledgeSource file validations) now read from config/locales/en.yml under ai_agents.errors / products.errors / knowledge.errors with unchanged English text. No behavior, status code, route, data, job or flow change; narrative docs and diagrams do not describe these texts, so no prose/diagram update. Reviewed source is commit 77376aa2a9.",
+      "reviewed_commit": "77376aa2a91e58adff65a9256320e28718b0f170",
       "source_count": 413,
-      "source_sha256": "910cb0c746177d6c8e1f00b21241dada28536107ae821834c97403624134280f"
+      "source_sha256": "2386957930bc076f82ff9c2ec31bca1403d84175618f60ccc5db4101c0f14190"
     }
   },
   "version": 1

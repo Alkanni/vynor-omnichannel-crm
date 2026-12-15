@@ -233,7 +233,7 @@ class AiAgent::Product < ApplicationRecord
   end
 
   def acceptable_image
-    errors.add(:image, 'filetype not supported') unless IMAGE_CONTENT_TYPES.include?(image.content_type)
-    errors.add(:image, 'is too big') if image.byte_size > MAX_IMAGE_SIZE
+    errors.add(:image, I18n.t('ai_agents.products.errors.image_type')) unless IMAGE_CONTENT_TYPES.include?(image.content_type)
+    errors.add(:image, I18n.t('ai_agents.products.errors.image_too_big')) if image.byte_size > MAX_IMAGE_SIZE
   end
 end

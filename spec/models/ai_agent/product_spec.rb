@@ -134,7 +134,7 @@ RSpec.describe AiAgent::Product do
     product.image.attach(io: Rails.root.join('spec/assets/sample.pdf').open, filename: 'sample.pdf', content_type: 'application/pdf')
 
     expect(product).not_to be_valid
-    expect(product.errors.attribute_names).to eq([:image])
+    expect(product.errors.full_messages).to eq(['Image filetype not supported'])
   end
 
   describe 'linked promotions' do

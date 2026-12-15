@@ -473,6 +473,19 @@ en:
       rescheduled: Reschedule
   ai_agents:
     duplicate_name: '%{name} (Copy)'
+    errors:
+      invalid_messages: 'Invalid messages'
+      invalid_bookings: 'Invalid bookings'
+      invalid_query: 'Invalid query'
+      invalid_history: 'Invalid history'
+      invalid_web_query: 'Invalid web query'
+      invalid_source_type: 'Invalid source_type'
+      invalid_format: 'Invalid format'
+      invalid_kind: 'Invalid kind'
+      invalid_status: 'Invalid status'
+      invalid_mode: 'Invalid mode'
+      uploaded_file_required: 'file must be an uploaded file'
+      resync_unsupported: 'Only website and file sources can be synced again'
     product_options:
       in_use: '%{name} is used by products, so it cannot be deleted. Pick another option for those products first.'
     products:
@@ -486,6 +499,8 @@ en:
         not_variant: 'Only a variant can be moved to another product'
         same_parent: 'The variant already belongs to this product'
         changed: 'This product was changed meanwhile. Reload the list and try again'
+        image_type: 'filetype not supported'
+        image_too_big: 'is too big'
     product_imports:
       file_errors:
         format: 'Upload an .xlsx or .csv file'
@@ -613,6 +628,8 @@ en:
         unreadable_file: 'The file could not be read. It may be damaged or password protected'
         no_text: 'No text was found. If this is a scanned PDF, upload a version where you can highlight the text'
         processing_failed: 'Processing failed. Try syncing again'
+        file_type: 'type is not supported'
+        file_too_big: 'is too big'
     promotions:
       errors:
         ends_before_start: 'cannot be before the start date'

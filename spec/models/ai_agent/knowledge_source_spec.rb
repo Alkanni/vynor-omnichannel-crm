@@ -80,11 +80,14 @@ RSpec.describe AiAgent::KnowledgeSource do
     end
 
     it 'rejects unsupported extensions and files over 100 MB' do
-      expect(file_source(StringIO.new('a,b'), 'data.csv', 'text/csv')).not_to be_valid
+      csv = file_source(StringIO.new('a,b'), 'data.csv', 'text/csv')
+      expect(csv).not_to be_valid
+      expect(csv.errors.full_messages).to eq(['File type is not supported'])
 
       large = file_source(StringIO.new('teks'), 'besar.txt', 'text/plain')
       allow(large.file).to receive(:byte_size).and_return(100.megabytes + 1)
       expect(large).not_to be_valid
+      expect(large.errors.full_messages).to eq(['File is too big'])
     end
 
     it 'does not allow files on other source types' do

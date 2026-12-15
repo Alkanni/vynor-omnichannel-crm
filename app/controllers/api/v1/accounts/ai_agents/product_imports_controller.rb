@@ -18,7 +18,7 @@ class Api::V1::Accounts::AiAgents::ProductImportsController < Api::V1::Accounts:
   # The format, xlsx or csv, is the extension of the path (products/template.xlsx).
   def template
     format = params[:format]
-    return render_could_not_create_error('Invalid format') unless AiAgent::ProductImport::FILE_FORMATS.include?(format)
+    return render_could_not_create_error(I18n.t('ai_agents.errors.invalid_format')) unless AiAgent::ProductImport::FILE_FORMATS.include?(format)
 
     send_data AiAgents::Catalog::SpreadsheetWriter.template(format), filename: "products-template.#{format}"
   end
@@ -28,7 +28,7 @@ class Api::V1::Accounts::AiAgents::ProductImportsController < Api::V1::Accounts:
   # Previews file, an XLSX or CSV upload, without changing any product.
   def create
     file = params.require(:file)
-    return render_could_not_create_error('file must be an uploaded file') unless file.is_a?(ActionDispatch::Http::UploadedFile)
+    return render_could_not_create_error(I18n.t('ai_agents.errors.uploaded_file_required')) unless file.is_a?(ActionDispatch::Http::UploadedFile)
 
     reader = AiAgents::Catalog::SpreadsheetReader.new(file)
     plan = AiAgents::Catalog::ImportPlanner.new(@ai_agent, reader.rows).perform

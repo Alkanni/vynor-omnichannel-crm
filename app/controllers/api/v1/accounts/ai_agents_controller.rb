@@ -58,10 +58,10 @@ class Api::V1::Accounts::AiAgentsController < Api::V1::Accounts::BaseController
 
   def playground
     messages = conversation_messages(params.require(:messages))
-    return render_could_not_create_error('Invalid messages') if messages.nil?
+    return render_could_not_create_error(I18n.t('ai_agents.errors.invalid_messages')) if messages.nil?
 
     bookings = playground_bookings(params.fetch(:bookings, []))
-    return render_could_not_create_error('Invalid bookings') if bookings.nil?
+    return render_could_not_create_error(I18n.t('ai_agents.errors.invalid_bookings')) if bookings.nil?
 
     messages = messages.last(@ai_agent.history_limit)
     @reply = AiAgents::RequestRecorder.record(ai_agent: @ai_agent, source: :playground, input: { messages: messages }) do |log|
@@ -81,8 +81,10 @@ class Api::V1::Accounts::AiAgentsController < Api::V1::Accounts::BaseController
   def retrieval_test
     query = params[:query]
     history = conversation_messages(params.fetch(:history, []))
-    return render_could_not_create_error('Invalid query') unless query_text?(query, AiAgents::KnowledgeRetriever::MAX_QUERY_CHARACTERS)
-    return render_could_not_create_error('Invalid history') if history.nil?
+    unless query_text?(query, AiAgents::KnowledgeRetriever::MAX_QUERY_CHARACTERS)
+      return render_could_not_create_error(I18n.t('ai_agents.errors.invalid_query'))
+    end
+    return render_could_not_create_error(I18n.t('ai_agents.errors.invalid_history')) if history.nil?
 
     search([*history, { role: :user, content: query }].last(@ai_agent.history_limit), params[:web_query])
   rescue AiAgents::LlmError => e
@@ -123,7 +125,9 @@ class Api::V1::Accounts::AiAgentsController < Api::V1::Accounts::BaseController
   def validate_web_query
     web_query = params[:web_query]
     return if web_query.nil?
-    return render_could_not_create_error('Invalid web query') unless query_text?(web_query, AiAgents::WebSearch::MAX_QUERY_CHARACTERS)
+    unless query_text?(web_query, AiAgents::WebSearch::MAX_QUERY_CHARACTERS)
+      return render_could_not_create_error(I18n.t('ai_agents.errors.invalid_web_query'))
+    end
 
     render_could_not_create_error(I18n.t('ai_agents.web_search.errors.not_configured')) unless AiAgents::WebSearch.configured?
   end

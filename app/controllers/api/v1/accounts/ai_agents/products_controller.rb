@@ -27,7 +27,7 @@ class Api::V1::Accounts::AiAgents::ProductsController < Api::V1::Accounts::AiAge
   # or the SKU of a product, or the variant name or the SKU of one of the variants listed with it.
   def index
     @status = params[:status].presence || 'active'
-    return render_could_not_create_error('Invalid status') if STATUSES.exclude?(@status)
+    return render_could_not_create_error(I18n.t('ai_agents.errors.invalid_status')) if STATUSES.exclude?(@status)
 
     @products = @ai_agent.products.not_variant.with_attached_image
                          .includes(:brand, :category, :price_unit, variants: [:price_unit, { image_attachment: :blob }]).order(id: :desc)
@@ -102,8 +102,8 @@ class Api::V1::Accounts::AiAgents::ProductsController < Api::V1::Accounts::AiAge
   # of ids, of any type), or filtered (every product the active list finds with q, on all its pages).
   def export
     format = params[:format]
-    return render_could_not_create_error('Invalid format') unless AiAgent::ProductImport::FILE_FORMATS.include?(format)
-    return render_could_not_create_error('Invalid mode') unless EXPORT_MODES.include?(params[:mode])
+    return render_could_not_create_error(I18n.t('ai_agents.errors.invalid_format')) unless AiAgent::ProductImport::FILE_FORMATS.include?(format)
+    return render_could_not_create_error(I18n.t('ai_agents.errors.invalid_mode')) unless EXPORT_MODES.include?(params[:mode])
 
     send_data AiAgents::Catalog::SpreadsheetWriter.products(format, export_families), filename: "products-#{Time.zone.today.iso8601}.#{format}"
   end
