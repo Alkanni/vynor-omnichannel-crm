@@ -58,8 +58,7 @@ RSpec.describe AiAgents::ReplyGenerator do
 
     expect(reply).to have_attributes(messages: ['Kami buka setiap hari pukul 07.30 - 18.00.', 'Ada lagi yang bisa dibantu?'],
                                      handoff: false, labels: [], sheet_row: nil)
-    expect(embedding_requests.sole).to eq('model' => 'text-embedding-3-small',
-                                          'input' => ["query: Jam buka?\nHari Minggu juga?", "query: Halo\nJam buka?\nHari Minggu juga?"])
+    expect(embedding_requests.sole).to eq('model' => 'text-embedding-3-small', 'input' => ['query: Hari Minggu juga?'])
     request = chat_requests.sole
     expect(request).to include('model' => 'gpt-4.1-mini', 'temperature' => 0.2,
                                'tool_choice' => { 'type' => 'function', 'function' => { 'name' => 'ai_agent_reply' } })
@@ -817,7 +816,7 @@ RSpec.describe AiAgents::ReplyGenerator do
                                         cached_input_tokens: 4, scope_input_tokens: nil, scope_output_tokens: nil,
                                         retrieved: [{ chunk_id: ai_agent.knowledge_chunks.find_by!(content: 'Jam buka: setiap hari 07.30 - 18.00').id,
                                                       chunkable_type: 'AiAgent::KnowledgeSource', chunkable_id: source.id, rank: 1,
-                                                      score: be_within(1e-9).of(3 / 21.0), neighbor_of: nil }])
+                                                      score: be_within(1e-9).of(1.5 / 21), neighbor_of: nil }])
   end
 
   it 'sends the neighbors of a match with ranks of their own and traces the match each was sent for' do

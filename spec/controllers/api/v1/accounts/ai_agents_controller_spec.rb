@@ -810,8 +810,9 @@ RSpec.describe 'AI Agents API', type: :request do
 
       expect(response).to have_http_status(:success)
       expect(response.parsed_body['queries']).to eq(['Buka jam berapa?'])
-      expect(AiAgent::RequestLog.sole.input['messages']).to eq([{ 'role' => 'assistant', 'content' => 'Jalan Merdeka 10.' },
-                                                               { 'role' => 'user', 'content' => 'Buka jam berapa?' }])
+      expect(AiAgent::RequestLog.sole.input['messages']).to eq(
+        [{ 'role' => 'assistant', 'content' => 'Jalan Merdeka 10.' }, { 'role' => 'user', 'content' => 'Buka jam berapa?' }]
+      )
     end
 
     it 'rejects a history that is not a valid list of messages' do
