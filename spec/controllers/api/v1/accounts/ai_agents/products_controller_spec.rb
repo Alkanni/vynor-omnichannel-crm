@@ -380,7 +380,7 @@ RSpec.describe 'AI Agent products API', type: :request do
     let(:variant) { parent.variants.first }
 
     it 'lists simple and variable products, each variable product once with its variants, and finds one by a variant name or SKU' do
-      simple = create(:ai_agent_product, ai_agent: ai_agent, name: 'Stabill')
+      simple = create(:ai_agent_product, ai_agent: ai_agent, name: 'Stabill', sku: 'STB')
       second = parent.add_variant!(sku: 'HX-4L', variant_name: '5W-30 / 4L', price: 550_000, price_unit: unit, stock: 0)
 
       get base_url, params: { page: 1 }, headers: admin.create_new_auth_token, as: :json
