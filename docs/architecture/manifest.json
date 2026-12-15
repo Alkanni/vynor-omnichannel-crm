@@ -7,10 +7,10 @@
         "code-map.md",
         "decisions/README.md"
       ],
-      "review_note": "Reviewed the main delta through 892b4e0808 including preset knowledge-source copy fields and agent import association; mapped preset reindexing. Receipt includes pending merge.",
-      "reviewed_commit": "4e343f36625a11475e121bb58671d79cb8773c7b",
+      "review_note": "Reviewed the uncommitted promotion eligibility scope, indexer, retriever and proactive offer callers. Flows now specifies current product eligibility and chunk removal/restore. Diagram steps still apply and the generated AI inventory was refreshed.",
+      "reviewed_commit": "03e02fd871381718a574ab99504291e8b4018c92",
       "source_count": 76,
-      "source_sha256": "b3067641822b2a9dbc276b6d75cfb98206bce0ed579dec832a7e3dd71ba4715b"
+      "source_sha256": "b47dd5f18859f4836f3bde8f4879ace12bb909f2fafce34b85148bcb622c079a"
     },
     "bookings": {
       "documents": [
@@ -29,10 +29,10 @@
         "flows.md",
         "code-map.md"
       ],
-      "review_note": "Reviewed #239\u2013#242 controllers, lifecycle, planner/executor, export selection, product validation and indexing. Updated traceability, sequence, ERD and release references. Receipt includes pending merge.",
-      "reviewed_commit": "4e343f36625a11475e121bb58671d79cb8773c7b",
+      "review_note": "Reviewed the uncommitted query against effectively active product rows, including variants of archived parents. Flows records the effects on linked promotions. Diagram steps remain accurate and the catalog inventory was regenerated.",
+      "reviewed_commit": "03e02fd871381718a574ab99504291e8b4018c92",
       "source_count": 40,
-      "source_sha256": "f4fb654b2d7cbd59569c8a178b02294d35c088b2878e96a82f84c951f32a0e90"
+      "source_sha256": "2c7423a5af3d6b9420a6435ae794c4d6a930ffef2bdb8d6da063b57108250591"
     },
     "data": {
       "documents": [

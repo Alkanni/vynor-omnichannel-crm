@@ -1,7 +1,7 @@
 # Brings an agent's knowledge chunks in line with its ready knowledge sources, active simple and variable products (an
-# active variant is part of the chunk of its variable product), and promotions that are not archived (an archived
-# promotion's or product's chunk goes on the next run; see AiAgents::KnowledgeRetriever for the promotions and products
-# searched).
+# active variant is part of the chunk of its variable product), and nonexpired promotions with no linked products or at
+# least one effectively active linked product. Ineligible chunks go on the next run (see AiAgents::KnowledgeRetriever for
+# the promotions and products searched).
 # Records are re-embedded only when their updated_at differs from the version stored on their chunks,
 # and a source that is re-syncing or failed is left out until it is ready again. Chunks record the embedding
 # model they were embedded with; without an embedding model they are stored without vectors for keyword search.
@@ -137,7 +137,7 @@ class AiAgents::KnowledgeIndexer
     {
       AiAgent::KnowledgeSource => ai_agent.knowledge_sources.ready.where.not(content: [nil, '']).pluck(:id, :updated_at).to_h,
       AiAgent::Product => ai_agent.products.not_variant.effectively_active.pluck(:id, :updated_at).to_h,
-      AiAgent::Promotion => ai_agent.promotions.where.not(id: ai_agent.promotions.status_on('archived', ai_agent.current_date))
+      AiAgent::Promotion => ai_agent.promotions.with_eligible_products.where.not(id: ai_agent.promotions.status_on('archived', ai_agent.current_date))
                                     .pluck(:id, :updated_at).to_h
     }
   end

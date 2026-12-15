@@ -6,8 +6,9 @@
 # farther than AI_AGENT_EMBEDDING_MAX_DISTANCE when it is set. No chunk at all means the model answers without knowledge.
 # With a Context Expansion Radius the chunks next to the matches are sent too (see AiAgents::ContextExpansion).
 #
-# A promotion is searched only on the days it is active in the agent's timezone, whenever its chunk was indexed or removed
-# (see AiAgent::Promotion), and a reply gets at most one: only the best ranked promotion stays, and the places of the others
+# A promotion is searched only on the days it is active in the agent's timezone and while it has no linked products or
+# at least one effectively active linked product, regardless of when its chunk was indexed (see AiAgent::Promotion).
+# A reply gets at most one: only the best ranked promotion stays, and the places of the others
 # go to the chunks after them. Once the conversation session mentioned AiAgent::Promotion::SESSION_LIMIT promotions, only
 # those are searched (see AiAgent::Promotion.mentionable).
 #

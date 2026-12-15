@@ -3,7 +3,7 @@
 // in those fixtures are replaced. A fixture's promotions (issue #214) name the products they apply to, and their dates
 // are days from today in the fixture's timezone (startsInDays, endsInDays; left out = no date), so a run on any day gets
 // the same active, scheduled, and archived promotions. A product or variant may name its price unit (`price_unit`), which
-// is created as an option of the agent, and be `archived` once created (issue #242).
+// is created as an option of the agent, and be `archived` (issue #242). Products are archived after promotions are linked.
 // Usage: node --env-file=.env setup.mjs [toko-roti.json ...]
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -85,7 +85,6 @@ async function createAgent(fixture, { name, knowledge, settings }) {
     for (const variant of variants.filter(candidate => candidate.archived)) {
       await archive(created.variants.find(({ sku }) => sku === variant.sku).id);
     }
-    if (product.archived) await archive(created.id);
   }
   for (const promotion of fixture.promotions || []) {
     await appApi(`/ai_agents/${agent.id}/promotions`, {
@@ -98,6 +97,10 @@ async function createAgent(fixture, { name, knowledge, settings }) {
         product_ids: promotion.products.map(name => productIds[name]),
       },
     });
+  }
+  const archivedProducts = fixture.products.filter(product => product.archived);
+  for (const product of archivedProducts) {
+    await archive(productIds[product.name]);
   }
   return agent.id;
 }
