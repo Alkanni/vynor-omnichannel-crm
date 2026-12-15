@@ -51,10 +51,10 @@
         "access.md",
         "runtime.md"
       ],
-      "review_note": "PR 294: reviewed BookingsPage.vue (search with 400 ms debounce, Today/Tomorrow/This week quick ranges, sortable headers with per-tab default sort, Created column) and en bookings.json strings. These only change the page UI and the bookings list API params, which code-map.md now describes. No change to access, runtime or diagrams. Reviewed snapshot includes uncommitted fixes on development-ornen.",
-      "reviewed_commit": "c752d13a91b81757c6b29d67185938d76e17d47d",
+      "review_note": "Reviewed #124: CategoryCard.vue description prop is now optional (default empty) and hasDescription uses Boolean(description), so a category whose description is null from the categories API renders with \"No description added\" instead of throwing in PortalsCategoriesIndexPage. Traced CategoryList.vue and CategoryEmptyState.vue callers. No semantic map change: domains.md/access.md/runtime.md describe Help Center at domain and delivery-surface level only; no route, store, API contract, policy or diagram change.",
+      "reviewed_commit": "e407162e7ec22e38e915a4c64e6a1654cbd60554",
       "source_count": 4629,
-      "source_sha256": "19569e360c78f87d4294dfcfe4fe42831a1e9f91a58aa45f26423eae19d3e72d"
+      "source_sha256": "aab513f993d19921ee9916d4d2faf42d7e763b46fee25f82c9108a8a7e6febfc"
     },
     "identity": {
       "documents": [

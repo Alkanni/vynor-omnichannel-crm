@@ -25,9 +25,10 @@ const props = defineProps({
     type: String,
     default: '',
   },
+  // Optional in the categories API, so it can arrive as null.
   description: {
     type: String,
-    required: true,
+    default: '',
   },
   articlesCount: {
     type: Number,
@@ -60,12 +61,10 @@ const categoryMenuItems = [
   },
 ];
 
-const description = computed(() => {
-  return props.description ? props.description : 'No description added';
-});
+const hasDescription = computed(() => Boolean(props.description));
 
-const hasDescription = computed(() => {
-  return props.description.length > 0;
+const description = computed(() => {
+  return hasDescription.value ? props.description : 'No description added';
 });
 
 const handleClick = slug => {
