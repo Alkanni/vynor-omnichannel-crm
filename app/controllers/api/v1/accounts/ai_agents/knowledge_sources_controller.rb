@@ -5,7 +5,9 @@ class Api::V1::Accounts::AiAgents::KnowledgeSourcesController < Api::V1::Account
 
   def index
     source_type = params.require(:source_type)
-    return render_could_not_create_error('Invalid source_type') unless AiAgent::KnowledgeSource.source_types.key?(source_type)
+    unless AiAgent::KnowledgeSource.source_types.key?(source_type)
+      return render_could_not_create_error(I18n.t('ai_agents.errors.invalid_source_type'))
+    end
 
     @knowledge_sources = @ai_agent.knowledge_sources.where(source_type: source_type).order(id: source_type == 'text' ? :asc : :desc)
     load_index_summaries
@@ -56,9 +58,7 @@ class Api::V1::Accounts::AiAgents::KnowledgeSourcesController < Api::V1::Account
   end
 
   def resync
-    unless @knowledge_source.website? || @knowledge_source.file?
-      return render_could_not_create_error('Only website and file sources can be synced again')
-    end
+    return render_could_not_create_error(I18n.t('ai_agents.errors.resync_unsupported')) unless @knowledge_source.website? || @knowledge_source.file?
 
     @knowledge_source.resync!
     render :update

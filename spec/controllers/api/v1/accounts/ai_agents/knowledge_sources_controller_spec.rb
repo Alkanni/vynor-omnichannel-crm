@@ -54,6 +54,7 @@ RSpec.describe 'AI Agent knowledge sources API', type: :request do
 
       get base_url, params: { source_type: 'video' }, headers: admin.create_new_auth_token, as: :json
       expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.parsed_body['error']).to eq('Invalid source_type')
     end
 
     it 'returns unauthorized for agents' do

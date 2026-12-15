@@ -4,7 +4,9 @@ class Api::V1::Accounts::AiAgents::PromotionsController < Api::V1::Accounts::AiA
 
   def index
     status = params[:status]
-    return render_could_not_create_error('Invalid status') if status.present? && AiAgent::Promotion::STATUSES.exclude?(status)
+    if status.present? && AiAgent::Promotion::STATUSES.exclude?(status)
+      return render_could_not_create_error(I18n.t('ai_agents.errors.invalid_status'))
+    end
 
     @current_date = @ai_agent.current_date
     @promotions = @ai_agent.promotions.includes(:products).order(id: :desc)

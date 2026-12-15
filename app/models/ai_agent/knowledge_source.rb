@@ -121,7 +121,7 @@ class AiAgent::KnowledgeSource < ApplicationRecord
     return errors.add(:file, :blank) unless file.attached?
 
     allowed_types = FILE_CONTENT_TYPES[File.extname(file.filename.to_s).downcase]
-    errors.add(:file, 'type is not supported') unless allowed_types&.include?(file.content_type)
-    errors.add(:file, 'is too big') if file.byte_size > MAX_FILE_SIZE
+    errors.add(:file, I18n.t('ai_agents.knowledge.errors.file_type')) unless allowed_types&.include?(file.content_type)
+    errors.add(:file, I18n.t('ai_agents.knowledge.errors.file_too_big')) if file.byte_size > MAX_FILE_SIZE
   end
 end
