@@ -90,10 +90,10 @@ class AiAgents::ReplyGenerator
 
   # conversation: the conversation the reply is for, nil in the playground. written_rows: the Google Sheets rows already
   # written for it, and bookings: the bookings the customer still has in it (see AiAgents::ActionSchema). promotion_ids: the
-  # promotions its session mentioned (see AiAgents::ConversationSession#promotion_ids). deadline_ms: how long a reply made
-  # inside a request may take (see Api::V1::Accounts::AiAgentsController#playground); the reply model is not asked again
-  # when the first call took long enough that a second one of the same length would end past it. nil, as for live
-  # replies, always asks again.
+  # promotions its session mentioned (see AiAgents::ConversationSession#promotion_ids). deadline_ms: how long the reply may
+  # take, from the start of #perform, for a reply made inside a request (see Api::V1::Accounts::AiAgentsController#playground)
+  # and for a live one (see AiAgents::ReplyJob::REPLY_DEADLINE_MS); the reply model is not asked again when the first call
+  # took long enough that a second one of the same length would end past it. nil always asks again.
   pattr_initialize [:ai_agent!, :messages!, :conversation, :written_rows, :bookings, :promotion_ids, :deadline_ms]
 
   def perform

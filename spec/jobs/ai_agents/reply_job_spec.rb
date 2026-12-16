@@ -85,7 +85,7 @@ RSpec.describe AiAgents::ReplyJob do
     expect(AiAgents::ReplyGenerator).to have_received(:new).once
     expect(AiAgents::ReplyGenerator).to have_received(:new)
       .with(ai_agent: ai_agent, messages: array_including(hash_including(content: 'Halo'), hash_including(content: 'Harga detailing?')),
-            conversation: conversation, written_rows: [], bookings: [], promotion_ids: [])
+            conversation: conversation, written_rows: [], bookings: [], promotion_ids: [], deadline_ms: 45_000)
     expect(ai_replies.count).to eq(2)
     expect(traces.sole.message).to eq(messages.last)
   end
@@ -254,7 +254,7 @@ RSpec.describe AiAgents::ReplyJob do
     expect { described_class.perform_now(message) }
       .to have_enqueued_job(AiAgents::AppendSheetRowJob).with(conversation, ['Budi', '', '24 Oktober'])
     expect(AiAgents::ReplyGenerator).to have_received(:new).with(ai_agent: ai_agent, messages: anything, conversation: conversation,
-                                                                 written_rows: [], bookings: [], promotion_ids: [])
+                                                                 written_rows: [], bookings: [], promotion_ids: [], deadline_ms: 45_000)
   end
 
   it 'records the booking the reply asked for' do
@@ -431,6 +431,36 @@ RSpec.describe AiAgents::ReplyJob do
         expect(ai_replies.outgoing.pluck(:content)).to eq(['Mohon maaf atas kendalanya, Kak. Kami sambungkan ke CS.'])
         expect(traces.sole).to have_attributes(status: 'handoff', reply_decision: 'conversational', blocked_reason: nil, invalid_outputs: ['text'])
         expect(traces.sole.attributes.to_json).not_to include('500.000')
+      end
+    end
+
+    context 'when the model first writes text and the turn has no time left for another call' do
+      let(:reply_outputs) { ['Detailing mulai Rp500.000, Kak.'] }
+
+      before { stub_const("#{described_class}::REPLY_DEADLINE_MS", 0) }
+
+      it 'sends the knowledge gap message without asking again, and traces the output the playground would' do
+        described_class.perform_now(message)
+
+        expect(ai_replies.outgoing.pluck(:content)).to eq(['Maaf, Kak, info itu belum tersedia.'])
+        expect(traces.sole).to have_attributes(status: 'replied', reply_decision: nil, blocked_reason: 'invalid_decision', invalid_outputs: ['text'])
+      end
+    end
+
+    %w[ai_agent_scope ai_agent_reply].each do |function|
+      context "when the model answers the #{function} call too slowly" do
+        let(:call) { ->(request) { JSON.parse(request.body)['tools'].sole['function']['name'] == function } }
+
+        before { stub_request(:post, 'https://api.openai.com/v1/chat/completions').with(&call).to_raise(Net::ReadTimeout) }
+
+        it 'asks once more, then hands the conversation off without replying and traces the error' do
+          described_class.perform_now(message)
+
+          expect(a_request(:post, 'https://api.openai.com/v1/chat/completions').with(&call)).to have_been_made.twice
+          expect(ai_replies).to be_empty
+          expect(handoff_activities.sole.additional_attributes).to eq('ai_agent_handoff' => 'error')
+          expect(traces.sole).to have_attributes(status: 'error', error_class: 'AiAgents::LlmError', message_id: message.id)
+        end
       end
     end
   end

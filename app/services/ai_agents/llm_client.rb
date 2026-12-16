@@ -5,6 +5,10 @@ class AiAgents::LlmClient
   # Retrieval models such as NVIDIA nemotron-3-embed-1b rank poorly unless queries and passages are told apart, and
   # gateways like 9router drop the input_type parameter, so the role goes into the text the way E5-style models expect.
   EMBEDDING_PREFIXES = { query: 'query: ', passage: 'passage: ' }.freeze
+  # Each chat call (the scope check, the reply, the Watcher) waits up to 30 s for the model and is sent once more after a
+  # timeout, a failed connection, a 429, or a 5xx, so a gateway that hangs ends in an AiAgents::LlmError within about a
+  # minute instead of RubyLLM's default of 300 s with 3 retries.
+  CHAT_SETTINGS = { request_timeout: 30, max_retries: 1 }.freeze
   # Token counts are nil when the gateway does not report usage. input_tokens leaves out cached_input_tokens, the input
   # the provider read from its prompt cache, as RubyLLM reports them apart; together they are the whole prompt. latency_ms
   # is how long the model took to answer.
@@ -48,11 +52,12 @@ class AiAgents::LlmClient
   # looked up in the RubyLLM registry. The structured reply comes back as the arguments of a forced function call,
   # because some gateways drop response_format (9router with Codex models answers in plain text) while function calling
   # works on them. The completion's content is the arguments as a Hash, or the text when the model answered without
-  # calling the function. step names the call in the request log (see AiAgents::RequestRecorder).
+  # calling the function. step names the call in the request log (see AiAgents::RequestRecorder). The call takes no
+  # longer than CHAT_SETTINGS allow.
   def chat(model:, temperature:, instructions:, messages:, schema:, step:) # rubocop:disable Metrics/ParameterLists
     input = { temperature: temperature, instructions: instructions, messages: messages, schema: schema[:name] }
     AiAgents::RequestRecorder.step(step, input, model: model) do |recorded|
-      completion = with_context(self.class.api_key, endpoint) do |context|
+      completion = with_context(self.class.api_key, endpoint, **CHAT_SETTINGS) do |context|
         tool = AiAgents::ReplyTool.new(**schema)
         chat = context.chat(model: model, provider: :openai, assume_model_exists: true)
                       .with_instructions(instructions).with_temperature(temperature).with_tool(tool, choice: tool.name)

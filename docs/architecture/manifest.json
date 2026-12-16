@@ -7,10 +7,10 @@
         "code-map.md",
         "decisions/README.md"
       ],
-      "review_note": "Reviewed (uncommitted #304 changes on 98bc86bab1) AiAgentListener#message_created -> ReplyJob.schedule: job runs after the Message Await quiet window, at most MAX_WAIT 15 s (or the Message Await when longer) after the turn start held in Redis AI_AGENT_REPLY_TURN; ReplyJob#reply clears it so the next message starts a new turn; newest-message checks before generation and delivery unchanged; AiAgent annotation default 3. Updated flows.md section 4, code-map.md AI row and sequence-ai.mmd/svg.",
-      "reviewed_commit": "98bc86bab154cbe88c2184ee2c500bbe371944e4",
+      "review_note": "Reviewed #305 working tree (uncommitted, on 11972b5e87): AiAgents::LlmClient#chat now passes CHAT_SETTINGS (request_timeout 30, max_retries 1) to Llm::Config.with_api_key for the scope check, reply and Watcher calls; embed and indexing unchanged. ReplyJob passes REPLY_DEADLINE_MS 45_000 to ReplyGenerator, which already skips the invalid-decision retry via deadline_ms. Timeouts still surface as AiAgents::LlmError and the existing ReplyJob error handoff/WatchJob rescue. Updated the AI reply paragraph in flows.md; sequence-ai.mmd (opt Invalid decision and deadline permits) stays valid, no diagram change.",
+      "reviewed_commit": "11972b5e87d53806b45b2a2ce3c6e31dfa15da19",
       "source_count": 76,
-      "source_sha256": "842e6def69e75979b41a12911a0ed9284b327a4a6b576058cfcdc3d3167fd6c5"
+      "source_sha256": "a8415d17bcc3e6838a002837ff9b7519480f41b5afc1f97f6b530ae288fe7827"
     },
     "bookings": {
       "documents": [
