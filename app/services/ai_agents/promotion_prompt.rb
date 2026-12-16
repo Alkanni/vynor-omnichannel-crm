@@ -11,8 +11,8 @@
 # it was, so the customer can still ask about that promotion but never gets it offered twice in a session.
 #
 # A turn about something else still has a best match, so with AI_AGENT_PROMOTION_OFFER_MAX_DISTANCE a hybrid search offers
-# only when the embedding search found its best match at that cosine distance or nearer (see near?). Otherwise the
-# knowledge stays as it was, as for an agent that does not offer.
+# only when the embedding search found its best match at that cosine distance or nearer (see near?), and a turn whose
+# query embedding failed offers nothing. Otherwise the knowledge stays as it was, as for an agent that does not offer.
 class AiAgents::PromotionPrompt
   # Follows the knowledge of a turn whose <knowledge> has a promotion, so the prompt of every other turn stays the same.
   KNOWLEDGE_INSTRUCTIONS = <<~TEXT.freeze
@@ -56,10 +56,11 @@ class AiAgents::PromotionPrompt
   # limits. Its distance is the one the Playground and the Retrieval Test show (see AiAgents::KnowledgeRetriever#fused): from
   # the embedding search of the latest turn, whose candidates nearly always include it, else from the one with the earlier
   # turns. A best match that the keyword search of the latest turn found but its embedding search did not has none, and
-  # offers nothing. A keyword search has no distances, so the setting does not apply to it.
+  # offers nothing, like every best match of a turn that fell back to keywords. The keyword search of an installation without
+  # an embedding model has no distances, so the setting does not apply to it.
   def near?(mode, best)
     max_distance = AiAgents::LlmClient.setting('AI_AGENT_PROMOTION_OFFER_MAX_DISTANCE')
-    return true if max_distance.nil? || mode != 'hybrid'
+    return true if max_distance.nil? || mode == 'keyword'
 
     distance = best.attributes['neighbor_distance']
     distance.present? && distance <= Float(max_distance)

@@ -19,11 +19,13 @@ module Llm::Config
       @initialized = false
     end
 
-    def with_api_key(api_key, api_base: nil)
+    # settings: more RubyLLM configuration for the calls in the block, such as request_timeout and max_retries.
+    def with_api_key(api_key, api_base: nil, **settings)
       initialize!
       context = RubyLLM.context do |config|
         config.openai_api_key = api_key
         config.openai_api_base = api_base
+        settings.each { |name, value| config.public_send(:"#{name}=", value) }
       end
 
       yield context

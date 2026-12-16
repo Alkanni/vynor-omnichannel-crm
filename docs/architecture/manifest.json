@@ -7,10 +7,10 @@
         "code-map.md",
         "decisions/README.md"
       ],
-      "review_note": "Reviewed ReplyGenerator#offers?, #retrieval, #web_search and ScopeGuard#perform (nil result on image turns) for #302, including the uncommitted one-line fix. #offers? now reads @scope&.web_search_status like #web_search, so a strict image turn without a scope check gets retrieval and promotion offers as a turn without web search. flows.md section 2, domains.md, code-map.md and sequence-ai stay valid: they describe ScopeGuard refusals and the retrieval/offer path, not the image skip; no diagram or ADR change.",
-      "reviewed_commit": "01830a8edfc1251b1e89dd49c6c39a2c8b914a87",
+      "review_note": "Reviewed (uncommitted #303 diff) KnowledgeRetriever#perform/#query_vector (for_reply: QUERY_EMBEDDING_TIMEOUT 5 s, LlmError -> keyword_fallback on the same searchable chunks), LlmClient#embed timeout: (request_timeout + max_retries 0; passages and Retrieval Test keep RubyLLM defaults) and ReplyGenerator#retrieval (for_reply: true). Updated flows.md retrieval paragraph and code-map.md retriever row; sequence-knowledge.mmd stays valid (keyword / hybrid ranking); domains.md and decisions/README.md unaffected.",
+      "reviewed_commit": "c7bb012056a29d2792f7cc9b902a6845d27b59b4",
       "source_count": 76,
-      "source_sha256": "399bdc315aa7d8fbac9d3f7892b55097921c7fbd8e181363071445276824392e"
+      "source_sha256": "1a1e8105ea82bf0181445b282ef43893aa1af1645b5292c027bf061b293141d6"
     },
     "bookings": {
       "documents": [
@@ -29,10 +29,10 @@
         "flows.md",
         "code-map.md"
       ],
-      "review_note": "#122: 18 hardcoded AI Agent request/upload error strings (ai_agents, knowledge_sources, product_imports, product_options, products, promotions controllers; AiAgent::Product image and AiAgent::KnowledgeSource file validations) now read from config/locales/en.yml under ai_agents.errors / products.errors / knowledge.errors with unchanged English text. No behavior, status code, route, data, job or flow change; narrative docs and diagrams do not describe these texts, so no prose/diagram update. Reviewed source is commit 77376aa2a9.",
-      "reviewed_commit": "77376aa2a91e58adff65a9256320e28718b0f170",
+      "review_note": "Reviewed (uncommitted #303 diff) PromotionPrompt#near?: a keyword_fallback turn has no cosine distance, so with AI_AGENT_PROMOTION_OFFER_MAX_DISTANCE set it offers nothing; configured keyword mode unchanged. flows.md retrieval paragraph notes it; promotion eligibility text in flows.md and domains.md stays valid.",
+      "reviewed_commit": "c7bb012056a29d2792f7cc9b902a6845d27b59b4",
       "source_count": 40,
-      "source_sha256": "ff87da5135328c2c8b7b8b12bbbba14f857bf499dc76b35ec513790c665f7bdf"
+      "source_sha256": "9d8af6cd6fc34e703dea3ef0ed4f40b8a5aceea2eb657b7a37e67611dfbf1193"
     },
     "data": {
       "documents": [
@@ -74,10 +74,10 @@
         "code-map.md",
         "access.md"
       ],
-      "review_note": "Reviewed #123: AutoAssignmentHandler#run_auto_assignment now enqueues the V2 AssignmentJob via ActiveRecord.after_all_transactions_commit (upstream #16154); AssignmentJob.enqueue_for_inbox sets a per-inbox AUTO_ASSIGNMENT_RERUN Redis marker and retries the claim when the in-flight claim is held, and #perform re-enqueues once after releasing its claim. Callers (AutoAssignmentHandler, PeriodicAssignmentJob), Redis keys and AssignmentService traced. No semantic map change: domains.md keeps assignment at domain level (assignment service, Redis state, concurrency runtime UNKNOWN), flows/code-map/access describe no job trigger semantics and no diagram shows them; no table, route or policy change.",
-      "reviewed_commit": "615503f18a289a8be801719844bcc332657cbd2f",
+      "review_note": "Reviewed (uncommitted #303 diff) Llm::Config.with_api_key: optional **settings forwarded to the per-call RubyLLM context (request_timeout, max_retries); Captain/Integrations callers pass none, behavior unchanged. No messaging domain, flow, code-map or access mapping changes.",
+      "reviewed_commit": "c7bb012056a29d2792f7cc9b902a6845d27b59b4",
       "source_count": 1080,
-      "source_sha256": "b7ad2577232e82e79c97a8d4199ad31275a60dce3def2d26a648c51598ca96b2"
+      "source_sha256": "20b61731ae8c65ca20d953f3897b876afee72ae7b75fcdfee7b59b0b2f17b931"
     },
     "runtime": {
       "documents": [

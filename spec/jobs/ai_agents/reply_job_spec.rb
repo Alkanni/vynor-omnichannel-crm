@@ -587,6 +587,22 @@ RSpec.describe AiAgents::ReplyJob do
       expect(steps.pluck('started_ms')).to eq(steps.pluck('started_ms').sort)
     end
 
+    it 'answers with the keyword matches when the query embedding is late, without a handoff, and traces and logs the fallback' do
+      stub_request(:post, 'https://api.openai.com/v1/embeddings').to_timeout
+
+      described_class.perform_now(create(:message, **message_attributes, content: 'Berapa biaya servis radiator?'))
+
+      expect(ai_replies.outgoing.pluck(:content)).to eq(["Dari internet: radiator tersumbat membuat mesin panas.\nhttps://otomotif.example/overheat"])
+      expect(handoff_activities).to be_empty
+      expect(traces.sole).to have_attributes(status: 'replied', retrieval_mode: 'keyword_fallback', error_class: nil,
+                                             retrieved: [include('chunk_id' => ai_agent.knowledge_chunks.sole.id, 'rank' => 1)])
+      log = AiAgent::RequestLog.sole
+      embedding, retrieval = log.steps.values_at(1, 2)
+      expect(log.status).to eq('ok')
+      expect(embedding).to include('step' => 'embedding', 'error_class' => 'AiAgents::LlmError', 'output' => nil)
+      expect(retrieval['input']).to eq('mode' => 'keyword_fallback', 'queries' => ['Berapa biaya servis radiator?'])
+    end
+
     it 'logs what the scope check, the embedding, and the knowledge search sent and got' do
       described_class.perform_now(message)
 

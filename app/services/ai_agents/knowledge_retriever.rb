@@ -2,8 +2,11 @@
 # AiAgent::KnowledgeChunk.searchable for the chunks compared). With an embedding model the search is hybrid: the nearest
 # chunks by embedding and the chunks sharing the most words with the question are combined with Reciprocal Rank Fusion,
 # so vector search finds what means the same and keywords find exact names and numbers. Without one only the words count.
-# Chunks that are not relevant enough are left out of their list: those sharing no word with the question, and those
-# farther than AI_AGENT_EMBEDDING_MAX_DISTANCE when it is set. No chunk at all means the model answers without knowledge.
+# A search for a reply (for_reply) whose query embedding fails or takes longer than QUERY_EMBEDDING_TIMEOUT is done by its
+# words only, on the same chunks, so the reply is still made instead of handed off (#303); the Retrieval Test waits as
+# long as RubyLLM does and reports the error instead. Chunks that are not relevant enough are left out of their list:
+# those sharing no word with the question, and those farther than AI_AGENT_EMBEDDING_MAX_DISTANCE when it is set. No
+# chunk at all means the model answers without knowledge.
 # With a Context Expansion Radius the chunks next to the matches are sent too (see AiAgents::ContextExpansion).
 #
 # A promotion is searched only on the days it is active in the agent's timezone and while it has no linked products or
@@ -23,6 +26,10 @@
 class AiAgents::KnowledgeRetriever
   MAX_QUERY_CHARACTERS = 4_000
 
+  # How long, in seconds, a reply waits for the embedding of the customer message. It is sent once, without retries, so
+  # the reply never waits longer (#303).
+  QUERY_EMBEDDING_TIMEOUT = 5
+
   # Each list takes this many chunks, or the Context Limit when it is higher, and only the top context_limit chunks of the
   # fused ranking reach the model, so a lower limit sends less without changing the ranking. Smaller lists ranked some
   # answers lower in evals/ai-agent (#103).
@@ -41,7 +48,8 @@ class AiAgents::KnowledgeRetriever
       super
     end
   end
-  # queries: the latest customer message, none when it is blank. offer_rank is the rank of
+  # mode: 'hybrid' with an embedding model, 'keyword' without one, and 'keyword_fallback' when the query embedding of the
+  # reply failed or was late. queries: the latest customer message, none when it is blank. offer_rank is the rank of
   # the promotion a reply offers, the last of the hits, when there is one (see AiAgents::PromotionPrompt).
   Result = Data.define(:mode, :embedding_model, :queries, :hits, :offer_rank) do
     def initialize(mode:, embedding_model:, queries:, hits:, offer_rank: nil)
@@ -79,13 +87,16 @@ class AiAgents::KnowledgeRetriever
 
   # messages: { role: :user | :assistant, content: }, oldest first. mentioned_promotion_ids: the promotions the conversation
   # session mentioned (see AiAgents::ConversationSession#promotion_ids); none in the playground and the Retrieval Test.
-  pattr_initialize [:ai_agent!, :messages!, :mentioned_promotion_ids]
+  # for_reply: true for the search of a reply, which waits at most QUERY_EMBEDDING_TIMEOUT for its query embedding and
+  # searches by keywords when it fails or is late.
+  pattr_initialize [:ai_agent!, :messages!, :mentioned_promotion_ids, :for_reply]
 
   def perform
     embedding_model = AiAgents::LlmClient.embedding_model
-    mode = embedding_model ? 'hybrid' : 'keyword'
+    @mode = embedding_model ? 'hybrid' : 'keyword'
     queries = search_queries
-    Result.new(mode: mode, embedding_model: embedding_model, queries: queries, hits: hits(mode, embedding_model, queries))
+    found = hits(embedding_model, queries)
+    Result.new(mode: @mode, embedding_model: embedding_model, queries: queries, hits: found)
   end
 
   private
@@ -97,14 +108,24 @@ class AiAgents::KnowledgeRetriever
 
   # The request log gets the search after its embedding step, with the content of each chunk it found (see
   # AiAgents::RequestRecorder).
-  def hits(mode, embedding_model, queries)
+  def hits(embedding_model, queries)
     chunks = searched_chunks(embedding_model)
     return [] if queries.empty? || !chunks.exists?
 
-    vector = AiAgents::LlmClient.new.embed(queries, input_type: :query).sole if embedding_model
-    AiAgents::RequestRecorder.step(:retrieval, { mode: mode, queries: queries }) do |step|
+    vector = query_vector(queries) if embedding_model
+    AiAgents::RequestRecorder.step(:retrieval, { mode: @mode, queries: queries }) do |step|
       with_current_products(ranked(chunks, queries.sole, vector)).tap { |hits| step.output = { hits: hits.map { |hit| logged_hit(hit) } } }
     end
+  end
+
+  # nil for a reply whose embedding failed or was late; the request log keeps the error of the embedding step.
+  def query_vector(queries)
+    AiAgents::LlmClient.new.embed(queries, input_type: :query, timeout: (QUERY_EMBEDDING_TIMEOUT if for_reply)).sole
+  rescue AiAgents::LlmError
+    raise unless for_reply
+
+    @mode = 'keyword_fallback'
+    nil
   end
 
   def searched_chunks(embedding_model)

@@ -29,11 +29,14 @@ class AiAgents::LlmClient
   # input_type is :query for a customer question and :passage for knowledge. Vectors keep the model's own size
   # (e.g. 1536 for text-embedding-3-small, 2048 for NVIDIA nemotron-3-embed-1b). The request log gets the texts as sent, but
   # not the vectors (see AiAgents::RequestRecorder).
-  def embed(texts, input_type:)
+  # timeout: the seconds the call may take, sent once without retries, so it never takes longer (see
+  # AiAgents::KnowledgeRetriever::QUERY_EMBEDDING_TIMEOUT); without one, RubyLLM's timeout and retries apply.
+  def embed(texts, input_type:, timeout: nil)
     inputs = texts.map { |text| "#{EMBEDDING_PREFIXES.fetch(input_type)}#{text}" }
     model = self.class.embedding_model
+    settings = timeout ? { request_timeout: timeout, max_retries: 0 } : {}
     AiAgents::RequestRecorder.step(:embedding, { input_type: input_type, texts: inputs }, model: model) do |step|
-      vectors = with_context(self.class.embedding_api_key, self.class.setting('AI_AGENT_EMBEDDING_ENDPOINT') || endpoint) do |context|
+      vectors = with_context(self.class.embedding_api_key, self.class.setting('AI_AGENT_EMBEDDING_ENDPOINT') || endpoint, **settings) do |context|
         context.embed(inputs, model: model, provider: :openai, assume_model_exists: true).vectors
       end
       step.output = { vectors: vectors.size, dimensions: vectors.first&.size }
@@ -73,10 +76,11 @@ class AiAgents::LlmClient
                    latency_ms: Process.clock_gettime(Process::CLOCK_MONOTONIC, :millisecond) - started_at)
   end
 
-  def with_context(api_key, endpoint, &)
+  # settings: RubyLLM configuration of the call, such as its request_timeout (see Llm::Config.with_api_key).
+  def with_context(api_key, endpoint, **settings, &)
     raise AiAgents::LlmError, I18n.t('ai_agents.llm.errors.not_configured') if api_key.blank?
 
-    Llm::Config.with_api_key(api_key, api_base: "#{endpoint.chomp('/')}/v1", &)
+    Llm::Config.with_api_key(api_key, api_base: "#{endpoint.chomp('/')}/v1", **settings, &)
   # Provider messages can echo the endpoint or parts of the key, so only the error type reaches users;
   # the original error stays attached as the cause for exception tracking.
   rescue RubyLLM::Error, Faraday::Error => e
