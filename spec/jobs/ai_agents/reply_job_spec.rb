@@ -129,6 +129,28 @@ RSpec.describe AiAgents::ReplyJob do
     expect(traces).to be_empty
   end
 
+  it 'does not answer a message again when its job runs once more after a reply was sent' do
+    message = create(:message, **message_attributes, content: 'Halo')
+    described_class.perform_now(message)
+
+    expect { described_class.perform_now(message) }.not_to(change { conversation.messages.count })
+    expect(AiAgents::ReplyGenerator).to have_received(:new).once
+    expect(traces.count).to eq(1)
+  end
+
+  it 'drops the reply when another run of the job answered the message while it was generated' do
+    message = create(:message, **message_attributes, content: 'Halo')
+    allow(generator).to receive(:perform) do
+      AiAgents::ConversationSession.new(conversation: conversation, ai_agent: ai_agent).reply!('Halo!', to: message)
+      reply
+    end
+
+    described_class.perform_now(message)
+
+    expect(ai_replies.pluck(:content)).to eq(['Halo!'])
+    expect(traces).to be_empty
+  end
+
   it 'does not answer a conversation it took over once the agent is turned off for the inbox' do
     create(:ai_agent_takeover, conversation: conversation)
     message = create(:message, **message_attributes, content: 'Halo')

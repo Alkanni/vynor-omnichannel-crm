@@ -7,10 +7,10 @@
         "code-map.md",
         "decisions/README.md"
       ],
-      "review_note": "Reviewed #305 working tree (uncommitted, on 11972b5e87): AiAgents::LlmClient#chat now passes CHAT_SETTINGS (request_timeout 30, max_retries 1) to Llm::Config.with_api_key for the scope check, reply and Watcher calls; embed and indexing unchanged. ReplyJob passes REPLY_DEADLINE_MS 45_000 to ReplyGenerator, which already skips the invalid-decision retry via deadline_ms. Timeouts still surface as AiAgents::LlmError and the existing ReplyJob error handoff/WatchJob rescue. Updated the AI reply paragraph in flows.md; sequence-ai.mmd (opt Invalid decision and deadline permits) stays valid, no diagram change.",
-      "reviewed_commit": "11972b5e87d53806b45b2a2ce3c6e31dfa15da19",
+      "review_note": "Reviewed (uncommitted #306 working tree) ReplyJob#answerable? and ConversationSession#replied_to?: a message whose reply bubble carries ai_agent_reply_to is not answered again, checked before generation and before delivery. Updated flows.md AI paragraph, code-map incoming-AI row, and sequence-ai (recheck + already answered branch); rendered sequence-ai only.",
+      "reviewed_commit": "9cfd6287d5ba2543ca0756715a3a706b57351aa1",
       "source_count": 76,
-      "source_sha256": "a8415d17bcc3e6838a002837ff9b7519480f41b5afc1f97f6b530ae288fe7827"
+      "source_sha256": "172c697e8db91a415bf6418c701a3167723b425793f7b590569d96709c4d2527"
     },
     "bookings": {
       "documents": [
@@ -85,10 +85,10 @@
         "runtime.md",
         "maintenance.md"
       ],
-      "review_note": "Reviewed .github/workflows/lint_pr.yml for #316: only the step reference changed from amannn/action-semantic-pull-request@v5 (node20) to @v6 (node24, tag v6 = 66e72920af32); trigger pull_request, permissions pull-requests: read, runs-on ubuntu-latest and env GITHUB_TOKEN are unchanged and no inputs were added. runtime.md, README.md and maintenance.md describe only the CE spec, image publish and daily audit workflows and do not mention Lint PR or its action version, so no prose or diagram change is needed. Reviewed source includes the uncommitted change to lint_pr.yml.",
-      "reviewed_commit": "193afa6daa9354e148aa3bd14b3c955425f85400",
+      "review_note": "Reviewed (uncommitted merge of main f76c1295a4 into the #306 branch) both runtime changes together. #306: deploy/vynor/docker-compose.yaml sidekiq stop_grace_period 40s against config/sidekiq.yml :timeout: 25 and Sidekiq 7.3.10 Manager#stop/hard_shutdown (requeue, 3 s pause); RUNBOOK compose-change section; runtime.md Sidekiq and compose kit paragraphs updated, deployment-vynor diagram unchanged. From main (#314/#316): .github/workflows/lint_pr.yml now runs on pull_request with ubuntu-latest and amannn/action-semantic-pull-request@v6; runtime.md, README.md and maintenance.md do not mention Lint PR, so no prose or diagram change.",
+      "reviewed_commit": "95435ff0d3f5e05da94711bbf84b6f857cff9930",
       "source_count": 413,
-      "source_sha256": "51492ac1fea60db1e79c2f0db21eeeb667495cf572d9c606b757591d8ca42469"
+      "source_sha256": "bbc9d7edb0b20b12cd15eeb689a0ff7721ba82ad90786bbf43cc910a25a59466"
     }
   },
   "version": 1

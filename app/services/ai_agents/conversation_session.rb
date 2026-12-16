@@ -56,6 +56,10 @@ class AiAgents::ConversationSession
     send_message(content, { REPLY_MARKER => to.id, PROMOTION_MARKER => promotion_id }.compact)
   end
 
+  # Whether a reply to the message was sent already, such as by a run of its AiAgents::ReplyJob that Sidekiq stopped
+  # after the reply and put back in the queue.
+  def replied_to?(message) = conversation.messages.exists?(["messages.additional_attributes ->> '#{REPLY_MARKER}' = ?", message.id.to_s])
+
   # The promotions the replies of this session mentioned, which a reply mentions no more than
   # AiAgent::Promotion::SESSION_LIMIT of and never offers again (see AiAgents::PromotionPrompt).
   def promotion_ids

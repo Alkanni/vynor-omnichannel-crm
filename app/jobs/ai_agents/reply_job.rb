@@ -86,8 +86,10 @@ class AiAgents::ReplyJob < ApplicationJob
     ai_agent.watcher_enabled && !reply.handoff && !reply.scope_reply? && AiAgents::ActionSchema.new(ai_agent: ai_agent).any?
   end
 
+  # A message gets one reply, also when Sidekiq runs its job again: a job still running when Sidekiq stops is put back in
+  # the queue (see :timeout: in config/sidekiq.yml).
   def answerable?(session, message)
     message.conversation.reload
-    session.ai_active? && message.conversation.messages.incoming.maximum(:id) == message.id
+    session.ai_active? && message.conversation.messages.incoming.maximum(:id) == message.id && !session.replied_to?(message)
   end
 end

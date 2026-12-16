@@ -54,6 +54,10 @@ services:
   sidekiq:
     <<: *app
     command: ['bundle', 'exec', 'sidekiq', '-C', 'config/sidekiq.yml']
+    # On stop, Sidekiq lets running jobs finish for up to its :timeout: (25 s in config/sidekiq.yml), puts the rest back in
+    # Redis, and gives their threads up to 3 s more. Docker's default of 10 s would kill it first and lose those jobs, such
+    # as an AI Agent reply being generated.
+    stop_grace_period: 40s
 
   postgres:
     image: pgvector/pgvector:pg16
