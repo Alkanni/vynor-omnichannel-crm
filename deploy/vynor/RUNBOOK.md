@@ -81,6 +81,23 @@ git diff --stat <current-sha7>..<new-sha7> -- db/migrate   # in any clone with f
 The AI Agent product catalog migrations (`20261203000000` to `20261212000000`) have their own preparation, checks,
 and rollback: [docs/ai-agent-product-catalog-rollout.md](../../docs/ai-agent-product-catalog-rollout.md).
 
+### Changes to docker-compose.yaml
+`git pull` updates the file, but each container keeps the settings it was created with until it is recreated.
+`upgrade.sh` recreates rails and sidekiq. For a change to another service, or to apply one without an upgrade, run
+`docker compose up -d`, which recreates only the services whose settings changed. A kit that is not a git checkout
+(such as an install made with the earlier pilot kit) gets the change copied into its own `docker-compose.yaml` by hand.
+`docker compose config <service>` shows the settings compose will use, `docker-compose.override.yaml` included.
+
+For example, sidekiq has 40 s to stop (`stop_grace_period`), so an AI Agent reply being generated during a restart is
+finished or put back in the queue instead of lost. After recreating sidekiq, check the running container:
+
+```bash
+docker inspect -f '{{.Config.StopTimeout}}' "$(docker compose ps -q sidekiq)"   # 40; <no value> = Docker's default 10 s
+```
+
+A recreate stops the old container with its old settings (10 s for sidekiq before this setting), so apply it outside
+busy hours, like an upgrade.
+
 ## Rollback
 - **No database migrations in the new version:** `scripts/upgrade.sh "$(grep ^PREVIOUS_IMAGE= .env | cut -d= -f2)"`.
 - **With migrations:** the old image may not work with the new schema. Switch back to the previous image, then restore

@@ -7,10 +7,10 @@
         "code-map.md",
         "decisions/README.md"
       ],
-      "review_note": "Reviewed #305 working tree (uncommitted, on 11972b5e87): AiAgents::LlmClient#chat now passes CHAT_SETTINGS (request_timeout 30, max_retries 1) to Llm::Config.with_api_key for the scope check, reply and Watcher calls; embed and indexing unchanged. ReplyJob passes REPLY_DEADLINE_MS 45_000 to ReplyGenerator, which already skips the invalid-decision retry via deadline_ms. Timeouts still surface as AiAgents::LlmError and the existing ReplyJob error handoff/WatchJob rescue. Updated the AI reply paragraph in flows.md; sequence-ai.mmd (opt Invalid decision and deadline permits) stays valid, no diagram change.",
-      "reviewed_commit": "11972b5e87d53806b45b2a2ce3c6e31dfa15da19",
+      "review_note": "Reviewed (uncommitted #306 working tree) ReplyJob#answerable? and ConversationSession#replied_to?: a message whose reply bubble carries ai_agent_reply_to is not answered again, checked before generation and before delivery. Updated flows.md AI paragraph, code-map incoming-AI row, and sequence-ai (recheck + already answered branch); rendered sequence-ai only.",
+      "reviewed_commit": "9cfd6287d5ba2543ca0756715a3a706b57351aa1",
       "source_count": 76,
-      "source_sha256": "a8415d17bcc3e6838a002837ff9b7519480f41b5afc1f97f6b530ae288fe7827"
+      "source_sha256": "172c697e8db91a415bf6418c701a3167723b425793f7b590569d96709c4d2527"
     },
     "bookings": {
       "documents": [
@@ -85,10 +85,10 @@
         "runtime.md",
         "maintenance.md"
       ],
-      "review_note": "Reviewed config/initializers/sidekiq.rb poll_interval_average 1 (each process polls schedule/retry sets every 0.5-1.5 s, not scaled by registered processes) and deploy preset vynor-testing-v2 message_await 3. Updated runtime.md queue paragraph; process/deployment topology unchanged, README/maintenance stay valid.",
-      "reviewed_commit": "98bc86bab154cbe88c2184ee2c500bbe371944e4",
+      "review_note": "Reviewed (uncommitted #306 working tree) deploy/vynor/docker-compose.yaml sidekiq stop_grace_period 40s against config/sidekiq.yml :timeout: 25 and Sidekiq 7.3.10 Manager#stop/hard_shutdown (requeue, 3 s pause); RUNBOOK compose-change section. Updated runtime.md Sidekiq and compose kit paragraphs; deployment-vynor diagram unchanged (no new component or link).",
+      "reviewed_commit": "9cfd6287d5ba2543ca0756715a3a706b57351aa1",
       "source_count": 413,
-      "source_sha256": "f9ed0cc232c2c2d07d3cba7e047b3cc3a70b4106727c4eb830fff898304b0a0c"
+      "source_sha256": "816650e66a48bd4a156b81c7c7f113d31d67a178739362383c7239a7ad61710a"
     }
   },
   "version": 1
