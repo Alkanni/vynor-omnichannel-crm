@@ -90,6 +90,19 @@ RSpec.describe AiAgents::ReplyJob do
     expect(traces.sole.message).to eq(messages.last)
   end
 
+  it 'lets the next message start a new turn once it takes up the reply' do
+    ai_agent.update!(message_await: 7)
+    freeze_time
+    message = create(:message, **message_attributes, content: 'Halo')
+    described_class.schedule(message, ai_agent)
+    travel 7.seconds
+    described_class.perform_now(message)
+    travel 3.seconds
+    next_message = create(:message, **message_attributes, content: 'Berapa harganya?')
+
+    expect { described_class.schedule(next_message, ai_agent) }.to have_enqueued_job(described_class).with(next_message).at(7.seconds.from_now)
+  end
+
   it 'marks each bubble of a sent reply with the promotion it mentions, which the next reply gets as mentioned in the session' do
     chunk = AiAgent::KnowledgeChunk.new(id: 8, chunkable_type: 'AiAgent::Promotion', chunkable_id: 12)
     retrieval = trace.retrieval.with(hits: [AiAgents::KnowledgeRetriever::Hit.new(chunk: chunk, rank: 1, score: 0.2)])

@@ -56,6 +56,59 @@ describe AiAgentListener do
       end
     end
 
+    it 'schedules the reply right away when the message await is 0' do
+      ai_agent.update!(message_await: 0)
+      message = create(:message, **message_attributes)
+
+      freeze_time do
+        expect { listener.message_created(Events::Base.new('message.created', Time.zone.now, message: message.reload)) }
+          .to have_enqueued_job(AiAgents::ReplyJob).with(message).at(Time.current)
+      end
+    end
+
+    context 'when the customer keeps writing' do
+      let!(:first) { create(:message, **message_attributes, content: 'Kak') }
+
+      before { freeze_time }
+
+      it 'waits the message await again after each message, so only the job of the last message of a burst answers' do
+        listener.message_created(Events::Base.new('message.created', Time.zone.now, message: first))
+        travel 2.seconds
+        second = create(:message, **message_attributes, content: 'Mau tanya')
+
+        expect { listener.message_created(Events::Base.new('message.created', Time.zone.now, message: second)) }
+          .to have_enqueued_job(AiAgents::ReplyJob).with(second).at(7.seconds.from_now)
+      end
+
+      it 'starts the reply no later than 15 seconds after the first message of the turn' do
+        listener.message_created(Events::Base.new('message.created', Time.zone.now, message: first))
+        travel 10.seconds
+        later = create(:message, **message_attributes, content: 'Harga detailing berapa?')
+
+        expect { listener.message_created(Events::Base.new('message.created', Time.zone.now, message: later)) }
+          .to have_enqueued_job(AiAgents::ReplyJob).with(later).at(5.seconds.from_now)
+      end
+
+      it 'starts a new turn with the first message after those 15 seconds' do
+        listener.message_created(Events::Base.new('message.created', Time.zone.now, message: first))
+        travel 16.seconds
+        later = create(:message, **message_attributes, content: 'Harga detailing berapa?')
+
+        expect { listener.message_created(Events::Base.new('message.created', Time.zone.now, message: later)) }
+          .to have_enqueued_job(AiAgents::ReplyJob).with(later).at(7.seconds.from_now)
+      end
+
+      it 'waits a message await longer than 15 seconds from the first message of the turn' do
+        ai_agent.update!(message_await: 20)
+        listener.message_created(Events::Base.new('message.created', Time.zone.now, message: first.reload))
+        travel 10.seconds
+        later = create(:message, **message_attributes, content: 'Harga detailing berapa?')
+
+        expect { listener.message_created(Events::Base.new('message.created', Time.zone.now, message: later.reload)) }
+          .to have_enqueued_job(AiAgents::ReplyJob).with(later).at(10.seconds.from_now)
+      end
+    end
+
     it 'ignores outgoing messages, private notes, and conversations that are not pending' do
       outgoing = create(:message, **message_attributes, message_type: :outgoing)
       note = create(:message, **message_attributes, message_type: :outgoing, private: true)

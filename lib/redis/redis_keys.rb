@@ -56,6 +56,8 @@ module Redis::RedisKeys
   AI_AGENT_TRAINING_SCHEDULED = 'AI_AGENT::%<id>d::TRAINING_SCHEDULED'.freeze
   # Held while a knowledge indexing job runs, so two jobs never embed the same knowledge
   AI_AGENT_TRAINING_LOCK = 'AI_AGENT::%<id>d::TRAINING_LOCK'.freeze
+  # When the customer's current turn in a conversation started, so a reply starts no later than AiAgents::ReplyJob::MAX_WAIT after it
+  AI_AGENT_REPLY_TURN = 'AI_AGENT::CONVERSATION::%<conversation_id>d::REPLY_TURN'.freeze
   # Micro-dollars that web searches cost in a UTC month (YYYY-MM), for all providers together
   AI_AGENT_WEB_SEARCH_SPEND = 'ai_agents:web_search:spend:%<month>s'.freeze
   # Present after a web search provider said its credits are gone in a UTC month, so it is not searched until the next month

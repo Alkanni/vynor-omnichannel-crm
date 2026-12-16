@@ -226,7 +226,7 @@ t.index ["inbox_id"], name: "index_ai_agent_takeovers_active_on_inbox", where: "
 | `history_limit` | `integer` | no | `default: 30, null: false` |
 | `read_file_limit` | `integer` | no | `default: 3, null: false` |
 | `context_limit` | `integer` | no | `default: 8, null: false` |
-| `message_await` | `integer` | no | `default: 10, null: false` |
+| `message_await` | `integer` | no | `default: 3, null: false` |
 | `message_limit` | `integer` | no | `default: 10, null: false` |
 | `created_at` | `datetime` | no | `null: false` |
 | `updated_at` | `datetime` | no | `null: false` |

@@ -284,7 +284,7 @@
         },
         "MESSAGE_AWAIT": {
           "TITLE": "Message Await",
-          "DESCRIPTION": "Delay time before the AI responds to a user message, in seconds."
+          "DESCRIPTION": "Seconds the AI waits for the customer's next message before it starts replying. Each new message restarts the wait, but the reply starts no later than 15 seconds (or this delay, when longer) after the first message."
         },
         "MESSAGE_LIMIT": {
           "TITLE": "AI Message Limit",

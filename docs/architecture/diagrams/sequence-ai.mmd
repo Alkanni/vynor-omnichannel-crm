@@ -6,14 +6,16 @@ sequenceDiagram
   participant K as Scope / Retrieval / Web / LLM / Validator
   participant D as Message and diagnostics
   L->>S: ai_active?
-  L->>J: Schedule after message_await when active
+  L->>J: Schedule after message_await when active, at most 15 s after the turn's first message
   J->>S: Recheck state and newest incoming message
   alt Ineligible or superseded message
     J-->>J: No reply
   else Message limit reached
+    J-->>J: Clear turn start
     J->>S: handoff!(message_limit)
     J->>D: Trace limit outcome
   else Eligible latest message
+    J-->>J: Clear turn start, so the next message starts a new turn
     J->>G: History, bookings and session context
     G->>K: Strict scope check when configured
     alt Scope refusal or clarification

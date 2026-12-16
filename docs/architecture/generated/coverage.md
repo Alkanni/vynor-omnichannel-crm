@@ -10,7 +10,7 @@ Mechanical inventory, not a claim that every function was behaviorally verified.
 | catalog | 40 | [Source catalog](source-catalog.md) |
 | messaging | 1080 | [Source catalog](source-messaging.md) |
 | frontend | 4629 | [Source catalog](source-frontend.md) |
-| data | 228 | [Source catalog](source-data.md) |
+| data | 229 | [Source catalog](source-data.md) |
 | runtime | 413 | [Source catalog](source-runtime.md) |
 
 Schema: **112 tables**, **12 explicit foreign-key declarations**.

@@ -278,7 +278,7 @@ timezone: Asia/Jakarta
 history_limit: 10
 read_file_limit: 3
 context_limit: 8
-message_await: 10
+message_await: 3
 message_limit: 1000
 scope_mode: strict
 business_description: |-
