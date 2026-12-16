@@ -558,6 +558,20 @@ RSpec.describe AiAgents::ReplyGenerator do
       expect(far_prompt).to include("</knowledge>\n\n#{AiAgents::PromotionPrompt::KNOWLEDGE_INSTRUCTIONS}")
     end
 
+    context 'when the latest turn has an image, which skips the scope check' do
+      let(:messages) do
+        message = create(:message, :with_attachment, content: 'Harga oli mesin berapa?')
+        [{ role: :user, content: message.content_for_llm, attachments: message.attachments.map { |attachment| attachment.file.blob } }]
+      end
+
+      it 'answers with one reply model call and offers the promotion as on a turn without web search' do
+        expect(system_prompt).to include('<promotion_offer>')
+        expect(scope_requests).to be_empty
+        expect(chat_requests.size).to eq(1)
+        expect(reply).to have_attributes(messages: ['Ada promo Oli Mesin Rp80.000 sampai 30 November.'], promotion_id: promotion.id)
+      end
+    end
+
     it 'counts no promotion for a reply that does not cite it' do
       reply_content.replace({ decision: 'conversational', sources: [], messages: ['Baik, Kak.'] }.to_json)
 

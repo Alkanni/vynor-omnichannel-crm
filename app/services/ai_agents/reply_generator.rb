@@ -234,7 +234,7 @@ class AiAgents::ReplyGenerator
 
   # The rules of a turn with web results forbid offers the customer did not ask for (see
   # AiAgents::ReplyValidator::WEB_INSTRUCTIONS), so a turn that searches the web offers no promotion.
-  def offers? = ai_agent.promotion_offers_enabled && @scope.web_search_status != 'pending'
+  def offers? = ai_agent.promotion_offers_enabled && @scope&.web_search_status != 'pending'
 
   def promotion_prompt = AiAgents::PromotionPrompt.new(ai_agent: ai_agent, mentioned_ids: Array(promotion_ids))
 

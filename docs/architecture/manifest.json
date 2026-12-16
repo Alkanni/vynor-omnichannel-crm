@@ -7,10 +7,10 @@
         "code-map.md",
         "decisions/README.md"
       ],
-      "review_note": "Reviewed KnowledgeRetriever search_queries/fused (#300): retrieval now searches only the latest customer message; callers ReplyGenerator and retrieval_test unchanged, Result#queries stays an array. Updated flows.md section 5 and code-map.md retrieval row; domains.md, decisions and diagrams do not describe the query construction, so they stay valid.",
-      "reviewed_commit": "f3dc35360cbcca53ce37ef11d4b20bf617b663f5",
+      "review_note": "Reviewed ReplyGenerator#offers?, #retrieval, #web_search and ScopeGuard#perform (nil result on image turns) for #302, including the uncommitted one-line fix. #offers? now reads @scope&.web_search_status like #web_search, so a strict image turn without a scope check gets retrieval and promotion offers as a turn without web search. flows.md section 2, domains.md, code-map.md and sequence-ai stay valid: they describe ScopeGuard refusals and the retrieval/offer path, not the image skip; no diagram or ADR change.",
+      "reviewed_commit": "01830a8edfc1251b1e89dd49c6c39a2c8b914a87",
       "source_count": 76,
-      "source_sha256": "6bde9b347b66bc456c7df8df39036760079d463215c8ebf494425faefa5b4559"
+      "source_sha256": "399bdc315aa7d8fbac9d3f7892b55097921c7fbd8e181363071445276824392e"
     },
     "bookings": {
       "documents": [
