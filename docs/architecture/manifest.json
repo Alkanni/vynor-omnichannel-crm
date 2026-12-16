@@ -85,10 +85,10 @@
         "runtime.md",
         "maintenance.md"
       ],
-      "review_note": "Reviewed (uncommitted #306 working tree) deploy/vynor/docker-compose.yaml sidekiq stop_grace_period 40s against config/sidekiq.yml :timeout: 25 and Sidekiq 7.3.10 Manager#stop/hard_shutdown (requeue, 3 s pause); RUNBOOK compose-change section. Updated runtime.md Sidekiq and compose kit paragraphs; deployment-vynor diagram unchanged (no new component or link).",
-      "reviewed_commit": "9cfd6287d5ba2543ca0756715a3a706b57351aa1",
+      "review_note": "Reviewed (uncommitted merge of main f76c1295a4 into the #306 branch) both runtime changes together. #306: deploy/vynor/docker-compose.yaml sidekiq stop_grace_period 40s against config/sidekiq.yml :timeout: 25 and Sidekiq 7.3.10 Manager#stop/hard_shutdown (requeue, 3 s pause); RUNBOOK compose-change section; runtime.md Sidekiq and compose kit paragraphs updated, deployment-vynor diagram unchanged. From main (#314/#316): .github/workflows/lint_pr.yml now runs on pull_request with ubuntu-latest and amannn/action-semantic-pull-request@v6; runtime.md, README.md and maintenance.md do not mention Lint PR, so no prose or diagram change.",
+      "reviewed_commit": "95435ff0d3f5e05da94711bbf84b6f857cff9930",
       "source_count": 413,
-      "source_sha256": "816650e66a48bd4a156b81c7c7f113d31d67a178739362383c7239a7ad61710a"
+      "source_sha256": "bbc9d7edb0b20b12cd15eeb689a0ff7721ba82ad90786bbf43cc910a25a59466"
     }
   },
   "version": 1
