@@ -228,7 +228,7 @@ class AiAgents::ReplyGenerator
   end
 
   def retrieval
-    @retrieval ||= AiAgents::KnowledgeRetriever.new(ai_agent: ai_agent, messages: messages, mentioned_promotion_ids: promotion_ids)
+    @retrieval ||= AiAgents::KnowledgeRetriever.new(ai_agent: ai_agent, messages: messages, mentioned_promotion_ids: promotion_ids, for_reply: true)
                                                .perform.then { |result| offers? ? promotion_prompt.arrange(result) : result }
   end
 

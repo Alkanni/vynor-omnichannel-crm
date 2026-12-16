@@ -144,6 +144,12 @@ RSpec.describe AiAgents::PromotionPrompt do
         expect(prompt.arrange(result)).to eq(result)
       end
 
+      it 'offers nothing when the query embedding failed and the turn was searched by keywords' do
+        result = retrieval(oil_chunk, hours).with(mode: 'keyword_fallback', embedding_model: 'text-embedding-3-small')
+
+        expect(prompt.arrange(result)).to eq(result)
+      end
+
       it 'offers whatever the distance when it is blank, or in a keyword search, which has no distances' do
         expect(prompt.arrange(retrieval(oil_chunk, hours)).offer.chunk).to eq(offer)
 

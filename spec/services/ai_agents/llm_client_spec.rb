@@ -28,4 +28,26 @@ RSpec.describe AiAgents::LlmClient do
       expect(completion).to have_attributes(input_tokens: 1200, output_tokens: 40, cached_input_tokens: nil)
     end
   end
+
+  describe '#embed' do
+    let(:embeddings_url) { 'https://api.openai.com/v1/embeddings' }
+
+    before do
+      create(:installation_config, name: 'AI_AGENT_EMBEDDING_MODEL', value: 'text-embedding-3-small')
+      stub_request(:post, embeddings_url).to_return(
+        { status: 503, headers: { 'Content-Type' => 'application/json' }, body: { error: { message: 'Overloaded' } }.to_json },
+        { status: 200, headers: { 'Content-Type' => 'application/json' }, body: { data: [{ embedding: [0.1, 0.2] }] }.to_json }
+      )
+    end
+
+    it 'sends an embedding with a timeout once, without retrying an error' do
+      expect { described_class.new.embed(['Jam buka?'], input_type: :query, timeout: 5) }.to raise_error(AiAgents::LlmError)
+      expect(a_request(:post, embeddings_url)).to have_been_made.once
+    end
+
+    it 'retries an embedding without a timeout, as for passages and the Retrieval Test' do
+      expect(described_class.new.embed(['Jam buka'], input_type: :passage)).to eq([[0.1, 0.2]])
+      expect(a_request(:post, embeddings_url)).to have_been_made.twice
+    end
+  end
 end

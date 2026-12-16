@@ -82,6 +82,53 @@ RSpec.describe AiAgents::KnowledgeRetriever do
       expect(result.hits.sole).to have_attributes(chunk: chunk, rank: 1, score: be_within(1e-9).of(1 / 21.0))
     end
 
+    it 'searches the same chunks of a reply by keywords when its query embedding fails or is late, and says so in its mode and the request log' do
+      create(:installation_config, name: 'AI_AGENT_REQUEST_LOG_ENABLED', value: 'true')
+      stub_request(:post, 'https://api.openai.com/v1/embeddings').to_timeout
+      create_chunk('Jam buka lama', embedding: query_vector, embedding_model: 'old-model')
+      match = create_chunk('Jam buka setiap hari', embedding: far_vector, embedding_model: 'text-embedding-3-small')
+      create_chunk('Alamat toko', embedding: query_vector, embedding_model: 'text-embedding-3-small')
+
+      result = AiAgents::RequestRecorder.record(ai_agent: ai_agent, source: :playground, input: {}) do
+        described_class.new(ai_agent: ai_agent, messages: [{ role: :user, content: 'Jam buka?' }], for_reply: true).perform
+      end
+
+      expect(result).to have_attributes(mode: 'keyword_fallback', embedding_model: 'text-embedding-3-small')
+      expect(result.hits.map { |hit| [hit.chunk, hit.rank] }).to eq([[match, 1]])
+      log = AiAgent::RequestLog.sole
+      expect(log.status).to eq('ok')
+      expect(log.steps.map { |step| step.slice('step', 'error_class') })
+        .to eq([{ 'step' => 'embedding', 'error_class' => 'AiAgents::LlmError' }, { 'step' => 'retrieval', 'error_class' => nil }])
+      expect(log.steps.last['input']).to eq('mode' => 'keyword_fallback', 'queries' => ['Jam buka?'])
+    end
+
+    context 'when the embedding endpoint does not answer' do
+      let(:server) { TCPServer.new('127.0.0.1', 0) }
+
+      before { create(:installation_config, name: 'AI_AGENT_EMBEDDING_ENDPOINT', value: "http://127.0.0.1:#{server.addr[1]}") }
+
+      after { server.close }
+
+      it 'waits at most QUERY_EMBEDDING_TIMEOUT for the query embedding of a reply, then searches by keywords' do
+        stub_const("#{described_class}::QUERY_EMBEDDING_TIMEOUT", 1)
+        match = create_chunk('Jam buka setiap hari', embedding: far_vector, embedding_model: 'text-embedding-3-small')
+        started_at = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+
+        result = described_class.new(ai_agent: ai_agent, messages: [{ role: :user, content: 'Jam buka?' }], for_reply: true).perform
+
+        expect(Process.clock_gettime(Process::CLOCK_MONOTONIC) - started_at).to be_between(1, 1.9)
+        expect(result).to have_attributes(mode: 'keyword_fallback', hits: [have_attributes(chunk: match, rank: 1)])
+      end
+    end
+
+    it 'raises the error of a failed query embedding of a search that is not for a reply, as for the Retrieval Test' do
+      stub_request(:post, 'https://api.openai.com/v1/embeddings').to_timeout
+      create_chunk('Jam buka setiap hari', embedding: far_vector, embedding_model: 'text-embedding-3-small')
+
+      expect { described_class.new(ai_agent: ai_agent, messages: [{ role: :user, content: 'Jam buka?' }]).perform }
+        .to raise_error(AiAgents::LlmError)
+    end
+
     it 'does not embed the query when no chunk uses the current embedding model' do
       create_chunk('Model lama', embedding: query_vector, embedding_model: 'old-model')
 
