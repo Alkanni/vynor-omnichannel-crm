@@ -85,10 +85,10 @@
         "runtime.md",
         "maintenance.md"
       ],
-      "review_note": "Reviewed .github/workflows/lint_pr.yml for #314: trigger moved from pull_request_target to pull_request (GitHub blocks pull_request_target by default in public repositories since 2026-12-02) and runs-on moved from self-hosted to ubuntu-latest; permissions stay pull-requests: read and no code is checked out. runtime.md, README.md and maintenance.md describe only the CE spec, image publish and daily audit workflows and do not mention Lint PR or its runner, so no prose or diagram change is needed. Reviewed source includes uncommitted changes to lint_pr.yml.",
-      "reviewed_commit": "9cfd6287d5ba2543ca0756715a3a706b57351aa1",
+      "review_note": "Reviewed .github/workflows/lint_pr.yml for #316: only the step reference changed from amannn/action-semantic-pull-request@v5 (node20) to @v6 (node24, tag v6 = 66e72920af32); trigger pull_request, permissions pull-requests: read, runs-on ubuntu-latest and env GITHUB_TOKEN are unchanged and no inputs were added. runtime.md, README.md and maintenance.md describe only the CE spec, image publish and daily audit workflows and do not mention Lint PR or its action version, so no prose or diagram change is needed. Reviewed source includes the uncommitted change to lint_pr.yml.",
+      "reviewed_commit": "193afa6daa9354e148aa3bd14b3c955425f85400",
       "source_count": 413,
-      "source_sha256": "8dacbd1346c98ae167aeab83499fae23d79bc24956bd0869e8bbc45a5e10fd2a"
+      "source_sha256": "51492ac1fea60db1e79c2f0db21eeeb667495cf572d9c606b757591d8ca42469"
     }
   },
   "version": 1
