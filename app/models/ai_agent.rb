@@ -22,7 +22,7 @@
 #  ignore_team_handoff        :boolean          default(FALSE), not null
 #  knowledge_gap_message      :text
 #  label_conditions           :text
-#  message_await              :integer          default(10), not null
+#  message_await              :integer          default(3), not null
 #  message_limit              :integer          default(10), not null
 #  model                      :string           not null
 #  name                       :string           not null

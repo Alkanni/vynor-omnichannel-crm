@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_12_000000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_16_000000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_stat_statements"
@@ -419,7 +419,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_000000) do
     t.integer "history_limit", default: 30, null: false
     t.integer "read_file_limit", default: 3, null: false
     t.integer "context_limit", default: 8, null: false
-    t.integer "message_await", default: 10, null: false
+    t.integer "message_await", default: 3, null: false
     t.integer "message_limit", default: 10, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false

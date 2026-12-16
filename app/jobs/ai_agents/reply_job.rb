@@ -1,9 +1,30 @@
 # Answers the latest customer message of a conversation the AI agent is handling (see ConversationSession#ai_active?).
-# One job is queued per incoming message (after the agent's Message Await delay), and only the job for the
-# newest message replies, so a burst of messages gets a single answer. Each answered message gets an
-# AiAgent::ReplyTrace, and each reply the request log of its run (see AiAgents::RequestRecorder).
+# One job is scheduled per incoming message (see .schedule), and only the job for the newest message replies, so a
+# burst of messages gets a single answer. Each answered message gets an AiAgent::ReplyTrace, and each reply the
+# request log of its run (see AiAgents::RequestRecorder).
 class AiAgents::ReplyJob < ApplicationJob
+  # Seconds after the first message of a turn when the reply starts, even if the customer is still writing.
+  MAX_WAIT = 15
+
   queue_as :high
+
+  # Runs the job once the agent's Message Await passes without a newer message, but no later than MAX_WAIT (or the
+  # Message Await, when longer) after the first message of the turn. A turn starts with the first message after the
+  # previous turn was taken up for a reply (see #reply).
+  def self.schedule(message, ai_agent)
+    max_wait = [MAX_WAIT, ai_agent.message_await].max
+    key = turn_key(message.conversation_id)
+    started_at = Redis::Alfred.get(key)&.to_f
+    unless started_at
+      started_at = Time.current.to_f
+      Redis::Alfred.set(key, started_at, ex: max_wait)
+    end
+    set(wait_until: [ai_agent.message_await.seconds.from_now, Time.zone.at(started_at + max_wait)].min).perform_later(message)
+  end
+
+  def self.turn_key(conversation_id)
+    format(Redis::RedisKeys::AI_AGENT_REPLY_TURN, conversation_id: conversation_id)
+  end
 
   def perform(message)
     conversation = message.conversation
@@ -23,6 +44,8 @@ class AiAgents::ReplyJob < ApplicationJob
   private
 
   def reply(session, ai_agent, message)
+    # The customer's next message starts a new turn.
+    Redis::Alfred.delete(self.class.turn_key(message.conversation_id))
     if session.reply_count >= ai_agent.message_limit
       session.handoff!(:message_limit)
       return record_trace(ai_agent, message, :message_limit)

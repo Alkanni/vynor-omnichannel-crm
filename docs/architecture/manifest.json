@@ -7,10 +7,10 @@
         "code-map.md",
         "decisions/README.md"
       ],
-      "review_note": "Reviewed (uncommitted #303 diff) KnowledgeRetriever#perform/#query_vector (for_reply: QUERY_EMBEDDING_TIMEOUT 5 s, LlmError -> keyword_fallback on the same searchable chunks), LlmClient#embed timeout: (request_timeout + max_retries 0; passages and Retrieval Test keep RubyLLM defaults) and ReplyGenerator#retrieval (for_reply: true). Updated flows.md retrieval paragraph and code-map.md retriever row; sequence-knowledge.mmd stays valid (keyword / hybrid ranking); domains.md and decisions/README.md unaffected.",
-      "reviewed_commit": "c7bb012056a29d2792f7cc9b902a6845d27b59b4",
+      "review_note": "Reviewed (uncommitted #304 changes on 98bc86bab1) AiAgentListener#message_created -> ReplyJob.schedule: job runs after the Message Await quiet window, at most MAX_WAIT 15 s (or the Message Await when longer) after the turn start held in Redis AI_AGENT_REPLY_TURN; ReplyJob#reply clears it so the next message starts a new turn; newest-message checks before generation and delivery unchanged; AiAgent annotation default 3. Updated flows.md section 4, code-map.md AI row and sequence-ai.mmd/svg.",
+      "reviewed_commit": "98bc86bab154cbe88c2184ee2c500bbe371944e4",
       "source_count": 76,
-      "source_sha256": "1a1e8105ea82bf0181445b282ef43893aa1af1645b5292c027bf061b293141d6"
+      "source_sha256": "842e6def69e75979b41a12911a0ed9284b327a4a6b576058cfcdc3d3167fd6c5"
     },
     "bookings": {
       "documents": [
@@ -40,10 +40,10 @@
         "domains.md",
         "code-map.md"
       ],
-      "review_note": "Reviewed two catalog migrations and schema changes: new product import table and removed product weight, with no added physical FKs. Regenerated dictionaries and physical ERD. Receipt includes pending merge.",
-      "reviewed_commit": "4e343f36625a11475e121bb58671d79cb8773c7b",
-      "source_count": 228,
-      "source_sha256": "366ba128152da36f3bc5a9a0865738f386294b8f420a4e5ee6d0766d9dedcb30"
+      "review_note": "Reviewed migration 20261216000000_change_ai_agents_message_await_default (ai_agents.message_await default 10 -> 3; rows at 10 move to 3, down reverses) and schema.rb version/default. No table or column added; regenerated data-ai.md; data.md/domains.md/code-map.md mappings stay valid.",
+      "reviewed_commit": "98bc86bab154cbe88c2184ee2c500bbe371944e4",
+      "source_count": 229,
+      "source_sha256": "40b16521ef7ddaf7a4bbaee255ea19ffe8eaf16c50fad90f1710cfcbcdae549b"
     },
     "frontend": {
       "documents": [
@@ -51,10 +51,10 @@
         "access.md",
         "runtime.md"
       ],
-      "review_note": "Reviewed #124 (scope expanded by owner 2026-12-15): CategoryCard.vue treats a null description as empty and makes the prop optional; CategoryForm.vue edit mode copies description || \"\" into state so TextArea (show-character-count reads modelValue.length) renders the Description field for categories whose description is null. Traced CategoryList.vue, CategoryEmptyState.vue, EditCategoryDialog.vue and TextArea.vue. No semantic map change: domains.md/access.md/runtime.md describe Help Center at domain and delivery-surface level only; no route, store, API contract, policy or diagram change.",
-      "reviewed_commit": "9ccd71e932e94810d6cc72e2a9b43939db6ef67c",
+      "review_note": "Reviewed en aiAgents.json AI_AGENTS.GENERAL.ADDITIONAL_SETTINGS.MESSAGE_AWAIT.DESCRIPTION text only (quiet window + 15 s max). No component, route, store or permission change, so frontend/access/runtime mappings stay valid.",
+      "reviewed_commit": "98bc86bab154cbe88c2184ee2c500bbe371944e4",
       "source_count": 4629,
-      "source_sha256": "6701df0b4902a858c39406e86903beed61206bafbc77f28ecedb80073cc962ce"
+      "source_sha256": "cb0c5922df3c09323eae7422551b77500f5e756f92660a1ee578e2f8cd1e8372"
     },
     "identity": {
       "documents": [
@@ -74,10 +74,10 @@
         "code-map.md",
         "access.md"
       ],
-      "review_note": "Reviewed (uncommitted #303 diff) Llm::Config.with_api_key: optional **settings forwarded to the per-call RubyLLM context (request_timeout, max_retries); Captain/Integrations callers pass none, behavior unchanged. No messaging domain, flow, code-map or access mapping changes.",
-      "reviewed_commit": "c7bb012056a29d2792f7cc9b902a6845d27b59b4",
+      "review_note": "Reviewed lib/redis/redis_keys.rb: only the new AI_AGENT_REPLY_TURN key (AI reply turn start per conversation, TTL = max wait). No messaging controller, model, event or delivery path changed, so domains/flows/code-map/access messaging mappings stay valid.",
+      "reviewed_commit": "98bc86bab154cbe88c2184ee2c500bbe371944e4",
       "source_count": 1080,
-      "source_sha256": "20b61731ae8c65ca20d953f3897b876afee72ae7b75fcdfee7b59b0b2f17b931"
+      "source_sha256": "4c76f0122ea4734bcf83512d78ad9241bf708808f2c0f46d3db91f6a02a1ecde"
     },
     "runtime": {
       "documents": [
@@ -85,10 +85,10 @@
         "runtime.md",
         "maintenance.md"
       ],
-      "review_note": "#122: 18 hardcoded AI Agent request/upload error strings (ai_agents, knowledge_sources, product_imports, product_options, products, promotions controllers; AiAgent::Product image and AiAgent::KnowledgeSource file validations) now read from config/locales/en.yml under ai_agents.errors / products.errors / knowledge.errors with unchanged English text. No behavior, status code, route, data, job or flow change; narrative docs and diagrams do not describe these texts, so no prose/diagram update. Reviewed source is commit 77376aa2a9.",
-      "reviewed_commit": "77376aa2a91e58adff65a9256320e28718b0f170",
+      "review_note": "Reviewed config/initializers/sidekiq.rb poll_interval_average 1 (each process polls schedule/retry sets every 0.5-1.5 s, not scaled by registered processes) and deploy preset vynor-testing-v2 message_await 3. Updated runtime.md queue paragraph; process/deployment topology unchanged, README/maintenance stay valid.",
+      "reviewed_commit": "98bc86bab154cbe88c2184ee2c500bbe371944e4",
       "source_count": 413,
-      "source_sha256": "2386957930bc076f82ff9c2ec31bca1403d84175618f60ccc5db4101c0f14190"
+      "source_sha256": "f9ed0cc232c2c2d07d3cba7e047b3cc3a70b4106727c4eb830fff898304b0a0c"
     }
   },
   "version": 1

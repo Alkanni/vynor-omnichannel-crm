@@ -18,6 +18,10 @@ end
 
 Sidekiq.configure_server do |config|
   config.redis = Redis::Config.app
+  # Scheduled jobs, such as AI agent replies after the Message Await, start within about a second of their time: each
+  # process checks the schedule every 0.5–1.5 seconds. By default Sidekiq waits 5 seconds times the number of processes
+  # registered in Redis, which still counts a process that a quick restart replaced.
+  config[:poll_interval_average] = 1
 
   config.server_middleware do |chain|
     chain.add CaptainResponseDequeuedLogger

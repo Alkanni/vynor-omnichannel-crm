@@ -231,5 +231,6 @@ Ruby entries are lexical class/module and method declarations (including private
 | [db/migrate/20261204120000_add_archived_at_to_ai_agent_products.rb](../../../db/migrate/20261204120000_add_archived_at_to_ai_agent_products.rb) | L5: `class AddArchivedAtToAiAgentProducts < ActiveRecord::Migration[7.1]`<br>L8: `def up`<br>L14: `def down` |
 | [db/migrate/20261210000000_create_ai_agent_product_imports.rb](../../../db/migrate/20261210000000_create_ai_agent_product_imports.rb) | L4: `class CreateAiAgentProductImports < ActiveRecord::Migration[7.1]`<br>L5: `def change` |
 | [db/migrate/20261212000000_remove_weight_from_ai_agent_products.rb](../../../db/migrate/20261212000000_remove_weight_from_ai_agent_products.rb) | L3: `class RemoveWeightFromAiAgentProducts < ActiveRecord::Migration[7.1]`<br>L4: `def change` |
+| [db/migrate/20261216000000_change_ai_agents_message_await_default.rb](../../../db/migrate/20261216000000_change_ai_agents_message_await_default.rb) | L5: `class ChangeAiAgentsMessageAwaitDefault < ActiveRecord::Migration[7.1]`<br>L6: `def up`<br>L11: `def down` |
 | [db/schema.rb](../../../db/schema.rb) | File inventory; see source |
 | [db/seeds.rb](../../../db/seeds.rb) | File inventory; see source |

@@ -18,7 +18,7 @@ class AiAgentListener < BaseListener
 
     session = AiAgents::ConversationSession.new(conversation: message.conversation, ai_agent: ai_agent)
     if session.ai_active?
-      AiAgents::ReplyJob.set(wait: ai_agent.message_await.seconds).perform_later(message)
+      AiAgents::ReplyJob.schedule(message, ai_agent)
     else
       session.send_pending_message
     end
