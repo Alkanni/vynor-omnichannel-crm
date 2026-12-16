@@ -85,10 +85,10 @@
         "runtime.md",
         "maintenance.md"
       ],
-      "review_note": "Reviewed config/initializers/sidekiq.rb poll_interval_average 1 (each process polls schedule/retry sets every 0.5-1.5 s, not scaled by registered processes) and deploy preset vynor-testing-v2 message_await 3. Updated runtime.md queue paragraph; process/deployment topology unchanged, README/maintenance stay valid.",
-      "reviewed_commit": "98bc86bab154cbe88c2184ee2c500bbe371944e4",
+      "review_note": "Reviewed .github/workflows/lint_pr.yml for #314: trigger moved from pull_request_target to pull_request (GitHub blocks pull_request_target by default in public repositories since 2026-12-02) and runs-on moved from self-hosted to ubuntu-latest; permissions stay pull-requests: read and no code is checked out. runtime.md, README.md and maintenance.md describe only the CE spec, image publish and daily audit workflows and do not mention Lint PR or its runner, so no prose or diagram change is needed. Reviewed source includes uncommitted changes to lint_pr.yml.",
+      "reviewed_commit": "9cfd6287d5ba2543ca0756715a3a706b57351aa1",
       "source_count": 413,
-      "source_sha256": "f9ed0cc232c2c2d07d3cba7e047b3cc3a70b4106727c4eb830fff898304b0a0c"
+      "source_sha256": "8dacbd1346c98ae167aeab83499fae23d79bc24956bd0869e8bbc45a5e10fd2a"
     }
   },
   "version": 1
