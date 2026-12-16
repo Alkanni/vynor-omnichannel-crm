@@ -5,6 +5,9 @@
 class AiAgents::ReplyJob < ApplicationJob
   # Seconds after the first message of a turn when the reply starts, even if the customer is still writing.
   MAX_WAIT = 15
+  # How long generating a reply may take before a reply without a valid decision is no longer asked for again (see
+  # AiAgents::ReplyGenerator), so a slow gateway does not keep the customer waiting for a second call.
+  REPLY_DEADLINE_MS = 45_000
 
   queue_as :high
 
@@ -56,7 +59,7 @@ class AiAgents::ReplyJob < ApplicationJob
                                      message_id: message.id) do |log|
       reply = AiAgents::ReplyGenerator.new(ai_agent: ai_agent, messages: history, conversation: message.conversation,
                                            written_rows: session.sheet_rows, bookings: session.bookings,
-                                           promotion_ids: session.promotion_ids).perform
+                                           promotion_ids: session.promotion_ids, deadline_ms: REPLY_DEADLINE_MS).perform
       # The customer may have written again while the reply was generated; that message's job answers both.
       deliver(session, ai_agent, message, reply, log) if answerable?(session, message)
     end

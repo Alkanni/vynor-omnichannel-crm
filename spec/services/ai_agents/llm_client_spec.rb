@@ -29,6 +29,21 @@ RSpec.describe AiAgents::LlmClient do
     end
   end
 
+  context 'when the model answers too slowly' do
+    let(:connections) { [] }
+
+    before do
+      stub_request(:post, 'https://api.openai.com/v1/chat/completions').to_raise(Net::ReadTimeout)
+      allow(Net::HTTP).to(receive(:new).and_wrap_original { |original, *args| original.call(*args).tap { |http| connections << http } })
+    end
+
+    it 'waits 30 s for each answer and asks once more before it fails' do
+      expect { completion }.to raise_error(AiAgents::LlmError, /TimeoutError/)
+      expect(connections.map(&:read_timeout)).to eq([30, 30])
+      expect(a_request(:post, 'https://api.openai.com/v1/chat/completions')).to have_been_made.twice
+    end
+  end
+
   describe '#embed' do
     let(:embeddings_url) { 'https://api.openai.com/v1/embeddings' }
 
