@@ -7,10 +7,10 @@
         "code-map.md",
         "decisions/README.md"
       ],
-      "review_note": "Reviewed (uncommitted #306 working tree) ReplyJob#answerable? and ConversationSession#replied_to?: a message whose reply bubble carries ai_agent_reply_to is not answered again, checked before generation and before delivery. Updated flows.md AI paragraph, code-map incoming-AI row, and sequence-ai (recheck + already answered branch); rendered sequence-ai only.",
-      "reviewed_commit": "9cfd6287d5ba2543ca0756715a3a706b57351aa1",
+      "review_note": "Reviewed #307 working tree (uncommitted, on 93af0eb535): ScopeGuard::Result#greeting? and UNSEARCHED_DECISIONS (REPLY_ATTRIBUTES keys + GREETING) make web_search_status not_needed for a GREETING; ReplyGenerator#retrieval returns KnowledgeRetriever::NOT_SEARCHED (no mode, queries or hits) for a greeting, so no embedding/retrieval/web_search step runs, while the reply model still gets the behavior, calendar, actions and strict reply check; PromotionPrompt offers nothing without a best match; trace retrieval_mode/embedding_model nil. Scope check prompt and decisions unchanged. Updated flows.md section 4, code-map.md AI row and sequence-ai.mmd/svg (greeting branch).",
+      "reviewed_commit": "93af0eb535a87eefa75bc2da1eaaf1c2678756c3",
       "source_count": 76,
-      "source_sha256": "172c697e8db91a415bf6418c701a3167723b425793f7b590569d96709c4d2527"
+      "source_sha256": "9f168b0b74e6e24ea27c8cedae66e1a52740b497cc59860d9a65e3d8cdd9faf4"
     },
     "bookings": {
       "documents": [

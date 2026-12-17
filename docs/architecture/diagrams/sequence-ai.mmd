@@ -20,6 +20,8 @@ sequenceDiagram
     G->>K: Strict scope check when configured
     alt Scope refusal or clarification
       K-->>G: Configured short reply, skip retrieval/model
+    else Greeting, thanks, or goodbye
+      G->>K: Generate structured reply with behavior and actions, skip retrieval/web search, validate strict output
     else Continue
       G->>K: Retrieve context, eligible optional web search
       G->>K: Generate structured reply, validate strict output
