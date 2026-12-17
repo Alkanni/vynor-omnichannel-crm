@@ -85,8 +85,9 @@ class AiAgents::KnowledgeRetriever
     end
   end
 
-  # The retrieval of a reply that searches nothing, for a greeting (see AiAgents::ScopeGuard::Result#greeting?): no mode,
-  # query, or hit, so its prompt has no knowledge and the reply cites none.
+  # The retrieval of a greeting's reply (see AiAgents::ScopeGuard::Result#greeting?), whatever the search that ran alongside
+  # the scope check found (see AiAgents::ReplyGenerator): no mode, query, or hit, so its prompt has no knowledge and the
+  # reply cites none.
   NOT_SEARCHED = Result.new(mode: nil, embedding_model: nil, queries: [].freeze, hits: [].freeze)
 
   # messages: { role: :user | :assistant, content: }, oldest first. mentioned_promotion_ids: the promotions the conversation

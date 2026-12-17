@@ -22,7 +22,7 @@ RSpec.describe AiAgents::RequestRecorder do
   context 'with the request log on' do
     before { create(:installation_config, name: 'AI_AGENT_REQUEST_LOG_ENABLED', value: 'true') }
 
-    it 'writes one log of the run with its steps in the order they ended, and returns what the block returns' do
+    it 'writes one log of the run with its steps in the order they started, and returns what the block returns' do
       value = described_class.record(ai_agent: ai_agent, source: :playground, input: { messages: [{ role: :user, content: 'Jam buka?' }] }) do |log|
         described_class.step(:embedding, { input_type: :query, texts: ['query: Jam buka?'] }, model: 'text-embedding-3-small') do |step|
           step.output = { vectors: 1, dimensions: 1536 }
@@ -87,6 +87,31 @@ RSpec.describe AiAgents::RequestRecorder do
 
       expect(logs.sole.steps.map { |step| step.slice('input', 'output') })
         .to eq([{ 'input' => { 'chunks' => 2 }, 'output' => { 'dimensions' => 1536 } }])
+    end
+
+    it 'adds the steps of a thread started in the run, also during a step of the run, in the order they started' do
+      go = Queue.new
+      described_class.record(ai_agent: ai_agent, source: :reply, input: {}) do
+        task = AiAgents::ParallelTask.new do
+          go.pop(timeout: 5)
+          described_class.step(:embedding, { texts: ['query: Jam buka?'] }) do
+            described_class.step(:embedding, { texts: ['query: inside'] }) { nil }
+          end
+        end
+        described_class.step(:scope_check, { instructions: 'Periksa.' }) do
+          sleep 0.01 # so the step of the thread starts in a later millisecond
+          go << true
+          task.value
+        end
+      end
+
+      steps = logs.sole.steps
+      expect(steps.map { |step| step.slice('step', 'input') }).to eq(
+        [{ 'step' => 'scope_check', 'input' => { 'instructions' => 'Periksa.' } },
+         { 'step' => 'embedding', 'input' => { 'texts' => ['query: Jam buka?'] } }]
+      )
+      scope_check, embedding = steps
+      expect(embedding['started_ms'] + embedding['latency_ms']).to be <= scope_check['started_ms'] + scope_check['latency_ms']
     end
 
     it 'only runs the block of a step outside a run' do

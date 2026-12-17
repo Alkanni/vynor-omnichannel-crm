@@ -18,7 +18,9 @@ RSpec.describe AiAgents::ReplyGenerator do
   end
   let(:chat_requests) { [] }
   let(:scope_requests) { [] }
-  let(:embedding_requests) { [] }
+  # Set up before the example: a strict agent embeds in a thread of its own (see AiAgents::ParallelTask), where a let
+  # still to be set up would wait for the let the example is setting up, such as one that makes the reply.
+  let!(:embedding_requests) { [] }
   let(:scope_arguments) { { decision: 'IN_SCOPE' } }
   let(:reply_content) { { messages: ['Kami buka setiap hari pukul 07.30 - 18.00.', ' ', 'Ada lagi yang bisa dibantu?'] }.to_json }
   # One per call of the reply model, in order; a later call gets the last.
@@ -157,7 +159,7 @@ RSpec.describe AiAgents::ReplyGenerator do
         context "when the check decides #{decision}" do
           let(:scope_arguments) { { decision: decision } }
 
-          it 'checks the turn first, then answers with the knowledge and traces both model calls' do
+          it 'checks the turn while it searches the knowledge, then answers with it and traces both model calls' do
             expect(reply.messages).to eq(['Kami buka setiap hari pukul 07.30 - 18.00.', 'Ada lagi yang bisa dibantu?'])
             expect(scope_requests.sole['messages'].last['content']).to include('Hari Minggu juga?')
             expect(embedding_requests.size).to eq(1)
@@ -175,15 +177,17 @@ RSpec.describe AiAgents::ReplyGenerator do
         let(:messages) { [{ role: :user, content: 'Oke kak makasih' }] }
         let(:reply_content) { { decision: 'conversational', sources: [], messages: ['Sama-sama, Kak!'], handoff: false }.to_json }
 
-        it 'answers with the reply model, the behavior, and the actions, without the knowledge search' do
+        it 'answers with the reply model, the behavior, and the actions, without the knowledge the search found' do
           ai_agent.update!(transfer_conditions: 'Transfer when the customer complains.')
           create(:installation_config, name: 'AI_AGENT_REQUEST_LOG_ENABLED', value: 'true')
 
           AiAgents::RequestRecorder.record(ai_agent: ai_agent, source: :playground, input: {}) { reply }
 
           expect(reply).to have_attributes(messages: ['Sama-sama, Kak!'], handoff: false)
-          expect(embedding_requests).to be_empty
-          expect(AiAgent::RequestLog.sole.steps.pluck('step')).to eq(%w[scope_check reply reply_check])
+          # The search ran alongside the check, which only then read the turn as a greeting.
+          steps = AiAgent::RequestLog.sole.steps.pluck('step')
+          expect(steps.first(3)).to contain_exactly('scope_check', 'embedding', 'retrieval')
+          expect(steps.drop(3)).to eq(%w[reply reply_check])
           request = chat_requests.sole
           expect(request['tools'].sole['function']['parameters']['required']).to include('handoff')
           expect(request['messages'].first['content']).to include('Kamu adalah asisten Grand Sehat.', 'Transfer when the customer complains.',
@@ -199,16 +203,30 @@ RSpec.describe AiAgents::ReplyGenerator do
         context "when the check decides #{decision}" do
           let(:scope_arguments) { { decision: decision } }
 
-          it 'answers with the text of the agent, without the knowledge search or the reply model' do
+          it 'answers with the text of the agent, without the knowledge the search found or the reply model' do
             expect(reply).to have_attributes(messages: [text], handoff: false, labels: [], sheet_row: nil)
             expect(reply).to be_scope_reply
             expect(reply.promotion_id).to be_nil
             expect(scope_requests.size).to eq(1)
-            expect(embedding_requests).to be_empty
+            expect(embedding_requests.size).to eq(1)
             expect(chat_requests).to be_empty
             expect(reply.trace.attributes).to include(scope_decision: decision, scope_latency_ms: be >= 0, retrieval_mode: nil, embedding_model: nil,
                                                       retrieved: [], input_tokens: 900, output_tokens: 5, scope_input_tokens: 900,
                                                       scope_output_tokens: 5, cached_input_tokens: 512)
+          end
+
+          it 'logs the knowledge search that ran alongside the check' do
+            create(:installation_config, name: 'AI_AGENT_REQUEST_LOG_ENABLED', value: 'true')
+
+            AiAgents::RequestRecorder.record(ai_agent: ai_agent, source: :playground, input: {}) { reply }
+
+            expect(AiAgent::RequestLog.sole.steps.pluck('step')).to contain_exactly('scope_check', 'embedding', 'retrieval')
+          end
+
+          it 'answers with the text of the agent also when the knowledge search failed' do
+            allow(AiAgents::KnowledgeRetriever).to receive(:new).and_raise(ActiveRecord::QueryCanceled, 'canceling statement')
+
+            expect(reply.messages).to eq([text])
           end
         end
       end
@@ -238,14 +256,78 @@ RSpec.describe AiAgents::ReplyGenerator do
         end
       end
 
+      it 'sends the reply model the prompt it had when the knowledge search came after the check' do
+        travel_to(Time.utc(2026, 10, 22, 3, 0)) { reply }
+
+        expect(chat_requests.sole['messages'].first['content']).to eq(
+          ['Kamu adalah asisten Grand Sehat.', "#{described_class::SCOPE_INSTRUCTIONS}#{ai_agent.business_scope}",
+           'Current date and time: Thursday, 22 October 2026 10:00 (Asia/Jakarta)',
+           "#{described_class::KNOWLEDGE_INSTRUCTIONS}\n<knowledge>\n[1] Jam buka: setiap hari 07.30 - 18.00\n</knowledge>",
+           AiAgents::ReplyValidator.instructions(variants: false), described_class::RESPONSE_INSTRUCTIONS].join("\n\n")
+        )
+      end
+
+      it 'logs every step in the order it started, the query embedding during the check' do
+        create(:installation_config, name: 'AI_AGENT_REQUEST_LOG_ENABLED', value: 'true')
+        embedded = Queue.new
+        stub_request(:post, 'https://api.openai.com/v1/embeddings').to_return do
+          embedded << true
+          { status: 200, headers: { 'Content-Type' => 'application/json' }, body: { data: [{ embedding: opening_hours }] }.to_json }
+        end
+        # The check answers only once the query embedding was asked for, which a search after the check would never be.
+        embedded_during_check = nil
+        stub_request(:post, 'https://api.openai.com/v1/chat/completions').with(body: /"ai_agent_scope"/).to_return do
+          embedded_during_check = embedded.pop(timeout: 5)
+          scope_call = { id: 'call_0', type: 'function', function: { name: 'ai_agent_scope', arguments: { decision: 'IN_SCOPE' }.to_json } }
+          { status: 200, headers: { 'Content-Type' => 'application/json' },
+            body: { id: 'chatcmpl-0', model: 'gpt-4.1-mini', choices: [{ message: { role: 'assistant', content: nil, tool_calls: [scope_call] } }],
+                    usage: { prompt_tokens: 1412, completion_tokens: 5 } }.to_json }
+        end
+
+        AiAgents::RequestRecorder.record(ai_agent: ai_agent, source: :playground, input: {}) { reply }
+
+        expect(embedded_during_check).to be(true)
+        steps = AiAgent::RequestLog.sole.steps
+        expect(steps.pluck('step')).to contain_exactly('scope_check', 'embedding', 'retrieval', 'reply', 'reply_check')
+        expect(steps.pluck('started_ms')).to eq(steps.pluck('started_ms').sort)
+        scope_check, embedding = %w[scope_check embedding].map { |name| steps.find { |step| step['step'] == name } }
+        expect(embedding['started_ms']).to be <= scope_check['started_ms'] + scope_check['latency_ms']
+      end
+
       context 'when the check fails' do
         let(:scope_arguments) { { decision: 'MAYBE' } }
 
-        it 'raises before the knowledge search and the reply model' do
-          expect { reply }.to raise_error(AiAgents::LlmError, 'The AI model returned no valid scope decision')
-          expect(embedding_requests).to be_empty
-          expect(chat_requests).to be_empty
+        before do
+          # Slow enough to still run when the check fails, unless the reply waits for it.
+          stub_request(:post, 'https://api.openai.com/v1/embeddings').to_return do |request|
+            sleep 0.2
+            embedding_requests << JSON.parse(request.body)
+            { status: 200, headers: { 'Content-Type' => 'application/json' }, body: { data: [{ embedding: opening_hours }] }.to_json }
+          end
         end
+
+        it 'raises its error without the reply model, once the knowledge search that ran alongside it ended' do
+          threads = Thread.list
+
+          expect { reply }.to raise_error(AiAgents::LlmError, 'The AI model returned no valid scope decision')
+          expect(embedding_requests.size).to eq(1)
+          expect(chat_requests).to be_empty
+          expect(Thread.list - threads).to be_empty
+        end
+
+        it 'raises its error also when the knowledge search failed' do
+          allow(AiAgents::KnowledgeRetriever).to receive(:new).and_raise(ActiveRecord::QueryCanceled, 'canceling statement due to statement timeout')
+
+          expect { reply }.to raise_error(AiAgents::LlmError, 'The AI model returned no valid scope decision')
+        end
+      end
+
+      it 'raises the error of a failed knowledge search after the check, without the reply model' do
+        allow(AiAgents::KnowledgeRetriever).to receive(:new).and_raise(ActiveRecord::QueryCanceled, 'canceling statement due to statement timeout')
+
+        expect { reply }.to raise_error(ActiveRecord::QueryCanceled, 'canceling statement due to statement timeout')
+        expect(scope_requests.size).to eq(1)
+        expect(chat_requests).to be_empty
       end
     end
 
@@ -952,14 +1034,13 @@ RSpec.describe AiAgents::ReplyGenerator do
           expect(reply.trace.validation.blocked_reason).to be_nil
         end
 
-        it 'still returns the booking, without the knowledge search, when the scope check reads a confirmation with thanks as a greeting' do
+        it 'still returns the booking, without the knowledge found, when the scope check reads a confirmation with thanks as a greeting' do
           scope_arguments[:decision] = 'GREETING'
           messages.last[:content] = 'Oke kak makasih'
 
           expect(reply.booking).to include(service: 'Cuci salon', customer_name: 'Budi', scheduled_at: Time.utc(2026, 11, 20, 6, 0))
           expect(reply.messages).to eq([confirmation])
-          expect(reply.trace.attributes).to include(scope_decision: 'GREETING', retrieval_mode: nil, blocked_reason: nil)
-          expect(embedding_requests).to be_empty
+          expect(reply.trace.attributes).to include(scope_decision: 'GREETING', retrieval_mode: nil, retrieved: [], blocked_reason: nil)
         end
       end
 

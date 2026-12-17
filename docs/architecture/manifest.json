@@ -7,10 +7,10 @@
         "code-map.md",
         "decisions/README.md"
       ],
-      "review_note": "Reviewed #307 working tree (uncommitted, on 93af0eb535): ScopeGuard::Result#greeting? and UNSEARCHED_DECISIONS (REPLY_ATTRIBUTES keys + GREETING) make web_search_status not_needed for a GREETING; ReplyGenerator#retrieval returns KnowledgeRetriever::NOT_SEARCHED (no mode, queries or hits) for a greeting, so no embedding/retrieval/web_search step runs, while the reply model still gets the behavior, calendar, actions and strict reply check; PromotionPrompt offers nothing without a best match; trace retrieval_mode/embedding_model nil. Scope check prompt and decisions unchanged. Updated flows.md section 4, code-map.md AI row and sequence-ai.mmd/svg (greeting branch).",
-      "reviewed_commit": "93af0eb535a87eefa75bc2da1eaaf1c2678756c3",
-      "source_count": 76,
-      "source_sha256": "9f168b0b74e6e24ea27c8cedae66e1a52740b497cc59860d9a65e3d8cdd9faf4"
+      "review_note": "Reviewed ReplyGenerator#check_scope/#retrieval, new AiAgents::ParallelTask, RequestRecorder current/with_current and per-thread step nesting with start-ordered steps, ScopeGuard and KnowledgeRetriever::NOT_SEARCHED comments (#308, uncommitted working tree on top of 65fba957f6). Updated flows.md, code-map.md (generator and diagnostic rows) and sequence-ai.mmd (par block). domains.md unchanged: same responsibilities and data; decisions/README.md unchanged: a performance change tracked by issue #308, not a new ADR.",
+      "reviewed_commit": "98e47d489725b69b9eb8d35a034043afb6e8f762",
+      "source_count": 77,
+      "source_sha256": "a4605e9fdde0f0fbc6f19218e85db2ea0a6e72c916a435ae96185faeda5f0583"
     },
     "bookings": {
       "documents": [
@@ -85,10 +85,10 @@
         "runtime.md",
         "maintenance.md"
       ],
-      "review_note": "Reviewed config/routes.rb (one collection route products#bulk_update_category) and config/locales/en.yml (invalid_category and variant_category errors) for #321. README, runtime and maintenance stay valid: no process, dependency, deployment, environment or CI change. Reviewed source includes uncommitted branch changes.",
-      "reviewed_commit": "93af0eb535a87eefa75bc2da1eaaf1c2678756c3",
+      "review_note": "Reviewed config/database.yml pool = 2 x SIDEKIQ_CONCURRENCY (Sidekiq) or RAILS_MAX_THREADS (other processes) for the AI reply retrieval thread (#308, owner decision 2026-12-17). Updated runtime.md queue/pool paragraph. README.md and maintenance.md unchanged: no new process, service or maintenance step.",
+      "reviewed_commit": "98e47d489725b69b9eb8d35a034043afb6e8f762",
       "source_count": 413,
-      "source_sha256": "bd74fca7532ec479a00378f89323b9c9b8ae5d4fccbb041787989badd1d5cc64"
+      "source_sha256": "be3e2579c7c1a27763389eaa0e36b73677bf5bbadf7c4f52610562bbafc2dd2e"
     }
   },
   "version": 1
