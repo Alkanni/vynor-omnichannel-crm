@@ -828,6 +828,8 @@
         "NO_RESULTS": "No knowledge was found. The AI agent would answer this question without knowledge.",
         "RANK": "#{rank}",
         "SCORE": "Score {score}",
+        "CATEGORY_LIST": "Product list by category",
+        "CATEGORY_LIST_NOTE": "The question names a product category, so the list of its active products is sent too and takes one of these places.",
         "WEB_QUERY_LABEL": "Web search query (optional)",
         "WEB_QUERY_PLACEHOLDER": "For example: causes of an overheating car engine",
         "WEB_QUERY_HELP": "Searched on the internet with the web search provider set in Super Admin, exactly as written. Name only the subject, without names, phone numbers, or other personal data. Each search counts against the monthly web search budget, except the same search again within 6 hours.",

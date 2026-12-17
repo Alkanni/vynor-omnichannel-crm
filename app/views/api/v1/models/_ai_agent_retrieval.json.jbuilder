@@ -9,8 +9,12 @@ json.chunks retrieval.hits do |hit|
   json.neighbor_of hit.neighbor_of
   json.content hit.chunk.content
   json.source do
-    json.id source.id
-    if source.is_a?(AiAgent::Product)
+    # The product list by category is rendered for the reply and has no source record (see AiAgents::CategoryListing).
+    json.id source&.id
+    if hit.categories
+      json.type 'category'
+      json.title hit.categories.map(&:name).join(', ')
+    elsif source.is_a?(AiAgent::Product)
       json.type 'product'
       json.title source.name
     elsif source.is_a?(AiAgent::Promotion)

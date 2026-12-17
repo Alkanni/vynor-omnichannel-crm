@@ -7,10 +7,10 @@
         "code-map.md",
         "decisions/README.md"
       ],
-      "review_note": "Reviewed ReplyGenerator#check_scope/#retrieval, new AiAgents::ParallelTask, RequestRecorder current/with_current and per-thread step nesting with start-ordered steps, ScopeGuard and KnowledgeRetriever::NOT_SEARCHED comments (#308, uncommitted working tree on top of 65fba957f6). Updated flows.md, code-map.md (generator and diagnostic rows) and sequence-ai.mmd (par block). domains.md unchanged: same responsibilities and data; decisions/README.md unchanged: a performance change tracked by issue #308, not a new ADR.",
-      "reviewed_commit": "98e47d489725b69b9eb8d35a034043afb6e8f762",
-      "source_count": 77,
-      "source_sha256": "a4605e9fdde0f0fbc6f19218e85db2ea0a6e72c916a435ae96185faeda5f0583"
+      "review_note": "Reviewed after merging main 3cb84d533a (#307 and #308, reviewed in their own PRs; the #308 knowledge search runs KnowledgeRetriever, CategoryListing included, in AiAgents::ParallelTask with its own connection): AiAgents::CategoryListing (new), KnowledgeRetriever#hits/#matched/#with_listing (Q4: the list takes one Context Limit place, last hit, also without chunks), Hit#categories, Result#category_list? (false for NOT_SEARCHED greetings), ReplyGenerator instructions/reply_rules/Trace#retrieved category_ids, ReplyValidator.instructions(categories:), KnowledgeIndexer.price_text (product text unchanged) and the retrieval jbuilder type category; updated flows.md section 5, code-map.md retrieval row and sequence-knowledge.mmd. domains.md and decisions/README.md unchanged. Reviewed source includes uncommitted merge changes.",
+      "reviewed_commit": "cff48b0101673d482688fec1cfbdfca088170111",
+      "source_count": 78,
+      "source_sha256": "a6ae88d841d7001eb95273f27d6d178dc6c0aad41ca01cd514a4d1befd235414"
     },
     "bookings": {
       "documents": [
@@ -51,10 +51,10 @@
         "access.md",
         "runtime.md"
       ],
-      "review_note": "Reviewed KnowledgeProductsPage category chips (new ProductCategoryFilter), category preset in ProductFormDialog.open, Manage categories and bulk Change category on the page, the aiAgentKnowledge client params and new en.json strings for #321. domains.md now mentions the category list behavior; access.md and runtime.md stay valid: same administrator-only AI Agent knowledge surface, no new route, store or runtime dependency. Reviewed source includes uncommitted branch changes.",
-      "reviewed_commit": "93af0eb535a87eefa75bc2da1eaaf1c2678756c3",
+      "review_note": "Reviewed RetrievalTestDialog.vue and en.json after merging main 3cb84d533a: source type category gets the label Product list by category, a note when the list is present, and no score line for a hit without score. No route, access or runtime change. Reviewed source includes uncommitted merge changes.",
+      "reviewed_commit": "cff48b0101673d482688fec1cfbdfca088170111",
       "source_count": 4631,
-      "source_sha256": "cb39458816c5eba929183229adcb3ac019442e751ee8fec3294851d85476e26e"
+      "source_sha256": "606c8f22ebf9d772112be15c8e28d78bc40c7530a32aec871c3f6723ee1e46da"
     },
     "identity": {
       "documents": [
@@ -74,10 +74,10 @@
         "code-map.md",
         "access.md"
       ],
-      "review_note": "Reviewed lib/redis/redis_keys.rb: only the new AI_AGENT_REPLY_TURN key (AI reply turn start per conversation, TTL = max wait). No messaging controller, model, event or delivery path changed, so domains/flows/code-map/access messaging mappings stay valid.",
-      "reviewed_commit": "98bc86bab154cbe88c2184ee2c500bbe371944e4",
+      "review_note": "Reviewed app/views/super_admin/ai_request_logs/_step.html.erb after merging main 3cb84d533a: a retrieval hit with categories (the product list by category) shows their names instead of chunkable type/id. Request log flow and access unchanged. Reviewed source includes uncommitted merge changes.",
+      "reviewed_commit": "cff48b0101673d482688fec1cfbdfca088170111",
       "source_count": 1080,
-      "source_sha256": "4c76f0122ea4734bcf83512d78ad9241bf708808f2c0f46d3db91f6a02a1ecde"
+      "source_sha256": "e85dcfc5184daa984d229a51ef557e6128e9111db741bf8784068ec5ed520d48"
     },
     "runtime": {
       "documents": [
@@ -85,10 +85,10 @@
         "runtime.md",
         "maintenance.md"
       ],
-      "review_note": "Reviewed config/database.yml pool = 2 x SIDEKIQ_CONCURRENCY (Sidekiq) or RAILS_MAX_THREADS (other processes) for the AI reply retrieval thread (#308, owner decision 2026-12-17). Updated runtime.md queue/pool paragraph. README.md and maintenance.md unchanged: no new process, service or maintenance step.",
-      "reviewed_commit": "98e47d489725b69b9eb8d35a034043afb6e8f762",
+      "review_note": "Reviewed config/locales/en.yml (one new Super Admin request log string, hits.categories) after merging main 3cb84d533a, whose config/database.yml pool change and runtime.md were reviewed in #308. No other runtime, deployment or maintenance change. Reviewed source includes uncommitted merge changes.",
+      "reviewed_commit": "cff48b0101673d482688fec1cfbdfca088170111",
       "source_count": 413,
-      "source_sha256": "be3e2579c7c1a27763389eaa0e36b73677bf5bbadf7c4f52610562bbafc2dd2e"
+      "source_sha256": "19212b56db9f11e1485c71ef53733638470842a35499e3ef7ff7c68954ddc707"
     }
   },
   "version": 1

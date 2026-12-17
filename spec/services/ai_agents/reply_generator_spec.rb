@@ -263,7 +263,7 @@ RSpec.describe AiAgents::ReplyGenerator do
           ['Kamu adalah asisten Grand Sehat.', "#{described_class::SCOPE_INSTRUCTIONS}#{ai_agent.business_scope}",
            'Current date and time: Thursday, 22 October 2026 10:00 (Asia/Jakarta)',
            "#{described_class::KNOWLEDGE_INSTRUCTIONS}\n<knowledge>\n[1] Jam buka: setiap hari 07.30 - 18.00\n</knowledge>",
-           AiAgents::ReplyValidator.instructions(variants: false), described_class::RESPONSE_INSTRUCTIONS].join("\n\n")
+           AiAgents::ReplyValidator.instructions(variants: false, categories: false), described_class::RESPONSE_INSTRUCTIONS].join("\n\n")
         )
       end
 
@@ -401,6 +401,36 @@ RSpec.describe AiAgents::ReplyGenerator do
             "- Keju: Price: IDR 27000.00; Stock: 0 (out of stock)\n</knowledge>"
           )
           expect(prompt).to include("#{AiAgents::ReplyValidator::INSTRUCTIONS}\n#{AiAgents::ReplyValidator::VARIANT_INSTRUCTIONS}")
+        end
+      end
+
+      context 'when the customer names a product category' do
+        let(:messages) { [{ role: :user, content: 'Ada layanan apa saja?' }] }
+        let(:reply_content) do
+          { decision: 'answer', sources: [1], messages: ['Layanan kami: Cuci Mobil Rp50.000 dan Spooring mulai Rp150.000.'] }.to_json
+        end
+
+        before do
+          services = create(:ai_agent_product_option, ai_agent: ai_agent, kind: 'category', name: 'Layanan')
+          create(:ai_agent_product, ai_agent: ai_agent, category: services, name: 'Cuci Mobil', price: 50_000)
+          create(:ai_agent_product, ai_agent: ai_agent, category: services, name: 'Spooring', price: 150_000, price_type: 'starting_from')
+        end
+
+        # The Context Limit of 1 goes to the list, so no chunk is sent with it.
+        it 'sends the list with its rules, tells the model to cite it, and checks the reply against it (AC5)' do
+          expect(reply.messages).to eq(['Layanan kami: Cuci Mobil Rp50.000 dan Spooring mulai Rp150.000.'])
+          expect(reply.trace.attributes).to include(reply_decision: 'answer', cited_ranks: [1], blocked_reason: nil)
+          expect(reply.trace.attributes[:retrieved]).to eq(
+            [{ chunk_id: nil, chunkable_type: 'AiAgent::ProductOption', chunkable_id: nil, rank: 1, score: nil, neighbor_of: nil,
+               category_ids: [AiAgent::ProductOption.find_by!(name: 'Layanan').id] }]
+          )
+          prompt = chat_requests.sole['messages'].first['content']
+          expect(prompt).to include(
+            "#{described_class::KNOWLEDGE_INSTRUCTIONS}\n<knowledge>\n" \
+            "[1] Product list by category:\nCategory: Layanan (2 active products, all listed)\n- Cuci Mobil (price: IDR 50000.00)\n" \
+            "- Spooring (price: starting from IDR 150000.00)\n</knowledge>\n\n#{AiAgents::CategoryListing::INSTRUCTIONS}"
+          )
+          expect(prompt).to include("#{AiAgents::ReplyValidator::INSTRUCTIONS}\n#{AiAgents::ReplyValidator::CATEGORY_INSTRUCTIONS}")
         end
       end
 

@@ -12,6 +12,9 @@ Regression evals for the AI Agent, run against a running app:
   web, searched on the web, or refused, and checks the scope check's decision and web query against it, the links of the
   reply, and, for the cases to search, whether a judge model finds the reply grounded and short. This is the gate of the
   web search work in `docs/ai-agent-web-search-decisions.md`.
+- **Product list by category** (issue #322): each case asks about a whole product category, or names none, and checks
+  that the prompt has the list of that category's products, that a strict reply cites it, names every product of a small
+  category and says that a large one has more, and never names a product outside its prompt or an archived one.
 - **Multi-chunk context** (issue #133): each case asks something whose answer is spread over consecutive chunks of one
   document, and checks which of its facts reached the reply model and whether the reply is complete. It is the baseline
   for sending the chunks next to the ones the search found (issue #134).
@@ -21,7 +24,8 @@ Run them before and after changes to behavior, models, chunking, or retrieval, a
 Promptfoo runs through `npx` with a pinned version, so nothing is added to the app's `package.json`. Every LLM call
 uses real tokens: one end-to-end run makes 47 agent calls plus 38 judge calls, and one Scope Compliance run makes 134
 agent calls plus 142 judge calls, one web search run makes 58 agent calls plus 26 judge calls, and one multi-chunk
-context run makes 26 agent calls plus 26 judge calls.
+context run makes 26 agent calls plus 26 judge calls, and one product list by category run makes 10 agent calls plus 4
+judge calls.
 
 ## Files
 
@@ -48,6 +52,8 @@ context run makes 26 agent calls plus 26 judge calls.
 | `promptfooconfig.variants.yaml`, `tests/v-variants.yaml` | Variable products eval: 10 cases (ambiguous, named variant, follow-up, simple control) on the `varian` agent, whether a reply asks for or names the variants when the customer did not say which one and never mixes the price, stock, or bonus of one variant with another (issue #237) |
 | `fixtures/bengkel-varian.json` | The strict car workshop agent without web search, with two variable products (oil with three variants of their own price, stock, and bonus, one Contact for Price, one out of stock; brake pads front and rear) and a simple product |
 | `promptfooconfig.katalog.yaml`, `tests/k-katalog.yaml` | Product catalog eval: 15 cases on the `katalog` agent covering pricing, stock, variants, and promotions linked to active or archived products (issues #242 and #286) |
+| `promptfooconfig.kategori.yaml`, `tests/l-kategori.yaml`, `lib/category-assertions.mjs` | Product list by category eval: 10 cases (complete, truncated, two categories, a product question naming its category, controls) on the `kategori` agent, with deterministic assertions over the list in the prompt, the citation of a strict reply, the products it names, and archived products (issue #322, see below) |
+| `fixtures/bengkel-kategori.json` | The strict car workshop agent without web search and Context Limit 8, with the categories Layanan (12 services), Oli (32 simple oils, a variable oil with an archived variant, and an archived oil, so more than the 30 products a list names), and Aki (3 batteries), and two products without a category |
 | `fixtures/bengkel-katalog.json` | The strict car workshop agent without web search, with a simple product for each price type, price units, stock 0 and not recorded, a variable product with distinct variant data, and promotions linked to an active battery and an archived clutch kit |
 | `promo-report.mjs` | Markdown summary of the promotion eval: the gate of issue #215 per agent, with the blocked rate against runs of main, and the failing cases |
 | `promo_probe.rb` | Live probe of the session limits of promotions through an API inbox on a clone (rails runner; see below) |
@@ -373,6 +379,25 @@ npx promptfoo@0.124.1 eval -c promptfooconfig.katalog.yaml --no-cache -o output/
   price types, the price units, and the bonus (a Contact for Price product without a price).
 - Price changes reach the AI before re-indexing does, because the retriever sends each product hit as the product is
   now. The playground cannot hold the index back, so check it by hand on a clone: stop Sidekiq, change a price, and ask.
+
+## Product list by category eval
+
+```bash
+node --env-file=.env setup.mjs bengkel-kategori.json
+npx promptfoo@0.124.1 eval -c promptfooconfig.kategori.yaml --no-cache -o output/kategori-1.json
+```
+
+- `setup.mjs` creates the categories the fixture names as options of the agent, like price units.
+- `metadata.categories` of a case is the title the list must have in the prompt (`Aki, Layanan` for two categories), or
+  null for a control, which must have no list. The `list` assertion also checks that a strict reply cites the list and
+  passes the reply check. `complete` checks that the reply names every product of `metadata.mustName`, and
+  `known_products` that each fixture product the reply names is in its prompt and that it names no archived oil or
+  variant.
+- An app without the list (before #322) fails `list` on every case that names a category and gets only the products
+  that rank within the Context Limit, so L-01 and L-02 miss services; the controls pass on both.
+- The gate of issue #322 is every case passing. On a clone of vynor-ce (keyword mode, `cx/gpt-6-luna`) it was 10/10 in
+  two runs (2026-12-17), against 4/10 on main 5de5e4b (only L-07 and the controls). On the turns that name a category, the
+  reply model read 2534 input tokens on average, 492 more than on main (2042); the other turns stayed at 1904.
 
 ## Multi-chunk context eval
 
