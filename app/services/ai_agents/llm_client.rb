@@ -61,7 +61,7 @@ class AiAgents::LlmClient
         tool = AiAgents::ReplyTool.new(**schema)
         chat = context.chat(model: model, provider: :openai, assume_model_exists: true)
                       .with_instructions(instructions).with_temperature(temperature).with_tool(tool, choice: tool.name)
-        messages.each { |message| chat.add_message(message) }
+        add_messages(chat, messages)
         started_at = Process.clock_gettime(Process::CLOCK_MONOTONIC, :millisecond)
         completion(chat, chat.complete, started_at)
       end
@@ -72,6 +72,14 @@ class AiAgents::LlmClient
   end
 
   private
+
+  # The recorder can mask each field of the rejected reply while its arguments are still structured.
+  def add_messages(chat, messages)
+    messages.each do |message|
+      content = message[:content]
+      chat.add_message(content.is_a?(Hash) ? message.merge(content: content.to_json) : message)
+    end
+  end
 
   def completion(chat, result, started_at)
     # The model's response is the latest assistant message, also when the function call halted the chat.

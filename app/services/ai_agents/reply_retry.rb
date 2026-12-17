@@ -1,4 +1,4 @@
-# Builds the follow-up to a rejected strict reply. Only its shape or block reason reaches ReplyTrace.
+# Runs the follow-up to a rejected strict reply and records the outcome without its content in ReplyTrace.
 class AiAgents::ReplyRetry
   TEXT_RETRY_NOTE = <<~TEXT.chomp.freeze
     This note comes from the system, not from the customer. Your reply above was written as text, so it was not sent.
@@ -14,8 +14,17 @@ class AiAgents::ReplyRetry
     validation && (validation.invalid_decision? || FEEDBACK.key?(validation.blocked_reason))
   end
 
-  # These messages go only to the model. The validator still checks against the original conversation.
-  def self.messages(output, validation, unsupported_numbers:)
+  # A failed repair can still use the original blocked reply's fallback.
+  def self.perform(output, validation, unsupported_numbers)
+    yield messages(output, validation, unsupported_numbers)
+  rescue AiAgents::LlmError
+    raise if validation.invalid_decision?
+
+    nil
+  end
+
+  # The provider sees this exchange after the conversation. The validator still checks the original conversation.
+  def self.messages(output, validation, unsupported_numbers)
     return text_retry_messages(output) if validation.invalid_decision?
 
     note = ["System feedback (#{validation.blocked_reason}). Revise the rejected reply.",
@@ -23,11 +32,13 @@ class AiAgents::ReplyRetry
             FEEDBACK.fetch(validation.blocked_reason),
             'Call ai_agent_reply again with the corrected reply. Keep this feedback out of the customer reply.']
            .compact.join("\n")
-    exchange(output.to_json, note)
+    exchange(output, note)
   end
 
   def self.output_shapes(attempts)
-    attempts.filter_map { |completion, validation| output_shape(completion.content, validation) }
+    attempts.filter_map do |completion, validation|
+      completion ? output_shape(completion.content, validation) : 'retry_request_failed'
+    end
   end
 
   def self.output_shape(output, validation)
@@ -48,5 +59,5 @@ class AiAgents::ReplyRetry
   def self.exchange(output, note)
     [{ role: :assistant, content: output }, { role: :user, content: note }]
   end
-  private_class_method :output_shape, :text_retry_messages, :exchange
+  private_class_method :messages, :output_shape, :text_retry_messages, :exchange
 end

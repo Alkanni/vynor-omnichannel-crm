@@ -7,10 +7,10 @@
         "code-map.md",
         "decisions/README.md"
       ],
-      "review_note": "Reviewed the working tree for #325 from ReplyJob and playground through ReplyGenerator, ReplyRetry, ReplyValidator, ActionSchema and RequestRecorder. Traced the shared retry deadline and final actions, the original validation evidence, per-attempt request logs and masked phone diagnostics. Updated the AI sequence and navigation, then inspected the rendered sequence.",
-      "reviewed_commit": "10c940725cd1b4d8ee9d2de13c0000760fb454b6",
+      "review_note": "Reviewed the #325 follow-up working tree from ReplyGenerator through ReplyRetry, ReplyValidator, LlmClient and RequestRecorder. Traced the configured fallback and failed-retry trace, both numeric checks, and structured log masking before provider serialization. Matched the diagram to the source and inspected the rendered retry and fallback sequence.",
+      "reviewed_commit": "7b9a0359a947e426a346c590dce3fc3e2e0e4b64",
       "source_count": 79,
-      "source_sha256": "50140f9a79530417802201d9ad9356e97c65d49f18125ec8b463352f5151bd05"
+      "source_sha256": "2f2661bbee37fcab17263caad15552f546b49e0d696d503432dc6903a253dd16"
     },
     "bookings": {
       "documents": [

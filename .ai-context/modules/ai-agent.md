@@ -4,7 +4,7 @@ Source baseline: `892b4e08081e78e8a20d743f998c13a0183fca96`. Navigation reviewed
 
 The fork AiAgent is independent of removed Enterprise Captain. The current map covers scope checks, retrieval, validation, actions, handoff, takeover/restore, product/promotion knowledge, bookings, request logs and provider boundaries. Follow the code traceability table and generated source-ai catalog for methods.
 
-Strict reply validation shares one deadline-bound retry across invalid decisions, missing sources, and unsupported numbers (#325). The request log records each attempt and its unsupported numbers. A final block uses the configured knowledge-gap message. [AI reply flow](../../docs/architecture/flows.md#4-ai-reply-refusal-and-handoff).
+Strict reply validation shares one deadline-bound retry across invalid decisions, missing sources, and unsupported numbers (#325). The request log can mask the structured retry arguments and records unsupported numbers from both numeric checks. A failed request to repair missing sources or unsupported numbers keeps the first validation block and the configured knowledge-gap fallback. [AI reply flow](../../docs/architecture/flows.md#4-ai-reply-refusal-and-handoff).
 
 After #254/#255, Behavior has no application character cap; other fields retain their validations. See the atlas domain guide for the model exemption and General page changes. This does not remove provider context limits.
 
