@@ -298,6 +298,36 @@ RSpec.describe AiAgents::ReplyGenerator do
         end
       end
 
+      context 'when the customer names a product category' do
+        let(:messages) { [{ role: :user, content: 'Ada layanan apa saja?' }] }
+        let(:reply_content) do
+          { decision: 'answer', sources: [1], messages: ['Layanan kami: Cuci Mobil Rp50.000 dan Spooring mulai Rp150.000.'] }.to_json
+        end
+
+        before do
+          services = create(:ai_agent_product_option, ai_agent: ai_agent, kind: 'category', name: 'Layanan')
+          create(:ai_agent_product, ai_agent: ai_agent, category: services, name: 'Cuci Mobil', price: 50_000)
+          create(:ai_agent_product, ai_agent: ai_agent, category: services, name: 'Spooring', price: 150_000, price_type: 'starting_from')
+        end
+
+        # The Context Limit of 1 goes to the list, so no chunk is sent with it.
+        it 'sends the list with its rules, tells the model to cite it, and checks the reply against it (AC5)' do
+          expect(reply.messages).to eq(['Layanan kami: Cuci Mobil Rp50.000 dan Spooring mulai Rp150.000.'])
+          expect(reply.trace.attributes).to include(reply_decision: 'answer', cited_ranks: [1], blocked_reason: nil)
+          expect(reply.trace.attributes[:retrieved]).to eq(
+            [{ chunk_id: nil, chunkable_type: 'AiAgent::ProductOption', chunkable_id: nil, rank: 1, score: nil, neighbor_of: nil,
+               category_ids: [AiAgent::ProductOption.find_by!(name: 'Layanan').id] }]
+          )
+          prompt = chat_requests.sole['messages'].first['content']
+          expect(prompt).to include(
+            "#{described_class::KNOWLEDGE_INSTRUCTIONS}\n<knowledge>\n" \
+            "[1] Product list by category:\nCategory: Layanan (2 active products, all listed)\n- Cuci Mobil (price: IDR 50000.00)\n" \
+            "- Spooring (price: starting from IDR 150000.00)\n</knowledge>\n\n#{AiAgents::CategoryListing::INSTRUCTIONS}"
+          )
+          expect(prompt).to include("#{AiAgents::ReplyValidator::INSTRUCTIONS}\n#{AiAgents::ReplyValidator::CATEGORY_INSTRUCTIONS}")
+        end
+      end
+
       context 'when the answer writes the [rank] of the knowledge it cites' do
         let(:reply_content) { { decision: 'answer', sources: [1], messages: ['Kami buka setiap hari pukul 07.30 - 18.00. [1]'] }.to_json }
         let(:reply) { travel_to(Time.utc(2026, 10, 22, 3, 0)) { described_class.new(ai_agent: ai_agent, messages: messages).perform } }

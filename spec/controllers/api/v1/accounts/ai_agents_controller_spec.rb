@@ -784,6 +784,21 @@ RSpec.describe 'AI Agents API', type: :request do
       expect(response.parsed_body['chunks'].pluck('score')).to match([nil, be > 0])
     end
 
+    it 'shows the product list of a category the question names as the last chunk, with its categories (AC7)' do
+      services = create(:ai_agent_product_option, ai_agent: ai_agent, kind: 'category', name: 'Layanan')
+      create(:ai_agent_product, ai_agent: ai_agent, category: services, name: 'Cuci Mobil', price: 50_000)
+
+      post url, params: { query: 'Ada layanan toko apa saja?' }, headers: admin.create_new_auth_token, as: :json
+
+      chunks = response.parsed_body['chunks']
+      expect(chunks.size).to eq(2)
+      expect(chunks.last).to eq(
+        'rank' => 2, 'score' => nil, 'distance' => nil, 'neighbor_of' => nil,
+        'content' => "Product list by category:\nCategory: Layanan (1 active product, all listed)\n- Cuci Mobil (price: IDR 50000.00)",
+        'source' => { 'id' => nil, 'type' => 'category', 'title' => 'Layanan' }
+      )
+    end
+
     it 'searches by embedding and keywords when an embedding model is set' do
       create(:installation_config, name: 'CAPTAIN_OPEN_AI_API_KEY', value: 'test-key')
       create(:installation_config, name: 'AI_AGENT_EMBEDDING_MODEL', value: 'text-embedding-3-small')

@@ -15,6 +15,19 @@ RSpec.describe AiAgents::ReplyValidator do
                         current_time: 'Current date and time: Tuesday, 3 November 2026 14:05 (Asia/Jakarta)').perform
   end
 
+  describe '.instructions' do
+    it 'adds the rules for variants and for the product list by category only when the knowledge has them' do
+      expect(described_class.instructions(variants: false, categories: false)).to eq(described_class::INSTRUCTIONS)
+      expect(described_class.instructions(variants: true, categories: false))
+        .to eq("#{described_class::INSTRUCTIONS}\n#{described_class::VARIANT_INSTRUCTIONS}")
+      expect(described_class.instructions(variants: false, categories: true))
+        .to eq("#{described_class::INSTRUCTIONS}\n#{described_class::CATEGORY_INSTRUCTIONS}")
+      expect(described_class.instructions(variants: true, categories: true)).to eq(
+        [described_class::INSTRUCTIONS, described_class::VARIANT_INSTRUCTIONS, described_class::CATEGORY_INSTRUCTIONS].join("\n")
+      )
+    end
+  end
+
   it 'passes an answer whose numbers are in the chunks it cites' do
     expect(result).to have_attributes(decision: 'answer', sources: [2], blocked_reason: nil)
     expect(result).not_to be_knowledge_gap

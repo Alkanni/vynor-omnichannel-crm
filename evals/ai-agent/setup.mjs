@@ -2,8 +2,9 @@
 // until their knowledge is indexed, and records their ids in .eval-agents.json for the providers. Only agents named
 // in those fixtures are replaced. A fixture's promotions (issue #214) name the products they apply to, and their dates
 // are days from today in the fixture's timezone (startsInDays, endsInDays; left out = no date), so a run on any day gets
-// the same active, scheduled, and archived promotions. A product or variant may name its price unit (`price_unit`), which
-// is created as an option of the agent, and be `archived` (issue #242). Products are archived after promotions are linked.
+// the same active, scheduled, and archived promotions. A product or variant may name its price unit (`price_unit`), and a
+// simple or variable product its category (`category`, issue #322), each created once as an option of the agent, and be
+// `archived` (issue #242). Products are archived after promotions are linked.
 // Usage: node --env-file=.env setup.mjs [toko-roti.json ...]
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -53,18 +54,26 @@ async function createAgent(fixture, { name, knowledge, settings }) {
       body: source,
     });
   }
-  const unitIds = {};
-  const withUnit = async ({ price_unit: unit, archived, ...fields }) => {
-    if (!unit) return fields;
-
-    unitIds[unit] ??= (
+  const optionIds = {};
+  const optionId = async (kind, optionName) => {
+    optionIds[`${kind}:${optionName}`] ??= (
       await appApi(`/ai_agents/${agent.id}/product_options`, {
         method: 'POST',
-        body: { kind: 'price_unit', name: unit },
+        body: { kind, name: optionName },
       })
     ).id;
-    return { ...fields, price_unit_id: unitIds[unit] };
+    return optionIds[`${kind}:${optionName}`];
   };
+  const withOptions = async ({
+    price_unit: unit,
+    category,
+    archived,
+    ...fields
+  }) => ({
+    ...fields,
+    ...(unit && { price_unit_id: await optionId('price_unit', unit) }),
+    ...(category && { category_id: await optionId('category', category) }),
+  });
   const archive = id =>
     appApi(`/ai_agents/${agent.id}/products/${id}/archive`, {
       method: 'POST',
@@ -75,9 +84,9 @@ async function createAgent(fixture, { name, knowledge, settings }) {
     const created = await appApi(`/ai_agents/${agent.id}/products`, {
       method: 'POST',
       body: {
-        ...(await withUnit(product)),
+        ...(await withOptions(product)),
         ...(variants.length && {
-          variants: await Promise.all(variants.map(withUnit)),
+          variants: await Promise.all(variants.map(withOptions)),
         }),
       },
     });

@@ -439,4 +439,50 @@ RSpec.describe AiAgents::KnowledgeRetriever do
 
     expect(described_class.new(ai_agent: ai_agent, messages: [{ role: :user, content: ' ' }]).perform.hits).to be_empty
   end
+
+  describe 'product list by category' do
+    let(:services) { create(:ai_agent_product_option, ai_agent: ai_agent, kind: 'category', name: 'Layanan') }
+    let(:list) { "Product list by category:\nCategory: Layanan (1 active product, all listed)\n- Cuci Mobil (price: IDR 50000.00)" }
+
+    before { create(:ai_agent_product, ai_agent: ai_agent, category: services, name: 'Cuci Mobil', price: 50_000) }
+
+    it 'sends the list of a named category as the last hit, in place of one chunk of the context limit, and logs its categories (Q4)' do
+      create(:installation_config, name: 'AI_AGENT_REQUEST_LOG_ENABLED', value: 'true')
+      best = create_chunk('Layanan servis apa saja tersedia')
+      create_chunk('Ada layanan cuci')
+
+      result = AiAgents::RequestRecorder.record(ai_agent: ai_agent, source: :playground, input: {}) do
+        described_class.new(ai_agent: ai_agent, messages: [{ role: :user, content: 'Ada layanan apa saja?' }]).perform
+      end
+
+      expect(result.hits.map(&:rank)).to eq([1, 2])
+      expect(result.hits.first.chunk).to eq(best)
+      expect(result.hits.last).to have_attributes(score: nil, neighbor_of: nil, categories: [services])
+      expect(result.hits.last.chunk).to have_attributes(new_record?: true, chunkable_type: 'AiAgent::ProductOption', content: list)
+      expect(result.category_list?).to be(true)
+      expect(AiAgent::RequestLog.sole.steps.last['output']['hits'].last)
+        .to include('rank' => 2, 'chunk_id' => nil, 'chunkable_type' => 'AiAgent::ProductOption', 'score' => nil, 'content' => list,
+                    'categories' => ['Layanan'])
+    end
+
+    it 'keeps the hits as they were when the message names no category (AC4)' do
+      chunks = [create_chunk('Cuci mobil setiap hari'), create_chunk('Harga cuci mobil')]
+
+      result = described_class.new(ai_agent: ai_agent, messages: [{ role: :user, content: 'Harga cuci mobil?' }]).perform
+
+      expect(result.hits.map(&:chunk)).to match_array(chunks)
+      expect(result.hits.map(&:categories)).to all(be_nil)
+      expect(result.category_list?).to be(false)
+    end
+
+    it 'sends the list before any chunk is indexed, without embedding the query' do
+      create(:installation_config, name: 'AI_AGENT_EMBEDDING_MODEL', value: 'text-embedding-3-small')
+
+      result = described_class.new(ai_agent: ai_agent, messages: [{ role: :user, content: 'Layanannya apa saja?' }], for_reply: true).perform
+
+      expect(result.hits.sole).to have_attributes(rank: 1, categories: [services])
+      expect(result.hits.sole.chunk.content).to eq(list)
+      expect(embedding_requests).to be_empty
+    end
+  end
 end

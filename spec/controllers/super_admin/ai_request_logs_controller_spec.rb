@@ -18,7 +18,9 @@ RSpec.describe 'Super Admin AI request logs', type: :request do
         output: { vectors: 1, dimensions: 1536 } },
       { step: 'retrieval', started_ms: 350, latency_ms: 20, input: { mode: 'hybrid', queries: ['harga kopi susu'] },
         output: { hits: [{ rank: 1, chunk_id: 7, chunkable_type: 'AiAgent::KnowledgeSource', chunkable_id: 3, score: 0.0325, distance: 0.2134,
-                           neighbor_of: nil, content: 'Kopi susu Rp18.000 per gelas' }] } },
+                           neighbor_of: nil, content: 'Kopi susu Rp18.000 per gelas' },
+                         { rank: 2, chunk_id: nil, chunkable_type: 'AiAgent::ProductOption', chunkable_id: nil, score: nil, distance: nil,
+                           neighbor_of: nil, content: 'Product list by category:', categories: %w[Kopi Teh] }] } },
       { step: 'web_search', started_ms: 370, latency_ms: 900, input: { provider: 'tavily', query: 'harga kopi susu', domains: nil },
         output: { status: 'ok', latency_ms: 880, cost_usd: 0.008,
                   results: [{ rank: 1, title: 'Daftar harga kopi', url: 'https://example.com/kopi', text: 'Harga kopi hari ini' }] } },
@@ -168,7 +170,7 @@ RSpec.describe 'Super Admin AI request logs', type: :request do
                                JSON.pretty_generate(['query: harga kopi susu']), JSON.pretty_generate(['Kopi susu harganya Rp18.000 kak']))
       expect(response.body).to include('https://example.com/kopi', 'Daftar harga kopi', '0.2134', '6000 input, 40 output, — cached input')
       expect(response.body).to include("href=\"/app/accounts/#{account.id}/conversations/#{conversation.display_id}\"")
-      expect(document.text.squish).to include('Reply trace ID 42')
+      expect(document.text.squish).to include('Reply trace ID 42', 'Product list by category: Kopi, Teh')
       expect(response.body).not_to include('<script>alert(1)</script>')
     end
 

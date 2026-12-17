@@ -7,10 +7,10 @@
         "code-map.md",
         "decisions/README.md"
       ],
-      "review_note": "Reviewed (uncommitted #306 working tree) ReplyJob#answerable? and ConversationSession#replied_to?: a message whose reply bubble carries ai_agent_reply_to is not answered again, checked before generation and before delivery. Updated flows.md AI paragraph, code-map incoming-AI row, and sequence-ai (recheck + already answered branch); rendered sequence-ai only.",
-      "reviewed_commit": "9cfd6287d5ba2543ca0756715a3a706b57351aa1",
-      "source_count": 76,
-      "source_sha256": "172c697e8db91a415bf6418c701a3167723b425793f7b590569d96709c4d2527"
+      "review_note": "Reviewed AiAgents::CategoryListing (new), KnowledgeRetriever#hits/#matched/#with_listing (Q4: the list takes one Context Limit place, last hit, also without chunks), Hit#categories, Result#category_list?, ReplyGenerator instructions/reply_rules/Trace#retrieved category_ids, ReplyValidator.instructions(categories:), KnowledgeIndexer.price_text (product text unchanged) and the retrieval jbuilder type category; updated flows.md section 5, code-map.md retrieval row and sequence-knowledge.mmd. domains.md and decisions/README.md unchanged: no new domain or boundary. Reviewed source includes uncommitted changes.",
+      "reviewed_commit": "5de5e4b386b425a8b42bbe13da60252450514b96",
+      "source_count": 77,
+      "source_sha256": "aa23cda352c42887d93ee77da49f2dfd77f1b9ba4fd97fcb5e48f5564251c918"
     },
     "bookings": {
       "documents": [
@@ -51,10 +51,10 @@
         "access.md",
         "runtime.md"
       ],
-      "review_note": "Reviewed KnowledgeProductsPage category chips (new ProductCategoryFilter), category preset in ProductFormDialog.open, Manage categories and bulk Change category on the page, the aiAgentKnowledge client params and new en.json strings for #321. domains.md now mentions the category list behavior; access.md and runtime.md stay valid: same administrator-only AI Agent knowledge surface, no new route, store or runtime dependency. Reviewed source includes uncommitted branch changes.",
-      "reviewed_commit": "93af0eb535a87eefa75bc2da1eaaf1c2678756c3",
+      "review_note": "Reviewed RetrievalTestDialog.vue and en.json: source type category gets the label Product list by category, a note when the list is present, and no score line for a hit without score. No route, access or runtime change. Reviewed source includes uncommitted changes.",
+      "reviewed_commit": "5de5e4b386b425a8b42bbe13da60252450514b96",
       "source_count": 4631,
-      "source_sha256": "cb39458816c5eba929183229adcb3ac019442e751ee8fec3294851d85476e26e"
+      "source_sha256": "606c8f22ebf9d772112be15c8e28d78bc40c7530a32aec871c3f6723ee1e46da"
     },
     "identity": {
       "documents": [
@@ -74,10 +74,10 @@
         "code-map.md",
         "access.md"
       ],
-      "review_note": "Reviewed lib/redis/redis_keys.rb: only the new AI_AGENT_REPLY_TURN key (AI reply turn start per conversation, TTL = max wait). No messaging controller, model, event or delivery path changed, so domains/flows/code-map/access messaging mappings stay valid.",
-      "reviewed_commit": "98bc86bab154cbe88c2184ee2c500bbe371944e4",
+      "review_note": "Reviewed app/views/super_admin/ai_request_logs/_step.html.erb: a retrieval hit with categories (the product list by category) shows their names instead of chunkable type/id. Request log flow and access unchanged; flows.md section 5 names the request log. Reviewed source includes uncommitted changes.",
+      "reviewed_commit": "5de5e4b386b425a8b42bbe13da60252450514b96",
       "source_count": 1080,
-      "source_sha256": "4c76f0122ea4734bcf83512d78ad9241bf708808f2c0f46d3db91f6a02a1ecde"
+      "source_sha256": "e85dcfc5184daa984d229a51ef557e6128e9111db741bf8784068ec5ed520d48"
     },
     "runtime": {
       "documents": [
@@ -85,10 +85,10 @@
         "runtime.md",
         "maintenance.md"
       ],
-      "review_note": "Reviewed config/routes.rb (one collection route products#bulk_update_category) and config/locales/en.yml (invalid_category and variant_category errors) for #321. README, runtime and maintenance stay valid: no process, dependency, deployment, environment or CI change. Reviewed source includes uncommitted branch changes.",
-      "reviewed_commit": "93af0eb535a87eefa75bc2da1eaaf1c2678756c3",
+      "review_note": "Reviewed config/locales/en.yml: one new Super Admin request log string (hits.categories). No runtime, deployment or maintenance change. Reviewed source includes uncommitted changes.",
+      "reviewed_commit": "5de5e4b386b425a8b42bbe13da60252450514b96",
       "source_count": 413,
-      "source_sha256": "bd74fca7532ec479a00378f89323b9c9b8ae5d4fccbb041787989badd1d5cc64"
+      "source_sha256": "3182a3027bd5e227bbe288c61b804cd328cfb6d398a16946dbb68f8ebe26f85e"
     }
   },
   "version": 1

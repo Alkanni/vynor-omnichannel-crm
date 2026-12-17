@@ -23,6 +23,10 @@
 # Only the latest customer message is searched (#300): earlier messages and agent replies stay out of the search, because
 # with them the results leaned toward the earlier topic. The model still gets the whole history, but a follow-up that
 # leaves out its subject ("How much for 4?") finds only what its own words match.
+#
+# When that message names a product category, the product list by category (see AiAgents::CategoryListing) is the last
+# hit, and it takes one of the Context Limit places, so the search finds one chunk fewer (#322). It is found even before
+# any chunk is indexed.
 class AiAgents::KnowledgeRetriever
   MAX_QUERY_CHARACTERS = 4_000
 
@@ -42,9 +46,10 @@ class AiAgents::KnowledgeRetriever
 
   # rank starts at 1 and orders the chunks in the prompt. score is the RRF score: higher is closer, and it says nothing
   # about relevance on its own. A chunk sent as the neighbor of a match (see AiAgents::ContextExpansion) has no score, and
-  # neighbor_of is the rank of that match.
-  Hit = Data.define(:chunk, :rank, :score, :neighbor_of) do
-    def initialize(chunk:, rank:, score:, neighbor_of: nil)
+  # neighbor_of is the rank of that match. The product list by category has no score either, and categories are the
+  # categories it lists; nil for every other hit.
+  Hit = Data.define(:chunk, :rank, :score, :neighbor_of, :categories) do
+    def initialize(chunk:, rank:, score:, neighbor_of: nil, categories: nil)
       super
     end
   end
@@ -60,6 +65,9 @@ class AiAgents::KnowledgeRetriever
     def promotion_hit = hits.find { |hit| hit.chunk.chunkable_type == AiAgent::Promotion.name }
 
     def offer = (hits.find { |hit| hit.rank == offer_rank } if offer_rank)
+
+    # Whether the hits have the product list by category (see AiAgents::CategoryListing).
+    def category_list? = hits.any?(&:categories)
 
     # The hit the search scored highest, else nil. Neighbors of the matches have no score (see AiAgents::ContextExpansion).
     def best_match = hits.select(&:score).max_by(&:score)
@@ -109,13 +117,26 @@ class AiAgents::KnowledgeRetriever
   # The request log gets the search after its embedding step, with the content of each chunk it found (see
   # AiAgents::RequestRecorder).
   def hits(embedding_model, queries)
-    chunks = searched_chunks(embedding_model)
-    return [] if queries.empty? || !chunks.exists?
+    return [] if queries.empty?
 
-    vector = query_vector(queries) if embedding_model
+    chunks = searched_chunks(embedding_model)
+    searchable = chunks.exists?
+    listing = AiAgents::CategoryListing.new(ai_agent: ai_agent, query: queries.sole).perform
+    return [] unless searchable || listing
+
+    vector = query_vector(queries) if embedding_model && searchable
     AiAgents::RequestRecorder.step(:retrieval, { mode: @mode, queries: queries }) do |step|
-      with_current_products(ranked(chunks, queries.sole, vector)).tap { |hits| step.output = { hits: hits.map { |hit| logged_hit(hit) } } }
+      with_listing(matched(chunks, queries.sole, vector, listing), listing).tap { |hits| step.output = { hits: hits.map { |hit| logged_hit(hit) } } }
     end
+  end
+
+  # The hits of the chunks the search finds, in the places of the Context Limit the product list by category leaves.
+  def matched(chunks, query, vector, listing)
+    with_current_products(ranked(chunks, query, vector, ai_agent.context_limit - (listing ? 1 : 0)))
+  end
+
+  def with_listing(hits, listing)
+    listing ? [*hits, Hit.new(chunk: listing.chunk, rank: hits.size + 1, score: nil, categories: listing.categories)] : hits
   end
 
   # nil for a reply whose embedding failed or was late; the request log keeps the error of the embedding step.
@@ -153,21 +174,24 @@ class AiAgents::KnowledgeRetriever
     ai_agent.products.effectively_active.includes(:brand, :category, :price_unit, variants: :price_unit).where(id: ids).index_by(&:id)
   end
 
-  def ranked(chunks, query, vector)
+  # limit: the places of the Context Limit left for the chunks.
+  def ranked(chunks, query, vector, limit)
     scored = fused(chunks, query, vector)
     promotions = scored.select { |chunk, _score| chunk.chunkable_type == AiAgent::Promotion.name }
-    matches = (scored - promotions.drop(1)).first(ai_agent.context_limit)
+    matches = (scored - promotions.drop(1)).first(limit)
     radius = ai_agent.context_expansion_radius
     return matches.map.with_index(1) { |(chunk, score), rank| Hit.new(chunk: chunk, rank: rank, score: score) } if radius.zero?
 
-    AiAgents::ContextExpansion.new(chunks: chunks, matches: matches, radius: radius, limit: ai_agent.context_limit).perform
+    AiAgents::ContextExpansion.new(chunks: chunks, matches: matches, radius: radius, limit: limit).perform
   end
 
-  # distance is the cosine distance of a chunk the embedding search found, nil for the others.
+  # distance is the cosine distance of a chunk the embedding search found, nil for the others. The product list by
+  # category also names its categories.
   def logged_hit(hit)
     chunk = hit.chunk
-    { rank: hit.rank, chunk_id: chunk.id, chunkable_type: chunk.chunkable_type, chunkable_id: chunk.chunkable_id, score: hit.score,
-      distance: chunk.attributes['neighbor_distance'], neighbor_of: hit.neighbor_of, content: chunk.content }
+    logged = { rank: hit.rank, chunk_id: chunk.id, chunkable_type: chunk.chunkable_type, chunkable_id: chunk.chunkable_id, score: hit.score,
+               distance: chunk.attributes['neighbor_distance'], neighbor_of: hit.neighbor_of, content: chunk.content }
+    hit.categories ? logged.merge(categories: hit.categories.map(&:name)) : logged
   end
 
   # A chunk scores weight / (RRF_K + rank) for each list it is in, so one found by both searches ranks above one found

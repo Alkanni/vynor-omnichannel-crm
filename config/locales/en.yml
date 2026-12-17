@@ -926,6 +926,7 @@ en:
           source: 'Source'
           content: 'Content'
           chunk: 'chunk %{id}'
+          categories: 'Product list by category: %{names}'
         results:
           rank: 'Rank'
           title: 'Title'

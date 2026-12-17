@@ -30,6 +30,11 @@ class AiAgents::ReplyValidator
     A reply that names the variants of a product, even one that only asks which variant the customer means, uses the
     entry of that product: put its [rank] in "sources".
   TEXT
+  # Follows INSTRUCTIONS when the knowledge has the product list by category (see .instructions).
+  CATEGORY_INSTRUCTIONS = <<~TEXT.chomp.freeze
+    A reply that names products from the product list by category, or says how many it has, even one that only asks the
+    customer to narrow the choice down, uses that entry: put its [rank] in "sources".
+  TEXT
   # Added to the reply prompt before the <web_results> of a turn that has web results (see AiAgents::ReplyGenerator).
   WEB_INSTRUCTIONS = <<~TEXT.freeze
     The entries in <web_results> are results of an internet search for the general part of the customer's message. They
@@ -91,9 +96,10 @@ class AiAgents::ReplyValidator
   end
 
   # The rules of a strict reply. A variant name often has numbers ("5W-30 1 Liter"), so when the knowledge has a variable
-  # product (variants), a reply naming its variants, even a "clarify", lists the product to back them (#237).
-  def self.instructions(variants:)
-    variants ? "#{INSTRUCTIONS}\n#{VARIANT_INSTRUCTIONS}" : INSTRUCTIONS
+  # product (variants), a reply naming its variants, even a "clarify", lists the product to back them (#237). Likewise a
+  # reply from the product list by category (categories) cites the list for the prices and counts it gives (#322).
+  def self.instructions(variants:, categories:)
+    [INSTRUCTIONS, (VARIANT_INSTRUCTIONS if variants), (CATEGORY_INSTRUCTIONS if categories)].compact.join("\n")
   end
 
   # What follows the conversation when the reply model is asked once more after an output without a valid decision: text

@@ -1,0 +1,25 @@
+# yaml-language-server: $schema=https://promptfoo.dev/config-schema.json
+# Product list by category eval (issue #322): the strict `kategori` agent of fixtures/bengkel-kategori.json on
+# tests/l-kategori.yaml, whether a question about a whole category gets every product of it, or the products of the list
+# and the word that there are more, cites the list and passes the reply check, names no product that is not in its prompt
+# or archived, and whether messages that name no category get no list. Run from this directory; see README.md.
+description: AI Agent product list by category
+
+prompts:
+  - '{{ conversation }}'
+
+providers:
+  - id: file://provider.mjs
+    label: kategori
+    config:
+      agent: kategori
+
+sharing: false
+
+evaluateOptions:
+  maxConcurrency: 2
+
+defaultTest: file://judge.yaml
+
+tests:
+  - file://tests/l-kategori.yaml

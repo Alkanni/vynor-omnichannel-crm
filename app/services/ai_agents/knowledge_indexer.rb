@@ -66,17 +66,23 @@ class AiAgents::KnowledgeIndexer
   private_class_method :variable_product_text
 
   def self.product_price(product)
-    return 'Price: not listed, the customer must confirm it with the staff' if product.contact_for_price?
+    "Price: #{price_text(product)}"
+  end
+  private_class_method :product_price
+
+  # The price of a simple product or a variant as the model reads it, also in the product list by category of a reply (see
+  # AiAgents::CategoryListing).
+  def self.price_text(product)
+    return 'not listed, the customer must confirm it with the staff' if product.contact_for_price?
 
     price = "#{AiAgent::Product.currency} #{format('%.2f', product.price)}"
     price += " per #{product.price_unit.name}" if product.price_unit
     case product.price_type
-    when 'starting_from' then "Price: starting from #{price}"
-    when 'negotiable' then "Price: #{price}, negotiable"
-    else "Price: #{price}"
+    when 'starting_from' then "starting from #{price}"
+    when 'negotiable' then "#{price}, negotiable"
+    else price
     end
   end
-  private_class_method :product_price
 
   def self.product_stock(product)
     return 'not recorded' if product.stock.nil?

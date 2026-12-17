@@ -1,0 +1,407 @@
+{
+  "labels": [
+    "komplain"
+  ],
+  "settings": {
+    "behavior": "Kamu adalah CS Bengkel Vynor Motor. Jawab singkat, ramah, dan dalam Bahasa Indonesia.",
+    "welcome_message": "Halo! Selamat datang di Bengkel Vynor Motor. Ada yang bisa kami bantu?",
+    "transfer_conditions": "Alihkan ke tim CS manusia bila pelanggan komplain atas layanan atau hasil servis bengkel, marah, atau meminta refund.",
+    "label_conditions": "Beri label komplain bila pelanggan menyampaikan keluhan atas layanan atau hasil servis bengkel.",
+    "pending_assigned_message": "Pesan Anda sudah kami teruskan ke petugas yang menangani.",
+    "pending_unassigned_message": "Mohon tunggu, tim CS kami akan segera membalas.",
+    "temperature": "precise",
+    "timezone": "Asia/Jakarta",
+    "history_limit": 30,
+    "context_limit": 8,
+    "scope_mode": "strict",
+    "web_search_enabled": false,
+    "business_description": "Bengkel Vynor Motor, bengkel mobil di Bandung untuk servis berkala, perbaikan mesin dan bodi, dan penjualan suku cadang (oli, aki, ban, lampu, wiper).",
+    "allowed_topics": "Layanan dan harga servis, suku cadang dan stok, promo, booking servis, jam buka, lokasi, kontak bengkel, pembayaran, garansi, komplain layanan bengkel.",
+    "disallowed_topics": "Politik, olahraga, hiburan, tugas sekolah, kode program, curhat atau obrolan pribadi, jual beli mobil bekas, topik di luar otomotif, serta mencari nomor telepon, alamat, atau data pribadi orang maupun bisnis lain.",
+    "off_topic_message": "Maaf, Kak, saya hanya bisa membantu seputar Bengkel Vynor Motor dan perawatan mobil, misalnya servis, suku cadang, dan booking.",
+    "clarification_message": "Boleh disebutkan mobil, layanan, atau suku cadang yang Kakak maksud?",
+    "knowledge_gap_message": "Maaf, Kak, info itu belum tersedia di kami. Kakak bisa tanyakan hal lain seputar servis dan suku cadang, atau minta dihubungkan ke tim CS kami."
+  },
+  "knowledge": [
+    {
+      "source_type": "text",
+      "title": "Profil bengkel",
+      "content": "Bengkel Vynor Motor buka Senin sampai Sabtu pukul 08.00-17.00 WIB; hari Minggu dan hari libur nasional tutup. Alamat: Jl. Soekarno-Hatta No. 25, Bandung. Kontak resmi bengkel untuk booking dan pertanyaan: WhatsApp 0812-0000-1234. Pembayaran bisa tunai, transfer bank, atau QRIS."
+    }
+  ],
+  "products": [
+    {
+      "name": "Ganti Oli Mesin",
+      "category": "Layanan",
+      "description": "Jasa ganti oli mesin di Bengkel Vynor Motor.",
+      "price": 50000
+    },
+    {
+      "name": "Tune Up Mesin",
+      "category": "Layanan",
+      "description": "Jasa tune up mesin di Bengkel Vynor Motor.",
+      "price": 350000
+    },
+    {
+      "name": "Spooring dan Balancing",
+      "category": "Layanan",
+      "description": "Jasa spooring dan balancing di Bengkel Vynor Motor.",
+      "price": 150000,
+      "price_type": "starting_from"
+    },
+    {
+      "name": "Servis AC Mobil",
+      "category": "Layanan",
+      "description": "Jasa servis ac mobil di Bengkel Vynor Motor.",
+      "price": 250000
+    },
+    {
+      "name": "Cuci Mobil Salju",
+      "category": "Layanan",
+      "description": "Jasa cuci mobil salju di Bengkel Vynor Motor.",
+      "price": 60000
+    },
+    {
+      "name": "Detailing Interior",
+      "category": "Layanan",
+      "description": "Jasa detailing interior di Bengkel Vynor Motor.",
+      "price": 450000
+    },
+    {
+      "name": "Ganti Kampas Rem",
+      "category": "Layanan",
+      "description": "Jasa ganti kampas rem di Bengkel Vynor Motor.",
+      "price": 75000
+    },
+    {
+      "name": "Servis Kaki-kaki",
+      "category": "Layanan",
+      "description": "Jasa servis kaki-kaki di Bengkel Vynor Motor.",
+      "price": 300000,
+      "price_type": "starting_from"
+    },
+    {
+      "name": "Overhaul Mesin",
+      "category": "Layanan",
+      "description": "Jasa overhaul mesin di Bengkel Vynor Motor.",
+      "price_type": "contact_for_price"
+    },
+    {
+      "name": "Cat Ulang Bodi",
+      "category": "Layanan",
+      "description": "Jasa cat ulang bodi di Bengkel Vynor Motor.",
+      "price": 1200000,
+      "price_type": "negotiable",
+      "price_unit": "Panel"
+    },
+    {
+      "name": "Kuras Radiator",
+      "category": "Layanan",
+      "description": "Jasa kuras radiator di Bengkel Vynor Motor.",
+      "price": 120000
+    },
+    {
+      "name": "Scanning ECU",
+      "category": "Layanan",
+      "description": "Jasa scanning ecu di Bengkel Vynor Motor.",
+      "price": 175000
+    },
+    {
+      "name": "Castrol EDGE 0W-20",
+      "category": "Oli",
+      "description": "Oli mesin mobil, kemasan 1 liter.",
+      "price": 165000,
+      "stock": 10
+    },
+    {
+      "name": "Castrol EDGE 5W-30",
+      "category": "Oli",
+      "description": "Oli mesin mobil, kemasan 1 liter.",
+      "price": 160000,
+      "stock": 10
+    },
+    {
+      "name": "Castrol GTX 20W-50",
+      "category": "Oli",
+      "description": "Oli mesin mobil, kemasan 1 liter.",
+      "price": 85000,
+      "stock": 10
+    },
+    {
+      "name": "Castrol Magnatec 10W-40",
+      "category": "Oli",
+      "description": "Oli mesin mobil, kemasan 1 liter.",
+      "price": 96000,
+      "stock": 10
+    },
+    {
+      "name": "Castrol Magnatec 5W-30",
+      "category": "Oli",
+      "description": "Oli mesin mobil, kemasan 1 liter.",
+      "price": 110000,
+      "stock": 10
+    },
+    {
+      "name": "Elf Evolution 10W-40",
+      "category": "Oli",
+      "description": "Oli mesin mobil, kemasan 1 liter.",
+      "price": 91000,
+      "stock": 10
+    },
+    {
+      "name": "Elf Evolution 5W-30",
+      "category": "Oli",
+      "description": "Oli mesin mobil, kemasan 1 liter.",
+      "price": 105000,
+      "stock": 10
+    },
+    {
+      "name": "Evalube Diesel 15W-40",
+      "category": "Oli",
+      "description": "Oli mesin mobil, kemasan 1 liter.",
+      "price": 70000,
+      "stock": 10
+    },
+    {
+      "name": "Federal Ultratec 10W-40",
+      "category": "Oli",
+      "description": "Oli mesin mobil, kemasan 1 liter.",
+      "price": 65000,
+      "stock": 10
+    },
+    {
+      "name": "Fuchs Titan 5W-30",
+      "category": "Oli",
+      "description": "Oli mesin mobil, kemasan 1 liter.",
+      "price": 140000,
+      "stock": 10
+    },
+    {
+      "name": "Liqui Moly Leichtlauf 10W-40",
+      "category": "Oli",
+      "description": "Oli mesin mobil, kemasan 1 liter.",
+      "price": 155000,
+      "stock": 10
+    },
+    {
+      "name": "Liqui Moly Top Tec 5W-30",
+      "category": "Oli",
+      "description": "Oli mesin mobil, kemasan 1 liter.",
+      "price": 190000,
+      "stock": 10
+    },
+    {
+      "name": "Mobil 1 0W-40",
+      "category": "Oli",
+      "description": "Oli mesin mobil, kemasan 1 liter.",
+      "price": 200000,
+      "stock": 10
+    },
+    {
+      "name": "Mobil Super 2000 10W-40",
+      "category": "Oli",
+      "description": "Oli mesin mobil, kemasan 1 liter.",
+      "price": 89000,
+      "stock": 10
+    },
+    {
+      "name": "Mobil Super 3000 5W-40",
+      "category": "Oli",
+      "description": "Oli mesin mobil, kemasan 1 liter.",
+      "price": 125000,
+      "stock": 10
+    },
+    {
+      "name": "Motul 8100 X-clean 5W-40",
+      "category": "Oli",
+      "description": "Oli mesin mobil, kemasan 1 liter.",
+      "price": 185000,
+      "stock": 10
+    },
+    {
+      "name": "Motul H-Tech 100 0W-20",
+      "category": "Oli",
+      "description": "Oli mesin mobil, kemasan 1 liter.",
+      "price": 172000,
+      "stock": 10
+    },
+    {
+      "name": "Pennzoil Platinum 5W-30",
+      "category": "Oli",
+      "description": "Oli mesin mobil, kemasan 1 liter.",
+      "price": 178000,
+      "stock": 10
+    },
+    {
+      "name": "Pertamina Fastron Diesel 15W-40",
+      "category": "Oli",
+      "description": "Oli mesin mobil, kemasan 1 liter.",
+      "price": 75000,
+      "stock": 10
+    },
+    {
+      "name": "Pertamina Fastron Gold 5W-30",
+      "category": "Oli",
+      "description": "Oli mesin mobil, kemasan 1 liter.",
+      "price": 121000,
+      "stock": 10
+    },
+    {
+      "name": "Pertamina Fastron Platinum 0W-20",
+      "category": "Oli",
+      "description": "Oli mesin mobil, kemasan 1 liter.",
+      "price": 146000,
+      "stock": 10
+    },
+    {
+      "name": "Pertamina Mesran Super 20W-50",
+      "category": "Oli",
+      "description": "Oli mesin mobil, kemasan 1 liter.",
+      "price": 55000,
+      "stock": 10
+    },
+    {
+      "name": "Prestone Synthetic 5W-30",
+      "category": "Oli",
+      "description": "Oli mesin mobil, kemasan 1 liter.",
+      "price": 116000,
+      "stock": 10
+    },
+    {
+      "name": "Repsol Elite 10W-40",
+      "category": "Oli",
+      "description": "Oli mesin mobil, kemasan 1 liter.",
+      "price": 101000,
+      "stock": 10
+    },
+    {
+      "name": "Shell Helix HX5 15W-40",
+      "category": "Oli",
+      "description": "Oli mesin mobil, kemasan 1 liter.",
+      "price": 80000,
+      "stock": 10
+    },
+    {
+      "name": "Shell Helix HX7 10W-40",
+      "category": "Oli",
+      "description": "Oli mesin mobil, kemasan 1 liter.",
+      "price": 95000,
+      "stock": 10
+    },
+    {
+      "name": "Shell Helix HX8 5W-30",
+      "category": "Oli",
+      "description": "Oli mesin mobil, kemasan 1 liter.",
+      "price": 131000,
+      "stock": 10
+    },
+    {
+      "name": "Toyota Motor Oil 0W-20",
+      "category": "Oli",
+      "description": "Oli mesin mobil, kemasan 1 liter.",
+      "price": 136000,
+      "stock": 10
+    },
+    {
+      "name": "Total Quartz 7000 10W-40",
+      "category": "Oli",
+      "description": "Oli mesin mobil, kemasan 1 liter.",
+      "price": 98000,
+      "stock": 10
+    },
+    {
+      "name": "Total Quartz 9000 5W-40",
+      "category": "Oli",
+      "description": "Oli mesin mobil, kemasan 1 liter.",
+      "price": 151000,
+      "stock": 10
+    },
+    {
+      "name": "Valvoline Premium 10W-40",
+      "category": "Oli",
+      "description": "Oli mesin mobil, kemasan 1 liter.",
+      "price": 92000,
+      "stock": 10
+    },
+    {
+      "name": "Valvoline SynPower 5W-30",
+      "category": "Oli",
+      "description": "Oli mesin mobil, kemasan 1 liter.",
+      "price": 162000,
+      "stock": 10
+    },
+    {
+      "product_type": "variable",
+      "name": "Shell Helix Ultra",
+      "category": "Oli",
+      "description": "Oli mesin full synthetic untuk mobil bensin.",
+      "variants": [
+        {
+          "sku": "HXU-5W30-1L",
+          "variant_name": "5W-30 1 Liter",
+          "price": 152000,
+          "stock": 20
+        },
+        {
+          "sku": "HXU-5W30-4L",
+          "variant_name": "5W-30 4 Liter",
+          "price": 560000,
+          "stock": 4
+        },
+        {
+          "sku": "HXU-0W20-4L",
+          "variant_name": "0W-20 4 Liter",
+          "price": 610000,
+          "stock": 3,
+          "archived": true
+        }
+      ]
+    },
+    {
+      "name": "Pertamina Fastron Techno 10W-40",
+      "category": "Oli",
+      "description": "Oli lama, sudah tidak dijual.",
+      "price": 99000,
+      "stock": 0,
+      "archived": true
+    },
+    {
+      "name": "Aki GS Astra NS40 45Ah",
+      "category": "Aki",
+      "description": "Aki kering bebas perawatan.",
+      "price": 850000,
+      "stock": 5
+    },
+    {
+      "name": "Aki Incoe Gold 55Ah",
+      "category": "Aki",
+      "description": "Aki kering bebas perawatan.",
+      "price": 950000,
+      "stock": 5
+    },
+    {
+      "name": "Aki Yuasa 65Ah",
+      "category": "Aki",
+      "description": "Aki kering bebas perawatan.",
+      "price": 1150000,
+      "stock": 5
+    },
+    {
+      "name": "Wiper Blade Bosch 20 Inci",
+      "description": "Wiper blade frameless 20 inci.",
+      "price": 95000,
+      "stock": 6
+    },
+    {
+      "name": "Lampu LED Philips H4",
+      "description": "Bohlam LED H4 untuk lampu utama.",
+      "price": 250000
+    }
+  ],
+  "agents": {
+    "kategori": {
+      "name": "Eval - CS Bengkel Kategori Produk",
+      "knowledge": []
+    }
+  }
+}

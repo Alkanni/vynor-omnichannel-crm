@@ -8,6 +8,8 @@ After #254/#255, Behavior has no application character cap; other fields retain 
 
 The [catalog lifecycle and spreadsheet map](../../docs/architecture/flows.md#catalog-spreadsheet-exchange) covers conversion, variant moves, import preview/history and Smart Export. The [catalog rollout guide](../../docs/ai-agent-product-catalog-rollout.md) records the schema changes and release evaluation.
 
+When the latest customer message names a product category, retrieval adds the list of that category's active products, rendered at reply time, in one Context Limit place (#322). See [knowledge retrieval](../../docs/architecture/flows.md#5-knowledge-processing-and-retrieval).
+
 The AI can use a promotion with no product links or at least one effectively active linked product. Archiving every linked product excludes the promotion from retrieval and proactive offers before the index is refreshed. Restoring a linked product makes the promotion eligible again. See [promotion knowledge](../../docs/architecture/flows.md#product-lifecycle-and-promotion-knowledge).
 
 - [Current guide](../../docs/architecture/flows.md)

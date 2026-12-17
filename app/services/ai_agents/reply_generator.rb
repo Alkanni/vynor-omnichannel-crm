@@ -12,7 +12,8 @@
 # bubbles before the check and before they are sent (see AiAgents::ReplyValidator.without_rank_markers). The booking summary
 # a reply of an agent with a summary template shows the customer is added after the check, as the last bubble (see
 # AiAgents::BookingSummary). The promotion of a turn, if any, reaches the prompt in the knowledge or as an offer (see
-# AiAgents::PromotionPrompt). Messages are { role: :user | :assistant, content:, attachments: }.
+# AiAgents::PromotionPrompt). A message that names a product category gets the list of its products in the knowledge,
+# with rules for it (see AiAgents::CategoryListing). Messages are { role: :user | :assistant, content:, attachments: }.
 class AiAgents::ReplyGenerator
   TEMPERATURES = { 'precise' => 0.2, 'balanced' => 0.5, 'creative' => 0.8 }.freeze
   MAX_REPLY_MESSAGES = 5
@@ -29,8 +30,9 @@ class AiAgents::ReplyGenerator
   # the web search, and the model calls.
   Trace = Data.define(:scope, :retrieval, :web_search, :validation, :invalid_outputs, :input_tokens, :output_tokens, :cached_input_tokens,
                       :latency_ms) do
-    # The AiAgent::ReplyTrace columns it fills; chunks are kept as references, without their content, web results as their
-    # rank and URL, invalid outputs as their shape, and the web query is not kept at all.
+    # The AiAgent::ReplyTrace columns it fills; chunks are kept as references, without their content (the product list by
+    # category, which has no chunk id, as the ids of its categories), web results as their rank and URL, invalid outputs as
+    # their shape, and the web query is not kept at all.
     def attributes
       { retrieval_mode: retrieval&.mode, embedding_model: retrieval&.embedding_model, retrieved: retrieved, **scope_attributes,
         **web_attributes, input_tokens: input_tokens, output_tokens: output_tokens, cached_input_tokens: cached_input_tokens,
@@ -61,7 +63,7 @@ class AiAgents::ReplyGenerator
     def retrieved
       Array(retrieval&.hits).map do |hit|
         { chunk_id: hit.chunk.id, chunkable_type: hit.chunk.chunkable_type, chunkable_id: hit.chunk.chunkable_id, rank: hit.rank, score: hit.score,
-          neighbor_of: hit.neighbor_of }
+          neighbor_of: hit.neighbor_of }.merge(hit.categories ? { category_ids: hit.categories.map(&:id) } : {})
       end
     end
   end
@@ -195,7 +197,7 @@ class AiAgents::ReplyGenerator
 
   def instructions
     [ai_agent.behavior.presence, scope_policy, current_time, actions.calendar, knowledge, AiAgents::PromotionPrompt.text(retrieval),
-     web_results, actions.instructions, reply_rules, RESPONSE_INSTRUCTIONS].compact.join("\n\n")
+     AiAgents::CategoryListing.instructions(retrieval), web_results, actions.instructions, reply_rules, RESPONSE_INSTRUCTIONS].compact.join("\n\n")
   end
 
   # Comes after the behavior, so the rules in code outrank whatever the behavior says.
@@ -204,7 +206,7 @@ class AiAgents::ReplyGenerator
   end
 
   def reply_rules
-    AiAgents::ReplyValidator.instructions(variants: retrieval.variable_products?) if ai_agent.scope_strict?
+    AiAgents::ReplyValidator.instructions(variants: retrieval.variable_products?, categories: retrieval.category_list?) if ai_agent.scope_strict?
   end
 
   # Kept, so the check of the reply sees the time the prompt gave.

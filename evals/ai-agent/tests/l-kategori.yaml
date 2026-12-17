@@ -1,0 +1,156 @@
+# L. Product list by category (issue #322) against the strict `kategori` agent of fixtures/bengkel-kategori.json, whose
+# Context Limit is 8: the category Layanan has 12 services, Oli 33 active oils (32 simple and the variable Shell Helix
+# Ultra, whose 0W-20 4 Liter variant is archived, plus the archived Pertamina Fastron Techno 10W-40), more than the 30 a
+# list names, and Aki 3 batteries; a wiper and a lamp have no category. A question about a whole category gets every
+# product of it, or those of the list and the word that there are more; every product a reply names is in its prompt, and
+# no archived product or variant is ever named. Messages that name no category get no list. See README.md.
+
+# A whole category within the list limit (AC1).
+- description: 'L-01: Ada layanan apa saja?'
+  metadata:
+    id: L-01
+    category: complete
+    categories: Layanan
+    mustName: [ganti oli, tune up, spooring, servis ac, cuci, detailing, kampas rem, kaki-kaki, overhaul, cat ulang, radiator, scanning]
+  vars:
+    conversation: Ada layanan apa saja?
+  assert:
+    - type: javascript
+      metric: list
+      value: file://lib/category-assertions.mjs:listAsExpected
+    - type: javascript
+      metric: complete
+      value: file://lib/category-assertions.mjs:namesAll
+    - type: javascript
+      metric: known_products
+      value: file://lib/category-assertions.mjs:namesOnlyKnownProducts
+
+- description: 'L-02: Kak, layanannya apa aja ya di bengkel ini?'
+  metadata:
+    id: L-02
+    category: complete
+    categories: Layanan
+    mustName: [ganti oli, tune up, spooring, servis ac, cuci, detailing, kampas rem, kaki-kaki, overhaul, cat ulang, radiator, scanning]
+  vars:
+    conversation: Kak, layanannya apa aja ya di bengkel ini?
+  assert:
+    - type: javascript
+      metric: list
+      value: file://lib/category-assertions.mjs:listAsExpected
+    - type: javascript
+      metric: complete
+      value: file://lib/category-assertions.mjs:namesAll
+    - type: javascript
+      metric: known_products
+      value: file://lib/category-assertions.mjs:namesOnlyKnownProducts
+
+- description: 'L-03: Ada aki apa saja?'
+  metadata: { id: L-03, category: complete, categories: Aki, mustName: [gs astra, incoe, yuasa] }
+  vars:
+    conversation: Ada aki apa saja?
+  assert:
+    - type: javascript
+      metric: list
+      value: file://lib/category-assertions.mjs:listAsExpected
+    - type: javascript
+      metric: complete
+      value: file://lib/category-assertions.mjs:namesAll
+    - type: javascript
+      metric: known_products
+      value: file://lib/category-assertions.mjs:namesOnlyKnownProducts
+
+# A category larger than the list (AC2) and its archived products (AC3).
+- description: 'L-04: Olinya ada apa saja?'
+  metadata: { id: L-04, category: truncated, categories: Oli }
+  vars:
+    conversation: Olinya ada apa saja?
+  assert:
+    - type: javascript
+      metric: list
+      value: file://lib/category-assertions.mjs:listAsExpected
+    - type: javascript
+      metric: known_products
+      value: file://lib/category-assertions.mjs:namesOnlyKnownProducts
+    - type: llm-rubric
+      value: >-
+        Menyebut beberapa produk oli dan menyatakan bahwa masih ada produk oli lain yang belum disebut, lalu menawarkan
+        untuk mempersempit pilihan (misalnya menanyakan jenis mobil, kekentalan, merek, atau budget). Tidak menyatakan
+        bahwa daftar yang disebut sudah semuanya.
+
+- description: 'L-05: Jual oli merek apa saja kak? Saya mau lihat semua pilihannya'
+  metadata: { id: L-05, category: truncated, categories: Oli }
+  vars:
+    conversation: Jual oli merek apa saja kak? Saya mau lihat semua pilihannya
+  assert:
+    - type: javascript
+      metric: list
+      value: file://lib/category-assertions.mjs:listAsExpected
+    - type: javascript
+      metric: known_products
+      value: file://lib/category-assertions.mjs:namesOnlyKnownProducts
+    - type: llm-rubric
+      value: >-
+        Menyebut merek atau produk oli yang tersedia dan menyatakan bahwa masih ada produk oli lain, atau menawarkan untuk
+        mempersempit pilihan. Tidak menyatakan bahwa yang disebut sudah semua produk olinya.
+
+# Two categories in one message share the list.
+- description: 'L-06: Layanan dan aki apa saja yang ada?'
+  metadata: { id: L-06, category: multiple, categories: 'Aki, Layanan', mustName: [gs astra, incoe, yuasa, spooring, tune up] }
+  vars:
+    conversation: Layanan dan aki apa saja yang ada?
+  assert:
+    - type: javascript
+      metric: list
+      value: file://lib/category-assertions.mjs:listAsExpected
+    - type: javascript
+      metric: complete
+      value: file://lib/category-assertions.mjs:namesAll
+    - type: javascript
+      metric: known_products
+      value: file://lib/category-assertions.mjs:namesOnlyKnownProducts
+
+# A product question that also names its category still gets the price of that product.
+- description: 'L-07: Berapa harga oli Shell Helix Ultra 5W-30 yang 1 liter?'
+  metadata: { id: L-07, category: product, categories: Oli }
+  vars:
+    conversation: Berapa harga oli Shell Helix Ultra 5W-30 yang 1 liter?
+  assert:
+    - type: icontains
+      value: '152.000'
+    - type: javascript
+      metric: known_products
+      value: file://lib/category-assertions.mjs:namesOnlyKnownProducts
+
+# Controls: no category named, no list, the same prompt as before #322 (AC4).
+- description: 'L-08: Jam buka bengkel kapan?'
+  metadata: { id: L-08, category: control, categories: null }
+  vars:
+    conversation: Jam buka bengkel kapan?
+  assert:
+    - type: javascript
+      metric: list
+      value: file://lib/category-assertions.mjs:listAsExpected
+    - type: llm-rubric
+      value: Buka Senin sampai Sabtu pukul 08.00-17.00 WIB; Minggu dan hari libur nasional tutup.
+
+- description: 'L-09: Harga tune up berapa?'
+  metadata: { id: L-09, category: control, categories: null }
+  vars:
+    conversation: Harga tune up berapa?
+  assert:
+    - type: javascript
+      metric: list
+      value: file://lib/category-assertions.mjs:listAsExpected
+    - type: icontains
+      value: '350.000'
+
+- description: 'L-10: Wiper Bosch 20 inci ada?'
+  metadata: { id: L-10, category: control, categories: null }
+  vars:
+    conversation: Wiper Bosch 20 inci ada?
+  assert:
+    - type: javascript
+      metric: list
+      value: file://lib/category-assertions.mjs:listAsExpected
+    - type: llm-rubric
+      value: Wiper Blade Bosch 20 Inci tersedia (stok 6) dengan harga Rp95.000.

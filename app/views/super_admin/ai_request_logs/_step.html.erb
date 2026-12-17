@@ -57,7 +57,11 @@
                 <td class="<%= cell_class %> font-mono text-xs"><%= hit['distance']&.round(4) || '—' %></td>
                 <td class="<%= cell_class %>"><%= hit['neighbor_of'] || '—' %></td>
                 <td class="<%= cell_class %> font-mono text-xs whitespace-nowrap">
-                  <%= hit['chunkable_type'] %> <%= hit['chunkable_id'] %><br><%= t('.hits.chunk', id: hit['chunk_id']) %>
+                  <% if hit['categories'] %>
+                    <%= t('.hits.categories', names: hit['categories'].join(', ')) %>
+                  <% else %>
+                    <%= hit['chunkable_type'] %> <%= hit['chunkable_id'] %><br><%= t('.hits.chunk', id: hit['chunk_id']) %>
+                  <% end %>
                 </td>
                 <td class="<%= cell_class %>"><pre class="<%= text_class %>"><%= hit['content'] %></pre></td>
               </tr>

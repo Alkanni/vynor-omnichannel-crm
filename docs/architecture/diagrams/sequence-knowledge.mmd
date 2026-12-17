@@ -17,4 +17,7 @@ sequenceDiagram
   Note over I,D: Failed processing sources excluded, training errors recorded
   R->>D: Search eligible chunks using keyword / hybrid ranking
   R->>R: Expand context, refresh active product text
+  opt Latest message names a product category
+    R->>R: Render active products of the category as the last hit (one Context Limit place)
+  end
   R-->>A: Retrieval test / context used by reply path

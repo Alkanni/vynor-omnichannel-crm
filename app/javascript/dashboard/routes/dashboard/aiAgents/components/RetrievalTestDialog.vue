@@ -61,7 +61,11 @@ const sourceTypeLabels = computed(() => ({
   qa: t('AI_AGENTS.KNOWLEDGE.TABS.QA'),
   product: t('AI_AGENTS.KNOWLEDGE.TABS.PRODUCT'),
   promotion: t('AI_AGENTS.KNOWLEDGE.TABS.PROMOTION'),
+  category: t('AI_AGENTS.KNOWLEDGE.RETRIEVAL_TEST.CATEGORY_LIST'),
 }));
+const hasCategoryList = computed(() =>
+  result.value.chunks.some(chunk => chunk.source.type === 'category')
+);
 const modeDescription = computed(() =>
   result.value.mode === 'hybrid'
     ? t('AI_AGENTS.KNOWLEDGE.RETRIEVAL_TEST.MODE_HYBRID', {
@@ -235,6 +239,9 @@ defineExpose({ open });
             })
           }}
         </p>
+        <p v-if="hasCategoryList">
+          {{ t('AI_AGENTS.KNOWLEDGE.RETRIEVAL_TEST.CATEGORY_LIST_NOTE') }}
+        </p>
       </div>
       <p
         v-if="!result.chunks.length"
@@ -277,7 +284,7 @@ defineExpose({ open });
               }}
             </span>
             <span
-              v-else
+              v-else-if="chunk.score !== null"
               class="shrink-0 tabular-nums text-label-small text-n-slate-11"
             >
               {{
