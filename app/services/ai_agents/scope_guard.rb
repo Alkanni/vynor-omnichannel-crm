@@ -1,8 +1,8 @@
-# The scope check of a strict agent (see AiAgent#scope_strict?): before the knowledge search, a model call of its own
+# The scope check of a strict agent (see AiAgent#scope_strict?): while the knowledge is searched, a model call of its own
 # classifies the latest customer turn against the Business Scope Policy. It sees the policy and the last few messages as
 # data, but no knowledge, behavior, or actions, and it can only answer with one of DECISIONS. AiAgents::ReplyGenerator
 # answers the decisions in REPLY_ATTRIBUTES with the agent's own text; the others go on to the reply model, where the
-# transfer conditions stay the only handoff trigger, and a GREETING gets there without the knowledge search and the web
+# transfer conditions stay the only handoff trigger, and a GREETING gets there without the knowledge found and the web
 # search (see Result#greeting?).
 # For an agent with web search (see AiAgent#web_search?), the check also writes the query to search the web with, if the
 # turn needs one, under the rules of docs/ai-agent-web-search-decisions.md. A query with personal data, or for a turn that
@@ -11,8 +11,8 @@
 class AiAgents::ScopeGuard
   DECISIONS = %w[SUSPICIOUS HANDOFF_REQUEST AMBIGUOUS IN_SCOPE GREETING OUT_OF_SCOPE].freeze
   REPLY_ATTRIBUTES = { 'OUT_OF_SCOPE' => :off_topic_message, 'SUSPICIOUS' => :off_topic_message, 'AMBIGUOUS' => :clarification_message }.freeze
-  # The decisions whose turn searches neither the knowledge nor the web: those answered with the agent's own text, and a
-  # greeting (see Result#greeting?).
+  # The decisions whose turn neither searches the web nor uses the knowledge found: those answered with the agent's own
+  # text, and a greeting (see Result#greeting?).
   UNSEARCHED_DECISIONS = [*REPLY_ATTRIBUTES.keys, 'GREETING'].freeze
   # Messages before the latest turn that the check sees, so a follow-up is read in its context.
   CONTEXT_MESSAGES = 6
@@ -95,7 +95,7 @@ class AiAgents::ScopeGuard
     # The agent setting whose text answers the turn, or nil when the turn goes on to the reply model.
     def reply_attribute = REPLY_ATTRIBUTES[decision]
 
-    # Whether the turn is only a greeting, thanks, or goodbye, which the reply model answers without the knowledge search
+    # Whether the turn is only a greeting, thanks, or goodbye, which the reply model answers without the knowledge found
     # and the web search. It still gets the behavior and the actions, so a customer who thanks for a booking can still
     # confirm it (#307).
     def greeting? = decision == 'GREETING'

@@ -1,11 +1,11 @@
 # Builds the LLM request for an AI Agent (behavior, local time, relevant knowledge, actions, history) and returns
 # the reply as chat bubbles plus the actions it takes and a trace of how it was made. A strict agent runs the scope
-# check first (see AiAgents::ScopeGuard); a turn the check answers gets the agent's own text, without the knowledge
-# search and the reply model, and a greeting goes to the reply model without the knowledge search and the web search
-# (#307). When the check wrote a web query that may be searched, the web results go into the prompt
-# after the knowledge (see AiAgents::WebSearch); a search that fails or is skipped leaves the reply to the knowledge. The
-# reply of a strict agent is checked against the knowledge and web results it cites before it is sent (see
-# AiAgents::ReplyValidator), and one that fails gets the agent's knowledge gap message. A reply without a valid decision,
+# check (see AiAgents::ScopeGuard) while the knowledge is searched (#308); a turn the check answers gets the agent's own
+# text, without the knowledge found and the reply model, and a greeting goes to the reply model without the knowledge
+# found and the web search (#307). When the check wrote a web query that may be searched, the web results go into the
+# prompt after the knowledge (see AiAgents::WebSearch); a search that fails or is skipped leaves the reply to the
+# knowledge. The reply of a strict agent is checked against the knowledge and web results it cites before it is sent
+# (see AiAgents::ReplyValidator), and one that fails gets the agent's knowledge gap message. A reply without a valid decision,
 # such as text written instead of the reply function, is asked for once more first, since the model usually gives one on
 # the next call; text goes back to the model with a note to call the function for it (see
 # AiAgents::ReplyValidator.retry_messages). The links of the web results a reply cites are added to it after the check,
@@ -100,7 +100,7 @@ class AiAgents::ReplyGenerator
 
   def perform
     @started_at = Process.clock_gettime(Process::CLOCK_MONOTONIC, :millisecond)
-    @scope = AiAgents::ScopeGuard.new(ai_agent: ai_agent, messages: messages).perform if ai_agent.scope_strict?
+    check_scope if ai_agent.scope_strict?
     return scope_reply if @scope&.reply_attribute
 
     reply = model_reply
@@ -111,6 +111,16 @@ class AiAgents::ReplyGenerator
   end
 
   private
+
+  # The knowledge search does not need the scope check, so it runs alongside it, in a thread of its own (#308); meanwhile
+  # the check only reads the agent's settings. A scope reply and a greeting use neither the hits nor an error of the
+  # search, and the search still ends before the reply does.
+  def check_scope
+    AiAgents::ParallelTask.new { knowledge_search }.alongside do |search|
+      @scope = AiAgents::ScopeGuard.new(ai_agent: ai_agent, messages: messages).perform
+      @knowledge_search = search.value unless @scope&.reply_attribute || @scope&.greeting?
+    end
+  end
 
   # The reply of the last call: a strict reply without a valid decision is asked for once more, in time for the deadline.
   def model_reply
@@ -137,9 +147,7 @@ class AiAgents::ReplyGenerator
                 messages: llm_messages + retry_messages, schema: actions.json_schema('ai_agent_reply', reply_properties), step: :reply)
   end
 
-  def reply_properties
-    ai_agent.scope_strict? ? AiAgents::ReplyValidator::PROPERTIES.merge(MESSAGES_PROPERTY) : MESSAGES_PROPERTY
-  end
+  def reply_properties = ai_agent.scope_strict? ? AiAgents::ReplyValidator::PROPERTIES.merge(MESSAGES_PROPERTY) : MESSAGES_PROPERTY
 
   def validate(completion)
     AiAgents::ReplyValidator.new(content: completion.arguments, replies: reply_messages(completion.arguments), hits: retrieval.hits,
@@ -199,9 +207,7 @@ class AiAgents::ReplyGenerator
   end
 
   # Comes after the behavior, so the rules in code outrank whatever the behavior says.
-  def scope_policy
-    "#{SCOPE_INSTRUCTIONS}#{ai_agent.business_scope}" if ai_agent.scope_strict?
-  end
+  def scope_policy = ("#{SCOPE_INSTRUCTIONS}#{ai_agent.business_scope}" if ai_agent.scope_strict?)
 
   def reply_rules
     AiAgents::ReplyValidator.instructions(variants: retrieval.variable_products?) if ai_agent.scope_strict?
@@ -227,11 +233,15 @@ class AiAgents::ReplyGenerator
     end
   end
 
+  # A strict agent searched alongside its scope check (see #check_scope); the others search now.
   def retrieval
     return AiAgents::KnowledgeRetriever::NOT_SEARCHED if @scope&.greeting?
 
-    @retrieval ||= AiAgents::KnowledgeRetriever.new(ai_agent: ai_agent, messages: messages, mentioned_promotion_ids: promotion_ids, for_reply: true)
-                                               .perform.then { |result| offers? ? promotion_prompt.arrange(result) : result }
+    @retrieval ||= (@knowledge_search || knowledge_search).then { |result| offers? ? promotion_prompt.arrange(result) : result }
+  end
+
+  def knowledge_search
+    AiAgents::KnowledgeRetriever.new(ai_agent: ai_agent, messages: messages, mentioned_promotion_ids: promotion_ids, for_reply: true).perform
   end
 
   # The rules of a turn with web results forbid offers the customer did not ask for (see
@@ -268,11 +278,7 @@ class AiAgents::ReplyGenerator
     end
   end
 
-  def actions
-    @actions ||= AiAgents::ActionSchema.new(ai_agent: ai_agent, written_rows: written_rows, bookings: bookings, reply: true)
-  end
+  def actions = @actions ||= AiAgents::ActionSchema.new(ai_agent: ai_agent, written_rows: written_rows, bookings: bookings, reply: true)
 
-  def client
-    @client ||= AiAgents::LlmClient.new
-  end
+  def client = @client ||= AiAgents::LlmClient.new
 end
