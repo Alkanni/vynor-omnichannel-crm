@@ -5,7 +5,7 @@ Mechanical inventory, not a claim that every function was behaviorally verified.
 | Review group | Source files | Catalog |
 |---|---:|---|
 | identity | 404 | [Source catalog](source-identity.md) |
-| ai | 77 | [Source catalog](source-ai.md) |
+| ai | 78 | [Source catalog](source-ai.md) |
 | bookings | 13 | [Source catalog](source-bookings.md) |
 | catalog | 40 | [Source catalog](source-catalog.md) |
 | messaging | 1080 | [Source catalog](source-messaging.md) |

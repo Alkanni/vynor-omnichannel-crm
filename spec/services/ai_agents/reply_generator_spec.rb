@@ -263,7 +263,7 @@ RSpec.describe AiAgents::ReplyGenerator do
           ['Kamu adalah asisten Grand Sehat.', "#{described_class::SCOPE_INSTRUCTIONS}#{ai_agent.business_scope}",
            'Current date and time: Thursday, 22 October 2026 10:00 (Asia/Jakarta)',
            "#{described_class::KNOWLEDGE_INSTRUCTIONS}\n<knowledge>\n[1] Jam buka: setiap hari 07.30 - 18.00\n</knowledge>",
-           AiAgents::ReplyValidator.instructions(variants: false), described_class::RESPONSE_INSTRUCTIONS].join("\n\n")
+           AiAgents::ReplyValidator.instructions(variants: false, categories: false), described_class::RESPONSE_INSTRUCTIONS].join("\n\n")
         )
       end
 
