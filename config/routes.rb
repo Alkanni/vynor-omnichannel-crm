@@ -103,6 +103,7 @@ Rails.application.routes.draw do
               resources :products, only: [:index, :create, :update] do
                 collection do
                   post :bulk_archive
+                  post :bulk_update_category
                   get :template, to: 'product_imports#template'
                   get :export
                 end

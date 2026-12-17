@@ -17,5 +17,7 @@ if @products.respond_to?(:total_count)
   json.meta do
     json.count @products.total_count
     json.current_page @products.current_page
+    # The products the list has in each category, by its id, and without one (none), whatever category_id keeps (#321).
+    json.category_counts(@category_counts.transform_keys { |id| id || Api::V1::Accounts::AiAgents::ProductsController::UNCATEGORIZED })
   end
 end

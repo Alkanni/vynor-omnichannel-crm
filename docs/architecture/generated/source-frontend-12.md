@@ -5,6 +5,8 @@ Ruby entries are lexical class/module and method declarations (including private
 
 | Source | Declarations / navigation |
 |---|---|
+| [app/javascript/survey/i18n/locale/he.json](../../../app/javascript/survey/i18n/locale/he.json) | File inventory; see source |
+| [app/javascript/survey/i18n/locale/hi.json](../../../app/javascript/survey/i18n/locale/hi.json) | File inventory; see source |
 | [app/javascript/survey/i18n/locale/hr.json](../../../app/javascript/survey/i18n/locale/hr.json) | File inventory; see source |
 | [app/javascript/survey/i18n/locale/hu.json](../../../app/javascript/survey/i18n/locale/hu.json) | File inventory; see source |
 | [app/javascript/survey/i18n/locale/hy.json](../../../app/javascript/survey/i18n/locale/hy.json) | File inventory; see source |

@@ -82,10 +82,11 @@ class AiAgentKnowledgeAPI extends ApiClient {
 
   // A page of the simple and variable products of status (active, the default, or archived) with page, else all of them,
   // each variable product with the variants listed with it; query matches the name or the SKU of a product or of one of
-  // those variants.
-  getProducts(agentId, { query, page, status, signal } = {}) {
+  // those variants, and categoryId keeps those of a category, or those without one ('none'). A page also counts the
+  // products of each category the list has without that filter (meta.category_counts).
+  getProducts(agentId, { query, page, status, categoryId, signal } = {}) {
     return axios.get(this.productsUrl(agentId), {
-      params: { q: query, page, status },
+      params: { q: query, page, status, category_id: categoryId },
       signal,
     });
   }
@@ -134,6 +135,15 @@ class AiAgentKnowledgeAPI extends ApiClient {
     return axios.post(`${this.productsUrl(agentId)}/bulk_archive`, { ids });
   }
 
+  // Sets the category of each simple and variable product of ids to categoryId, or none with 'none'; the response lists
+  // those changed and, with the reason, those it could not change (a variant has the category of its variable product).
+  bulkUpdateProductCategory(agentId, ids, categoryId) {
+    return axios.post(`${this.productsUrl(agentId)}/bulk_update_category`, {
+      ids,
+      category_id: categoryId,
+    });
+  }
+
   // The changes of the product and, of a variable product, of its variants, oldest first.
   getProductHistory(agentId, id, { signal } = {}) {
     return axios.get(`${this.productsUrl(agentId)}/${id}/history`, {
@@ -170,10 +180,11 @@ class AiAgentKnowledgeAPI extends ApiClient {
   }
 
   // Smart Export of the active products as an import file of format (xlsx or csv): mode all, selected (the products of
-  // ids, of any type; a variant brings its variable product), or filtered (every product query finds, on all pages).
-  exportProducts(agentId, { format, mode, ids, query }) {
+  // ids, of any type; a variant brings its variable product), or filtered (every product query and categoryId find, on
+  // all pages).
+  exportProducts(agentId, { format, mode, ids, query, categoryId }) {
     return axios.get(`${this.productsUrl(agentId)}/export.${format}`, {
-      params: { mode, ids, q: query },
+      params: { mode, ids, q: query, category_id: categoryId },
       responseType: 'blob',
     });
   }

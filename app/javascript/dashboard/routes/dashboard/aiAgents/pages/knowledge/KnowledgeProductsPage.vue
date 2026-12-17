@@ -18,11 +18,14 @@ import PaginationFooter from 'dashboard/components-next/pagination/PaginationFoo
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import TabBar from 'dashboard/components-next/tabbar/TabBar.vue';
 import ConvertProductDialog from '../../components/ConvertProductDialog.vue';
+import ManageProductOptionsDialog from '../../components/ManageProductOptionsDialog.vue';
 import MoveVariantDialog from '../../components/MoveVariantDialog.vue';
+import ProductCategoryFilter from '../../components/ProductCategoryFilter.vue';
 import ProductFormDialog from '../../components/ProductFormDialog.vue';
 import ProductHistoryDialog from '../../components/ProductHistoryDialog.vue';
 import ProductImportDialog from '../../components/ProductImportDialog.vue';
 import ProductImportHistory from '../../components/ProductImportHistory.vue';
+import { UNCATEGORIZED } from '../../constants';
 
 const props = defineProps({
   agent: {
@@ -70,8 +73,18 @@ const expandedIds = ref([]);
 // The archive, restore, or bulk archive waiting for its confirmation: its kind, and its product or ids.
 const pendingAction = ref(null);
 const isSubmitting = ref(false);
-// The products the last bulk archive could not archive, each with its name and the reason.
+// The products the last bulk archive or category change left out, each with its name and the reason, and the translated
+// message that lists them.
 const rejectedItems = ref([]);
+const rejectedMessage = ref('');
+// The category the list shows: '' for all products, a category id, or UNCATEGORIZED (#321).
+const categoryFilter = ref('');
+// The categories of the AI agent ({ id, kind, name }), and the products the list has in each (see ProductCategoryFilter).
+const categories = ref([]);
+const categoryCounts = ref({});
+const manageCategoriesRef = ref(null);
+const isCategoryMenuOpen = ref(false);
+const isChangingCategory = ref(false);
 const formDialogRef = ref(null);
 const historyDialogRef = ref(null);
 const convertDialogRef = ref(null);
@@ -83,6 +96,25 @@ const isExportMenuOpen = ref(false);
 const isExporting = ref(false);
 
 const isArchivedList = computed(() => status.value === 'archived');
+// The category a new product starts in: the one the list shows, if any.
+const shownCategoryId = computed(() =>
+  categoryFilter.value === UNCATEGORIZED ? '' : categoryFilter.value
+);
+const isFiltered = computed(() =>
+  Boolean(searchQuery.value.trim() || categoryFilter.value)
+);
+const categoryMenuItems = computed(() => [
+  ...categories.value.map(category => ({
+    label: category.name,
+    value: category.id,
+    action: 'changeCategory',
+  })),
+  {
+    label: t('AI_AGENTS.KNOWLEDGE.PRODUCT.CHANGE_CATEGORY.NONE'),
+    value: UNCATEGORIZED,
+    action: 'changeCategory',
+  },
+]);
 const tabs = computed(() =>
   STATUSES.map(value => ({ value, label: t(STATUS_LABELS[value]) }))
 );
@@ -174,10 +206,12 @@ const fetchProducts = async () => {
       query: searchQuery.value.trim(),
       page: currentPage.value,
       status: status.value,
+      categoryId: categoryFilter.value || undefined,
     });
     products.value = data.payload;
     currency.value = data.currency;
     totalCount.value = data.meta.count;
+    categoryCounts.value = data.meta.category_counts;
     // Archiving or restoring the last products of the last page leaves it empty.
     if (!data.payload.length && currentPage.value > 1) {
       currentPage.value -= 1;
@@ -207,6 +241,28 @@ const fetchProducts = async () => {
     isLoading.value = false;
   }
 };
+// A category deleted meanwhile no longer filters the list; the caller fetches the products then.
+const fetchCategories = async () => {
+  try {
+    const { data } = await AiAgentKnowledgeAPI.getProductOptions(
+      props.agent.id
+    );
+    categories.value = data.payload.filter(
+      option => option.kind === 'category'
+    );
+    const shown = categoryFilter.value;
+    if (
+      shown &&
+      shown !== UNCATEGORIZED &&
+      !categories.value.some(category => category.id === shown)
+    ) {
+      categoryFilter.value = '';
+    }
+  } catch {
+    useAlert(t('AI_AGENTS.KNOWLEDGE.LOAD_ERROR'));
+  }
+};
+
 const debouncedFetch = debounce(() => {
   currentPage.value = 1;
   fetchProducts();
@@ -214,6 +270,12 @@ const debouncedFetch = debounce(() => {
 
 const changePage = page => {
   currentPage.value = page;
+  fetchProducts();
+};
+
+const filterByCategory = category => {
+  categoryFilter.value = category;
+  currentPage.value = 1;
   fetchProducts();
 };
 
@@ -273,7 +335,7 @@ const exportSections = computed(() => {
     },
     {
       title: t('AI_AGENTS.KNOWLEDGE.PRODUCT.EXPORT.FILTERED'),
-      items: items('filtered', !searchQuery.value.trim()),
+      items: items('filtered', !isFiltered.value),
     },
   ];
 });
@@ -287,6 +349,8 @@ const exportProducts = async ({ mode, format: fileFormat }) => {
       mode,
       ids: mode === 'selected' ? chosenIds.value : undefined,
       query: mode === 'filtered' ? searchQuery.value.trim() : undefined,
+      categoryId:
+        mode === 'filtered' ? categoryFilter.value || undefined : undefined,
     });
     const url = URL.createObjectURL(data);
     const link = document.createElement('a');
@@ -324,21 +388,34 @@ const alertError = (error, fallback) => {
   useAlert(typeof message === 'string' ? message : fallback);
 };
 
-const bulkArchive = async ids => {
-  const { data } = await AiAgentKnowledgeAPI.bulkArchiveProducts(
-    props.agent.id,
-    ids
-  );
+// Lists the products a bulk action left out ({ id, message } each), under message.
+const showRejected = (rejected, message) => {
   const names = new Map(
     products.value
       .flatMap(product => [product, ...(product.variants || [])])
       .map(product => [product.id, product])
   );
-  rejectedItems.value = data.rejected.map(item => ({
+  rejectedItems.value = rejected.map(item => ({
     id: item.id,
     name: productName(names.get(item.id)),
     reason: item.message,
   }));
+  rejectedMessage.value = message;
+};
+
+const bulkArchive = async ids => {
+  const { data } = await AiAgentKnowledgeAPI.bulkArchiveProducts(
+    props.agent.id,
+    ids
+  );
+  showRejected(
+    data.rejected,
+    t(
+      'AI_AGENTS.KNOWLEDGE.PRODUCT.BULK_REJECTED',
+      { count: data.rejected.length },
+      data.rejected.length
+    )
+  );
   if (data.archived.length) {
     useAlert(
       t(
@@ -380,8 +457,50 @@ const runAction = async () => {
 };
 
 const onProductSaved = async () => {
-  await fetchProducts();
+  await Promise.all([fetchProducts(), fetchCategories()]);
   emit('knowledgeChanged');
+};
+
+const onCategoriesChanged = async () => {
+  await fetchCategories();
+  await fetchProducts();
+};
+
+// Sets the category of the chosen products; the variants chosen without their variable product are refused, with the
+// reason, because they have its category.
+const changeCategory = async ({ value }) => {
+  isCategoryMenuOpen.value = false;
+  isChangingCategory.value = true;
+  try {
+    const { data } = await AiAgentKnowledgeAPI.bulkUpdateProductCategory(
+      props.agent.id,
+      chosenIds.value,
+      value
+    );
+    showRejected(
+      data.rejected,
+      t(
+        'AI_AGENTS.KNOWLEDGE.PRODUCT.CHANGE_CATEGORY.REJECTED',
+        { count: data.rejected.length },
+        data.rejected.length
+      )
+    );
+    if (data.updated.length) {
+      useAlert(
+        t(
+          'AI_AGENTS.KNOWLEDGE.PRODUCT.CHANGE_CATEGORY.SUCCESS',
+          { count: data.updated.length },
+          data.updated.length
+        )
+      );
+    }
+    await fetchProducts();
+    emit('knowledgeChanged');
+  } catch (error) {
+    alertError(error, t('AI_AGENTS.KNOWLEDGE.PRODUCT.CHANGE_CATEGORY.ERROR'));
+  } finally {
+    isChangingCategory.value = false;
+  }
 };
 
 // A converted product and the target of a move show their variants, among them the new or moved one.
@@ -405,6 +524,8 @@ watch(
   () => props.agent.id,
   () => {
     currentPage.value = 1;
+    categoryFilter.value = '';
+    fetchCategories();
     fetchProducts();
   },
   { immediate: true }
@@ -429,6 +550,14 @@ watch(
         @tab-changed="tab => (status = tab.value)"
       />
     </div>
+
+    <ProductCategoryFilter
+      :model-value="categoryFilter"
+      :categories="categories"
+      :counts="categoryCounts"
+      @update:model-value="filterByCategory"
+      @manage="manageCategoriesRef.open('category')"
+    />
 
     <div class="flex flex-wrap items-center gap-3">
       <label
@@ -473,6 +602,37 @@ watch(
         @click="openConfirmation({ kind: 'bulkArchive', ids: [...chosenIds] })"
       />
       <div
+        v-if="!isArchivedList && chosenIds.length"
+        v-on-click-outside="() => (isCategoryMenuOpen = false)"
+        class="relative"
+      >
+        <Button
+          :label="
+            t('AI_AGENTS.KNOWLEDGE.PRODUCT.CHANGE_CATEGORY.BUTTON', {
+              count: chosenIds.length,
+            })
+          "
+          data-testid="change-category"
+          icon="i-lucide-folder-tree"
+          color="slate"
+          variant="faded"
+          :is-loading="isChangingCategory"
+          :disabled="isChangingCategory"
+          @click="isCategoryMenuOpen = !isCategoryMenuOpen"
+        />
+        <DropdownMenu
+          v-if="isCategoryMenuOpen"
+          :menu-items="categoryMenuItems"
+          show-search
+          :search-placeholder="
+            t('AI_AGENTS.KNOWLEDGE.PRODUCT.CHANGE_CATEGORY.SEARCH')
+          "
+          data-testid="category-menu"
+          class="mt-2 min-w-56 max-h-80 top-full start-0"
+          @action="changeCategory"
+        />
+      </div>
+      <div
         v-if="!isArchivedList"
         v-on-click-outside="() => (isExportMenuOpen = false)"
         class="relative"
@@ -514,7 +674,7 @@ watch(
       <Button
         :label="t('AI_AGENTS.KNOWLEDGE.PRODUCT.ADD')"
         icon="i-lucide-package-plus"
-        @click="formDialogRef.open()"
+        @click="formDialogRef.open(null, { categoryId: shownCategoryId })"
       />
     </div>
 
@@ -526,13 +686,7 @@ watch(
       <Icon icon="i-lucide-triangle-alert" class="size-4 mt-0.5 shrink-0" />
       <div class="flex flex-col flex-1 min-w-0 gap-1 text-body-main">
         <p>
-          {{
-            t(
-              'AI_AGENTS.KNOWLEDGE.PRODUCT.BULK_REJECTED',
-              { count: rejectedItems.length },
-              rejectedItems.length
-            )
-          }}
+          {{ rejectedMessage }}
         </p>
         <ul class="flex flex-col gap-0.5 list-disc ps-4">
           <li v-for="item in rejectedItems" :key="item.id" class="break-words">
@@ -563,6 +717,9 @@ watch(
     >
       <template v-if="searchQuery">
         {{ t('AI_AGENTS.KNOWLEDGE.PRODUCT.NO_RESULTS') }}
+      </template>
+      <template v-else-if="categoryFilter">
+        {{ t('AI_AGENTS.KNOWLEDGE.PRODUCT.CATEGORY_FILTER.EMPTY') }}
       </template>
       <template v-else-if="isArchivedList">
         {{ t('AI_AGENTS.KNOWLEDGE.PRODUCT.EMPTY_ARCHIVED') }}
@@ -954,7 +1111,13 @@ watch(
       :agent-id="agent.id"
       :currency="currency"
       @saved="onProductSaved"
-      @options-changed="fetchProducts"
+      @options-changed="onCategoriesChanged"
+    />
+    <ManageProductOptionsDialog
+      ref="manageCategoriesRef"
+      :agent-id="agent.id"
+      :options="categories"
+      @changed="onCategoriesChanged"
     />
     <ProductHistoryDialog
       ref="historyDialogRef"

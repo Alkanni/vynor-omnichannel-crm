@@ -484,6 +484,7 @@ en:
       invalid_kind: 'Invalid kind'
       invalid_status: 'Invalid status'
       invalid_mode: 'Invalid mode'
+      invalid_category: 'Invalid category'
       uploaded_file_required: 'file must be an uploaded file'
       resync_unsupported: 'Only website and file sources can be synced again'
     product_options:
@@ -498,6 +499,7 @@ en:
         not_simple: 'Only a simple product can be converted to a variable product'
         not_variant: 'Only a variant can be moved to another product'
         same_parent: 'The variant already belongs to this product'
+        variant_category: 'A variant has the category of its variable product. Change the category of the variable product instead'
         changed: 'This product was changed meanwhile. Reload the list and try again'
         image_type: 'filetype not supported'
         image_too_big: 'is too big'
