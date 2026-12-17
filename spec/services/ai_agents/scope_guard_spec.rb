@@ -129,6 +129,14 @@ RSpec.describe AiAgents::ScopeGuard do
       end
     end
 
+    context 'when the turn is a greeting' do
+      let(:arguments) { { decision: 'GREETING', web_query: 'cara merawat cat mobil' }.to_json }
+
+      it 'needs no search, whatever the query, because the reply of a greeting searches nothing' do
+        expect(guard.perform).to have_attributes(decision: 'GREETING', web_search_status: 'not_needed', reply_attribute: nil, greeting?: true)
+      end
+    end
+
     {
       'a phone number' => 'rem bunyi 0812-9876-5432', 'a phone number with the country code' => 'aki tekor +62 812 9876 5432',
       'a landline number' => 'bengkel (022) 7654321', 'a NIK' => 'pajak progresif 3273012345670001',

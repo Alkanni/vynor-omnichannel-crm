@@ -7,10 +7,10 @@
         "code-map.md",
         "decisions/README.md"
       ],
-      "review_note": "Reviewed AiAgents::CategoryListing (new), KnowledgeRetriever#hits/#matched/#with_listing (Q4: the list takes one Context Limit place, last hit, also without chunks), Hit#categories, Result#category_list?, ReplyGenerator instructions/reply_rules/Trace#retrieved category_ids, ReplyValidator.instructions(categories:), KnowledgeIndexer.price_text (product text unchanged) and the retrieval jbuilder type category; updated flows.md section 5, code-map.md retrieval row and sequence-knowledge.mmd. domains.md and decisions/README.md unchanged: no new domain or boundary. Reviewed source includes uncommitted changes.",
-      "reviewed_commit": "5de5e4b386b425a8b42bbe13da60252450514b96",
+      "review_note": "Reviewed after merging main 65fba957f6 (#307, reviewed in its own PR): AiAgents::CategoryListing (new), KnowledgeRetriever#hits/#matched/#with_listing (Q4: the list takes one Context Limit place, last hit, also without chunks), Hit#categories, Result#category_list? (false for NOT_SEARCHED greetings), ReplyGenerator instructions/reply_rules/Trace#retrieved category_ids, ReplyValidator.instructions(categories:), KnowledgeIndexer.price_text (product text unchanged) and the retrieval jbuilder type category; updated flows.md section 5, code-map.md retrieval row and sequence-knowledge.mmd. domains.md and decisions/README.md unchanged: no new domain or boundary. Reviewed source includes uncommitted merge changes.",
+      "reviewed_commit": "abadbe768aef6dc05724acae206dc08ae83e88d8",
       "source_count": 77,
-      "source_sha256": "aa23cda352c42887d93ee77da49f2dfd77f1b9ba4fd97fcb5e48f5564251c918"
+      "source_sha256": "4b5823c3b8104e4cba7c26020a51a295b95d61b654aea0079b81f90b181e9618"
     },
     "bookings": {
       "documents": [
@@ -51,8 +51,8 @@
         "access.md",
         "runtime.md"
       ],
-      "review_note": "Reviewed RetrievalTestDialog.vue and en.json: source type category gets the label Product list by category, a note when the list is present, and no score line for a hit without score. No route, access or runtime change. Reviewed source includes uncommitted changes.",
-      "reviewed_commit": "5de5e4b386b425a8b42bbe13da60252450514b96",
+      "review_note": "Reviewed RetrievalTestDialog.vue and en.json after merging main 65fba957f6: source type category gets the label Product list by category, a note when the list is present, and no score line for a hit without score. No route, access or runtime change. Reviewed source includes uncommitted merge changes.",
+      "reviewed_commit": "abadbe768aef6dc05724acae206dc08ae83e88d8",
       "source_count": 4631,
       "source_sha256": "606c8f22ebf9d772112be15c8e28d78bc40c7530a32aec871c3f6723ee1e46da"
     },
@@ -74,8 +74,8 @@
         "code-map.md",
         "access.md"
       ],
-      "review_note": "Reviewed app/views/super_admin/ai_request_logs/_step.html.erb: a retrieval hit with categories (the product list by category) shows their names instead of chunkable type/id. Request log flow and access unchanged; flows.md section 5 names the request log. Reviewed source includes uncommitted changes.",
-      "reviewed_commit": "5de5e4b386b425a8b42bbe13da60252450514b96",
+      "review_note": "Reviewed app/views/super_admin/ai_request_logs/_step.html.erb after merging main 65fba957f6: a retrieval hit with categories (the product list by category) shows their names instead of chunkable type/id. Request log flow and access unchanged; flows.md section 5 names the request log. Reviewed source includes uncommitted merge changes.",
+      "reviewed_commit": "abadbe768aef6dc05724acae206dc08ae83e88d8",
       "source_count": 1080,
       "source_sha256": "e85dcfc5184daa984d229a51ef557e6128e9111db741bf8784068ec5ed520d48"
     },
@@ -85,8 +85,8 @@
         "runtime.md",
         "maintenance.md"
       ],
-      "review_note": "Reviewed config/locales/en.yml: one new Super Admin request log string (hits.categories). No runtime, deployment or maintenance change. Reviewed source includes uncommitted changes.",
-      "reviewed_commit": "5de5e4b386b425a8b42bbe13da60252450514b96",
+      "review_note": "Reviewed config/locales/en.yml after merging main 65fba957f6: one new Super Admin request log string (hits.categories). No runtime, deployment or maintenance change. Reviewed source includes uncommitted merge changes.",
+      "reviewed_commit": "abadbe768aef6dc05724acae206dc08ae83e88d8",
       "source_count": 413,
       "source_sha256": "3182a3027bd5e227bbe288c61b804cd328cfb6d398a16946dbb68f8ebe26f85e"
     }

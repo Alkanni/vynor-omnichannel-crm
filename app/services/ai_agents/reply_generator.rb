@@ -1,7 +1,8 @@
 # Builds the LLM request for an AI Agent (behavior, local time, relevant knowledge, actions, history) and returns
 # the reply as chat bubbles plus the actions it takes and a trace of how it was made. A strict agent runs the scope
 # check first (see AiAgents::ScopeGuard); a turn the check answers gets the agent's own text, without the knowledge
-# search and the reply model. When the check wrote a web query that may be searched, the web results go into the prompt
+# search and the reply model, and a greeting goes to the reply model without the knowledge search and the web search
+# (#307). When the check wrote a web query that may be searched, the web results go into the prompt
 # after the knowledge (see AiAgents::WebSearch); a search that fails or is skipped leaves the reply to the knowledge. The
 # reply of a strict agent is checked against the knowledge and web results it cites before it is sent (see
 # AiAgents::ReplyValidator), and one that fails gets the agent's knowledge gap message. A reply without a valid decision,
@@ -20,8 +21,9 @@ class AiAgents::ReplyGenerator
   MESSAGES_PROPERTY = { messages: { type: 'array', items: { type: 'string' } } }.freeze
   ESCAPED_MARKUP = { '<' => '&lt;', '>' => '&gt;' }.freeze
   # scope is an AiAgents::ScopeGuard::Result, nil when the check did not run; retrieval is an
-  # AiAgents::KnowledgeRetriever::Result, nil for a scope reply; web_search is the AiAgents::WebSearch::Result of a turn
-  # that was searched, with the ranks its results had in the prompt, nil otherwise; validation is an
+  # AiAgents::KnowledgeRetriever::Result, nil for a scope reply and AiAgents::KnowledgeRetriever::NOT_SEARCHED for a
+  # greeting; web_search is the AiAgents::WebSearch::Result of a turn that was searched, with the ranks its results had in
+  # the prompt, nil otherwise; validation is an
   # AiAgents::ReplyValidator::Result for a reply of a strict agent's reply model, nil otherwise, and of the second call
   # when the first had no valid decision; invalid_outputs is the shape of each reply model output without a valid
   # decision, in order (see AiAgents::ReplyValidator.output_shape): one when the model was asked again, two when the second
@@ -169,9 +171,7 @@ class AiAgents::ReplyGenerator
   # nil when the gateway reported no usage.
   def tokens(*counts) = counts.compact.presence&.sum
 
-  def elapsed_ms
-    Process.clock_gettime(Process::CLOCK_MONOTONIC, :millisecond) - @started_at
-  end
+  def elapsed_ms = Process.clock_gettime(Process::CLOCK_MONOTONIC, :millisecond) - @started_at
 
   # The knowledge gap message for a reply that failed the check. Otherwise the model's bubbles, with the links of the web
   # results the reply cites under the last one.
@@ -230,6 +230,8 @@ class AiAgents::ReplyGenerator
   end
 
   def retrieval
+    return AiAgents::KnowledgeRetriever::NOT_SEARCHED if @scope&.greeting?
+
     @retrieval ||= AiAgents::KnowledgeRetriever.new(ai_agent: ai_agent, messages: messages, mentioned_promotion_ids: promotion_ids, for_reply: true)
                                                .perform.then { |result| offers? ? promotion_prompt.arrange(result) : result }
   end

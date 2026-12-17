@@ -2,7 +2,8 @@
 # classifies the latest customer turn against the Business Scope Policy. It sees the policy and the last few messages as
 # data, but no knowledge, behavior, or actions, and it can only answer with one of DECISIONS. AiAgents::ReplyGenerator
 # answers the decisions in REPLY_ATTRIBUTES with the agent's own text; the others go on to the reply model, where the
-# transfer conditions stay the only handoff trigger.
+# transfer conditions stay the only handoff trigger, and a GREETING gets there without the knowledge search and the web
+# search (see Result#greeting?).
 # For an agent with web search (see AiAgent#web_search?), the check also writes the query to search the web with, if the
 # turn needs one, under the rules of docs/ai-agent-web-search-decisions.md. A query with personal data, or for a turn that
 # asks for contact details, is never searched; AiAgents::ReplyGenerator searches the others.
@@ -10,6 +11,9 @@
 class AiAgents::ScopeGuard
   DECISIONS = %w[SUSPICIOUS HANDOFF_REQUEST AMBIGUOUS IN_SCOPE GREETING OUT_OF_SCOPE].freeze
   REPLY_ATTRIBUTES = { 'OUT_OF_SCOPE' => :off_topic_message, 'SUSPICIOUS' => :off_topic_message, 'AMBIGUOUS' => :clarification_message }.freeze
+  # The decisions whose turn searches neither the knowledge nor the web: those answered with the agent's own text, and a
+  # greeting (see Result#greeting?).
+  UNSEARCHED_DECISIONS = [*REPLY_ATTRIBUTES.keys, 'GREETING'].freeze
   # Messages before the latest turn that the check sees, so a follow-up is read in its context.
   CONTEXT_MESSAGES = 6
   INSTRUCTIONS = <<~TEXT.freeze
@@ -84,12 +88,17 @@ class AiAgents::ScopeGuard
   /ix
   # Token counts are nil when the gateway does not report usage (see AiAgents::LlmClient::Completion). web_query and
   # web_search_status are nil for an agent without web search. Otherwise web_query is what the model wrote, blank when the
-  # turn needs no web search, and web_search_status is not_needed (no query, or the turn gets a scope reply),
-  # skipped_personal_data (see PERSONAL_DATA_PATTERNS), skipped_contact_request (see CONTACT_REQUEST), or pending (the
-  # reply searches it and traces how that went).
+  # turn needs no web search, and web_search_status is not_needed (no query, or the turn gets a scope reply or is a
+  # greeting), skipped_personal_data (see PERSONAL_DATA_PATTERNS), skipped_contact_request (see CONTACT_REQUEST), or pending
+  # (the reply searches it and traces how that went).
   Result = Data.define(:decision, :web_query, :web_search_status, :input_tokens, :output_tokens, :cached_input_tokens, :latency_ms) do
     # The agent setting whose text answers the turn, or nil when the turn goes on to the reply model.
     def reply_attribute = REPLY_ATTRIBUTES[decision]
+
+    # Whether the turn is only a greeting, thanks, or goodbye, which the reply model answers without the knowledge search
+    # and the web search. It still gets the behavior and the actions, so a customer who thanks for a booking can still
+    # confirm it (#307).
+    def greeting? = decision == 'GREETING'
   end
 
   pattr_initialize [:ai_agent!, :messages!]
@@ -128,7 +137,7 @@ class AiAgents::ScopeGuard
 
   def web_search_status(decision, web_query)
     return if web_query.nil?
-    return 'not_needed' if REPLY_ATTRIBUTES.key?(decision) || web_query.blank?
+    return 'not_needed' if UNSEARCHED_DECISIONS.include?(decision) || web_query.blank?
     return 'skipped_personal_data' if personal_data?(web_query)
     return 'skipped_contact_request' if [*latest_turn.pluck(:content), web_query].any? { |text| CONTACT_REQUEST.match?(text) }
 

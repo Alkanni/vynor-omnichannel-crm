@@ -153,7 +153,7 @@ RSpec.describe AiAgents::ReplyGenerator do
 
       before { ai_agent.update!(scope_mode: 'strict', **scope_replies) }
 
-      %w[IN_SCOPE GREETING HANDOFF_REQUEST].each do |decision|
+      %w[IN_SCOPE HANDOFF_REQUEST].each do |decision|
         context "when the check decides #{decision}" do
           let(:scope_arguments) { { decision: decision } }
 
@@ -167,6 +167,30 @@ RSpec.describe AiAgents::ReplyGenerator do
                                                       input_tokens: 910, output_tokens: 10, scope_input_tokens: 900, scope_output_tokens: 5,
                                                       cached_input_tokens: 516, latency_ms: be >= reply.trace.scope.latency_ms)
           end
+        end
+      end
+
+      context 'when the check decides GREETING' do
+        let(:scope_arguments) { { decision: 'GREETING' } }
+        let(:messages) { [{ role: :user, content: 'Oke kak makasih' }] }
+        let(:reply_content) { { decision: 'conversational', sources: [], messages: ['Sama-sama, Kak!'], handoff: false }.to_json }
+
+        it 'answers with the reply model, the behavior, and the actions, without the knowledge search' do
+          ai_agent.update!(transfer_conditions: 'Transfer when the customer complains.')
+          create(:installation_config, name: 'AI_AGENT_REQUEST_LOG_ENABLED', value: 'true')
+
+          AiAgents::RequestRecorder.record(ai_agent: ai_agent, source: :playground, input: {}) { reply }
+
+          expect(reply).to have_attributes(messages: ['Sama-sama, Kak!'], handoff: false)
+          expect(embedding_requests).to be_empty
+          expect(AiAgent::RequestLog.sole.steps.pluck('step')).to eq(%w[scope_check reply reply_check])
+          request = chat_requests.sole
+          expect(request['tools'].sole['function']['parameters']['required']).to include('handoff')
+          expect(request['messages'].first['content']).to include('Kamu adalah asisten Grand Sehat.', 'Transfer when the customer complains.',
+                                                                  described_class::NO_RELEVANT_KNOWLEDGE_INSTRUCTIONS)
+          expect(request['messages'].first['content']).not_to include('</knowledge>')
+          expect(reply.trace.attributes).to include(scope_decision: 'GREETING', retrieval_mode: nil, embedding_model: nil, retrieved: [],
+                                                    reply_decision: 'conversational', blocked_reason: nil)
         end
       end
 
@@ -956,6 +980,16 @@ RSpec.describe AiAgents::ReplyGenerator do
                                       details: {})
           expect(reply.messages).to eq([confirmation])
           expect(reply.trace.validation.blocked_reason).to be_nil
+        end
+
+        it 'still returns the booking, without the knowledge search, when the scope check reads a confirmation with thanks as a greeting' do
+          scope_arguments[:decision] = 'GREETING'
+          messages.last[:content] = 'Oke kak makasih'
+
+          expect(reply.booking).to include(service: 'Cuci salon', customer_name: 'Budi', scheduled_at: Time.utc(2026, 11, 20, 6, 0))
+          expect(reply.messages).to eq([confirmation])
+          expect(reply.trace.attributes).to include(scope_decision: 'GREETING', retrieval_mode: nil, blocked_reason: nil)
+          expect(embedding_requests).to be_empty
         end
       end
 
