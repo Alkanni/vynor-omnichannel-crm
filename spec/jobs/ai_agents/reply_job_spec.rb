@@ -635,7 +635,7 @@ RSpec.describe AiAgents::ReplyJob do
       end
     end
 
-    it 'logs the reply with its steps in order, linked to its trace, conversation, and message' do
+    it 'logs the reply with its steps in the order they started, linked to its trace, conversation, and message' do
       described_class.perform_now(message)
 
       sent = "Dari internet: radiator tersumbat membuat mesin panas.\nhttps://otomotif.example/overheat"
@@ -648,7 +648,9 @@ RSpec.describe AiAgents::ReplyJob do
                   'booking_rejection' => nil, 'booking_missing_fields' => nil, 'booking_cancellation' => nil, 'booking_summary_rejection' => nil }
       )
       steps = AiAgent::RequestLog.sole.steps
-      expect(steps.pluck('step')).to eq(%w[scope_check embedding retrieval web_search reply reply_check])
+      # The knowledge search runs alongside the scope check, so either may start first.
+      expect(steps.pluck('step').first(3)).to contain_exactly('scope_check', 'embedding', 'retrieval')
+      expect(steps.pluck('step').drop(3)).to eq(%w[web_search reply reply_check])
       expect(steps.pluck('started_ms')).to eq(steps.pluck('started_ms').sort)
     end
 
@@ -724,7 +726,7 @@ RSpec.describe AiAgents::ReplyJob do
         described_class.perform_now(message)
 
         steps = AiAgent::RequestLog.sole.steps
-        expect(steps.pluck('step')).to eq(%w[scope_check embedding retrieval web_search reply reply_check reply reply_check])
+        expect(steps.pluck('step').drop(3)).to eq(%w[web_search reply reply_check reply reply_check])
         expect(steps.select { |step| step['step'] == 'reply' }.pluck('output')).to eq(
           ['Radiator tersumbat membuat mesin panas.', reply_outputs.last.deep_stringify_keys]
         )

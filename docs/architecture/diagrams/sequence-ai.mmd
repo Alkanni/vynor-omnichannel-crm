@@ -17,13 +17,19 @@ sequenceDiagram
   else Eligible latest message
     J-->>J: Clear turn start, so the next message starts a new turn
     J->>G: History, bookings and session context
-    G->>K: Strict scope check when configured
+    opt Strict scope configured
+      par Scope check
+        G->>K: Classify the latest turn
+      and Knowledge retrieval in a second thread
+        G->>K: Embed query and search knowledge
+      end
+    end
     alt Scope refusal or clarification
-      K-->>G: Configured short reply, skip retrieval/model
+      K-->>G: Configured short reply, retrieval result unused, skip reply model
     else Greeting, thanks, or goodbye
-      G->>K: Generate structured reply with behavior and actions, skip retrieval/web search, validate strict output
+      G->>K: Generate structured reply with behavior and actions, without retrieval result or web search, validate strict output
     else Continue
-      G->>K: Retrieve context, eligible optional web search
+      G->>K: Retrieved context (non-strict agents retrieve now), eligible optional web search
       G->>K: Generate structured reply, validate strict output
       opt Invalid decision and deadline permits
         G->>K: One additional reply attempt
