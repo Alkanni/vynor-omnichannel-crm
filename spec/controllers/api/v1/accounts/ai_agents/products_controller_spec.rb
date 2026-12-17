@@ -32,14 +32,14 @@ RSpec.describe 'AI Agent products API', type: :request do
       expect(response.parsed_body['payload'].pluck('id')).to eq([stabill.id])
     end
 
-    it 'returns a page of the products with page, with their count' do
+    it 'returns a page of the products with page, with their count and the count of each category' do
       stub_const('Api::V1::Accounts::AiAgents::ProductsController::RESULTS_PER_PAGE', 2)
       products = create_list(:ai_agent_product, 3, ai_agent: ai_agent)
 
       get base_url, params: { page: 2 }, headers: admin.create_new_auth_token, as: :json
 
       expect(response.parsed_body['payload'].pluck('id')).to eq([products.first.id])
-      expect(response.parsed_body['meta']).to eq('count' => 3, 'current_page' => 2)
+      expect(response.parsed_body['meta']).to eq('count' => 3, 'current_page' => 2, 'category_counts' => { 'none' => 3 })
     end
 
     it 'returns unauthorized for agents' do
@@ -673,6 +673,122 @@ RSpec.describe 'AI Agent products API', type: :request do
       get "#{export_url}.csv", params: { mode: 'all' }, headers: agent.create_new_auth_token
 
       expect(response).to have_http_status(:unauthorized)
+    end
+  end
+
+  describe 'categories (#321)' do
+    let(:oil) { create(:ai_agent_product_option, ai_agent: ai_agent, kind: 'category', name: 'Oli') }
+    let(:service) { create(:ai_agent_product_option, ai_agent: ai_agent, kind: 'category', name: 'Layanan') }
+    let!(:helix) { create(:ai_agent_product, ai_agent: ai_agent, sku: 'HLX', name: 'Helix', category: oil) }
+    let!(:rimula) { create(:ai_agent_variable_product, ai_agent: ai_agent, sku: 'RML', name: 'Rimula', category: oil, variant_names: %w[1L 4L]) }
+    let!(:tune_up) { create(:ai_agent_product, ai_agent: ai_agent, sku: 'TUN', name: 'Tune Up', category: service) }
+    let!(:wiper) { create(:ai_agent_product, ai_agent: ai_agent, sku: 'WPR', name: 'Wiper') }
+    let(:foreign_category) { create(:ai_agent_product_option, ai_agent: create(:ai_agent, account: account), kind: 'category', name: 'Oli') }
+
+    def listed(params)
+      get base_url, params: params, headers: admin.create_new_auth_token, as: :json
+      response.parsed_body
+    end
+
+    it 'lists the products of a category, or those without one, with the counts of the list before that filter (AC1–AC3)' do
+      counts = { oil.id.to_s => 2, service.id.to_s => 1, 'none' => 1 }
+      expect(listed(page: 1)['meta']).to eq('count' => 4, 'current_page' => 1, 'category_counts' => counts)
+
+      body = listed(page: 1, category_id: oil.id)
+      expect(body['payload'].pluck('id')).to eq([rimula.id, helix.id])
+      expect(body['payload'].first['variants'].pluck('variant_name')).to eq(%w[1L 4L])
+      expect(body['meta']).to eq('count' => 2, 'current_page' => 1, 'category_counts' => counts)
+
+      expect(listed(page: 1, category_id: 'none')['payload'].pluck('id')).to eq([wiper.id])
+    end
+
+    it 'keeps the category with the search, on the archived list, and on the list without pages (AC4)' do
+      body = listed(page: 1, category_id: oil.id, q: '4l')
+      expect(body['payload'].pluck('id')).to eq([rimula.id])
+      expect(body['meta']['category_counts']).to eq(oil.id.to_s => 1)
+
+      AiAgents::Catalog::Lifecycle.new(tune_up).archive!
+      body = listed(page: 1, status: 'archived', category_id: service.id)
+      expect(body['payload'].pluck('id')).to eq([tune_up.id])
+      expect(body['meta']['category_counts']).to eq(service.id.to_s => 1)
+      expect(listed(page: 1, category_id: service.id)['payload']).to be_empty
+
+      body = listed(category_id: oil.id)
+      expect(body['payload'].pluck('id')).to eq([rimula.id, helix.id])
+      expect(body).not_to have_key('meta')
+    end
+
+    it 'refuses a category of another agent, an option of another kind, and one that does not exist (AC5)' do
+      [foreign_category.id, brand.id, 0, 'oli'].each do |category_id|
+        get base_url, params: { page: 1, category_id: category_id }, headers: admin.create_new_auth_token, as: :json
+
+        expect(response).to have_http_status(:unprocessable_entity)
+        expect(response.parsed_body['error']).to eq('Invalid category')
+      end
+    end
+
+    describe 'POST bulk_update_category' do
+      it 'sets the category of each chosen product, with its history and training, and rejects variants and products the rules refuse (AC8)' do
+        archived = create(:ai_agent_product, ai_agent: ai_agent).tap { |product| AiAgents::Catalog::Lifecycle.new(product).archive! }
+        foreign = create(:ai_agent_product, ai_agent: create(:ai_agent, account: account))
+        variant = rimula.variants.first
+        Redis::Alfred.delete(format(Redis::Alfred::AI_AGENT_TRAINING_SCHEDULED, id: ai_agent.id))
+
+        expect do
+          post "#{base_url}/bulk_update_category", params: { ids: [helix.id, wiper.id, rimula.id, variant.id, archived.id, foreign.id],
+                                                             category_id: service.id },
+                                                   headers: admin.create_new_auth_token, as: :json
+        end.to have_enqueued_job(AiAgents::IndexKnowledgeJob)
+
+        expect(response).to have_http_status(:success)
+        expect(response.parsed_body).to match(
+          'updated' => [helix.id, rimula.id, wiper.id],
+          'rejected' => [{ 'id' => variant.id, 'message' => match(/A variant has the category of its variable product/) },
+                         { 'id' => archived.id, 'message' => match(/Archived products cannot be changed/) }]
+        )
+        expect([helix, rimula, wiper, archived].map { |product| product.reload.category }).to eq([service, service, service, nil])
+        expect(foreign.reload.category_id).to be_nil
+        expect(helix.audits.last).to have_attributes(action: 'update', user: admin, audited_changes: { 'category_id' => [oil.id, service.id] })
+      end
+
+      it 'leaves the chosen products without a category with none' do
+        post "#{base_url}/bulk_update_category", params: { ids: [helix.id, rimula.id], category_id: 'none' }, headers: admin.create_new_auth_token,
+                                                 as: :json
+
+        expect(response.parsed_body).to eq('updated' => [helix.id, rimula.id], 'rejected' => [])
+        expect([helix.reload.category_id, rimula.reload.category_id]).to eq([nil, nil])
+      end
+
+      it 'requires ids and a category of this AI agent' do
+        requests = [{ category_id: service.id }, { ids: [helix.id] }, { ids: [helix.id], category_id: foreign_category.id }]
+        requests.each do |params|
+          post "#{base_url}/bulk_update_category", params: params, headers: admin.create_new_auth_token, as: :json
+
+          expect(response).to have_http_status(:unprocessable_entity)
+        end
+        expect(helix.reload.category).to eq(oil)
+      end
+
+      it 'returns unauthorized for agents (AC10)' do
+        post "#{base_url}/bulk_update_category", params: { ids: [helix.id], category_id: service.id }, headers: agent.create_new_auth_token, as: :json
+
+        expect(response).to have_http_status(:unauthorized)
+        expect(helix.reload.category).to eq(oil)
+      end
+    end
+
+    it 'exports every product of the category, with the search too, as Filtered (AC9)' do
+      export = lambda do |params|
+        get "#{base_url}/export.csv", params: params.merge(mode: 'filtered'), headers: admin.create_new_auth_token
+        CSV.parse(response.body, headers: true).pluck('sku')
+      end
+
+      expect(export.call(category_id: oil.id)).to eq([rimula.sku, *rimula.variants.map(&:sku), helix.sku])
+      expect(export.call(category_id: oil.id, q: 'hlx')).to eq([helix.sku])
+      expect(export.call(category_id: 'none')).to eq([wiper.sku])
+
+      get "#{base_url}/export.csv", params: { mode: 'filtered', category_id: foreign_category.id }, headers: admin.create_new_auth_token
+      expect(response).to have_http_status(:unprocessable_entity)
     end
   end
 end

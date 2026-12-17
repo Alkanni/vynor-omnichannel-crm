@@ -460,6 +460,22 @@
         "BULK_REJECTED": "{count} product could not be archived: | {count} products could not be archived:",
         "REJECTED_ITEM": "{name}: {reason}",
         "DISMISS": "Dismiss",
+        "CATEGORY_FILTER": {
+          "LABEL": "Filter products by category",
+          "ALL": "All ({count})",
+          "ITEM": "{name} ({count})",
+          "UNCATEGORIZED": "Without category ({count})",
+          "MANAGE": "Manage categories",
+          "EMPTY": "No products in this category yet."
+        },
+        "CHANGE_CATEGORY": {
+          "BUTTON": "Change category ({count})",
+          "SEARCH": "Search categories",
+          "NONE": "Without category",
+          "SUCCESS": "Category changed for {count} product | Category changed for {count} products",
+          "REJECTED": "{count} product could not be changed: | {count} products could not be changed:",
+          "ERROR": "Could not change the category. Please try again."
+        },
         "CONVERT": {
           "TITLE": "Convert {name} to a variable product",
           "DESCRIPTION": "A variable product has variants, such as sizes or flavors, each with its own SKU, price, and stock. Enter its first variant.",
@@ -587,7 +603,7 @@
           "BUTTON": "Export",
           "ALL": "All products",
           "SELECTED": "Selected ({count})",
-          "FILTERED": "Search results, all pages",
+          "FILTERED": "Filtered results, all pages",
           "XLSX": "Excel (.xlsx)",
           "CSV": "CSV (.csv)",
           "ERROR": "Could not export the products. Please try again."

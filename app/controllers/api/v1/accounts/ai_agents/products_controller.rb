@@ -9,6 +9,8 @@ class Api::V1::Accounts::AiAgents::ProductsController < Api::V1::Accounts::AiAge
   PRODUCT_FIELDS = %i[name variant_name description price price_type stock bonus brand_id category_id price_unit_id image].freeze
   # What a new variant sets, created with its variable product or added to it.
   VARIANT_FIELDS = %i[sku variant_name price price_type stock bonus price_unit_id image].freeze
+  # The category_id of the products without a category (#321).
+  UNCATEGORIZED = 'none'.freeze
 
   rescue_from CustomExceptions::AiAgent::ProductLifecycle, with: :render_error_response
 
@@ -19,12 +21,15 @@ class Api::V1::Accounts::AiAgents::ProductsController < Api::V1::Accounts::AiAge
   before_action -> { authorize @ai_agent, :product_history? }, only: :history
   before_action -> { authorize @ai_agent, :products_export? }, only: :export
   before_action :fetch_product, only: [:update, :create_variant, :archive, :restore, :convert, :move, :history]
+  before_action :fetch_category, only: [:index, :export, :bulk_update_category]
 
   # A page of the simple and variable products of status (active, the default, or archived) with page, as the product list
   # asks for, else all of them, as the product picker of promotions does. The active list has the active products, each
   # variable one with its active variants. The archived list has the archived products, each variable one with all its
   # variants, and the active variable products with a variant archived on its own, with those variants. q matches the name
-  # or the SKU of a product, or the variant name or the SKU of one of the variants listed with it.
+  # or the SKU of a product, or the variant name or the SKU of one of the variants listed with it. category_id keeps the
+  # products of a category, or those without one (none); a page also counts the products of each category the list has
+  # without that filter (#321).
   def index
     @status = params[:status].presence || 'active'
     return render_could_not_create_error(I18n.t('ai_agents.errors.invalid_status')) if STATUSES.exclude?(@status)
@@ -32,7 +37,7 @@ class Api::V1::Accounts::AiAgents::ProductsController < Api::V1::Accounts::AiAge
     @products = @ai_agent.products.not_variant.with_attached_image
                          .includes(:brand, :category, :price_unit, variants: [:price_unit, { image_attachment: :blob }]).order(id: :desc)
     @products = listed(@products)
-    @products = matching(params[:q]) if params[:q].present?
+    @products = in_category(matching(params[:q]))
     @products = @products.page(params[:page]).per(RESULTS_PER_PAGE) if params[:page].present?
   end
 
@@ -87,6 +92,24 @@ class Api::V1::Accounts::AiAgents::ProductsController < Api::V1::Accounts::AiAge
     render json: { archived: archived, rejected: rejected }
   end
 
+  # Sets the category of each simple and variable product of ids to category_id, a category of this AI agent, or none to
+  # leave them without one. A variant has the category of its variable product, so it is rejected, as is a product the rules
+  # refuse to change, with the reason, while the others are changed (#321).
+  def bulk_update_category
+    params.require(:category_id)
+    updated = []
+    rejected = []
+    @ai_agent.products.where(id: params.require(:ids)).order(:id).each do |product|
+      next rejected << { id: product.id, message: I18n.t('ai_agents.products.errors.variant_category') } if product.variant?
+
+      product.update!(@category)
+      updated << product.id
+    rescue ActiveRecord::RecordInvalid => e
+      rejected << { id: product.id, message: e.message }
+    end
+    render json: { updated: updated, rejected: rejected }
+  end
+
   # Oldest first: the changes of the product and, of a variable product, those of its variants while they were its own and
   # the moves of those moved to another variable product.
   def history
@@ -99,7 +122,7 @@ class Api::V1::Accounts::AiAgents::ProductsController < Api::V1::Accounts::AiAge
 
   # Smart Export (#241, see AiAgents::Catalog::ExportSelection) of the active products as an import file. The format, xlsx or
   # csv, is the extension of the path (products/export.xlsx), as of the import template. mode is all, selected (the products
-  # of ids, of any type), or filtered (every product the active list finds with q, on all its pages).
+  # of ids, of any type), or filtered (every product the active list finds with q and category_id, on all its pages).
   def export
     format = params[:format]
     return render_could_not_create_error(I18n.t('ai_agents.errors.invalid_format')) unless AiAgent::ProductImport::FILE_FORMATS.include?(format)
@@ -118,12 +141,30 @@ class Api::V1::Accounts::AiAgents::ProductsController < Api::V1::Accounts::AiAge
     else
       @status = 'active'
       @products = selection.active_heads
-      selection.families(params[:q].present? ? matching(params[:q]) : @products)
+      selection.families(in_category(matching(params[:q])))
     end
   end
 
   def fetch_product
     @product = @ai_agent.products.find(params[:id])
+  end
+
+  # category_id, when given, is a category of this AI agent or none: @category is then the condition of the products in it,
+  # and the change a bulk update makes.
+  def fetch_category
+    value = params[:category_id]
+    return if value.blank?
+
+    category = @ai_agent.product_options.find_by(kind: 'category', id: value) unless value == UNCATEGORIZED
+    return render_could_not_create_error(I18n.t('ai_agents.errors.invalid_category')) if category.nil? && value != UNCATEGORIZED
+
+    @category = { category_id: category&.id }
+  end
+
+  # The products of @category, if any. A page of the list counts first the products of each category it has (#321).
+  def in_category(products)
+    @category_counts = products.unscope(:order).group(:category_id).count if params[:page].present?
+    @category ? products.where(@category) : products
   end
 
   def listed(products)
@@ -140,7 +181,10 @@ class Api::V1::Accounts::AiAgents::ProductsController < Api::V1::Accounts::AiAge
     variants.where.not(archived_at: nil).or(variants.where(parent_id: @ai_agent.products.where.not(archived_at: nil).select(:id)))
   end
 
+  # The products of @products query matches, all of them without one.
   def matching(query)
+    return @products if query.blank?
+
     pattern = "%#{ActiveRecord::Base.sanitize_sql_like(query)}%"
     variants = listed_variants.where('variant_name ILIKE :pattern OR sku ILIKE :pattern', pattern: pattern)
     @products.where('name ILIKE :pattern OR sku ILIKE :pattern', pattern: pattern).or(@products.where(id: variants.select(:parent_id)))

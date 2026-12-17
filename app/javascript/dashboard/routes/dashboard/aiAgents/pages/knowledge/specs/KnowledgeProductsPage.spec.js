@@ -10,7 +10,9 @@ vi.mock('dashboard/api/aiAgentKnowledge', () => ({
     archiveProduct: vi.fn(),
     restoreProduct: vi.fn(),
     bulkArchiveProducts: vi.fn(),
+    bulkUpdateProductCategory: vi.fn(),
     exportProducts: vi.fn(),
+    getProductOptions: vi.fn(),
   },
 }));
 vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
@@ -53,6 +55,14 @@ const i18n = createI18n({
             REJECTED_ITEM: '{name}: {reason}',
             ARCHIVE_ERROR: 'Could not archive. Please try again.',
             ARCHIVE_SELECTED: 'Archive selected ({count})',
+            CATEGORY_FILTER: { EMPTY: 'No products in this category yet.' },
+            CHANGE_CATEGORY: {
+              NONE: 'Without category',
+              SUCCESS:
+                'Category changed for {count} product | Category changed for {count} products',
+              REJECTED:
+                '{count} product could not be changed: | {count} products could not be changed:',
+            },
             EXPORT: {
               ALL: 'All products',
               SELECTED: 'Selected ({count})',
@@ -85,6 +95,13 @@ const mountPage = (stubs = {}) =>
         MoveVariantDialog: true,
         ProductImportDialog: true,
         ProductImportHistory: true,
+        ManageProductOptionsDialog: true,
+        ProductCategoryFilter: {
+          name: 'ProductCategoryFilter',
+          props: ['modelValue', 'categories', 'counts'],
+          emits: ['update:modelValue', 'manage'],
+          template: '<div />',
+        },
         DropdownMenu: {
           name: 'DropdownMenu',
           props: ['menuSections'],
@@ -116,13 +133,18 @@ const product = attributes => ({
 });
 
 describe('KnowledgeProductsPage', () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    AiAgentKnowledgeAPI.getProductOptions.mockResolvedValue({
+      data: { payload: [] },
+    });
+  });
 
   it('shows the SKU, brand, category, recorded stock (0 too), and the price by its type and unit in the currency of the list', async () => {
     AiAgentKnowledgeAPI.getProducts.mockResolvedValue({
       data: {
         currency: 'IDR',
-        meta: { count: 5, current_page: 1 },
+        meta: { count: 5, current_page: 1, category_counts: {} },
         payload: [
           product({
             id: 1,
@@ -196,7 +218,7 @@ describe('KnowledgeProductsPage', () => {
     AiAgentKnowledgeAPI.getProducts.mockResolvedValue({
       data: {
         currency: 'IDR',
-        meta: { count: 30, current_page: 1 },
+        meta: { count: 30, current_page: 1, category_counts: {} },
         payload: [product({ id: 1, name: 'Helix' })],
       },
     });
@@ -267,7 +289,7 @@ describe('KnowledgeProductsPage', () => {
       AiAgentKnowledgeAPI.getProducts.mockResolvedValue({
         data: {
           currency: 'IDR',
-          meta: { count: 1, current_page: 1 },
+          meta: { count: 1, current_page: 1, category_counts: {} },
           payload: [variable],
         },
       });
@@ -375,7 +397,11 @@ describe('KnowledgeProductsPage', () => {
       await flushPromises();
     };
     const listOf = payload => ({
-      data: { currency: 'IDR', meta: { count: payload.length }, payload },
+      data: {
+        currency: 'IDR',
+        meta: { count: payload.length, category_counts: {} },
+        payload,
+      },
     });
     const stabill = product({ id: 1, name: 'Stabill', product_type: 'simple' });
     const servis = product({ id: 2, name: 'Servis', product_type: 'simple' });
@@ -566,7 +592,7 @@ describe('KnowledgeProductsPage', () => {
     const listOf = payload => ({
       data: {
         currency: 'IDR',
-        meta: { count: payload.length, current_page: 1 },
+        meta: { count: payload.length, current_page: 1, category_counts: {} },
         payload,
       },
     });
@@ -733,7 +759,7 @@ describe('KnowledgeProductsPage', () => {
       AiAgentKnowledgeAPI.getProducts.mockResolvedValue({
         data: {
           currency: 'IDR',
-          meta: { count: 2, current_page: 1 },
+          meta: { count: 2, current_page: 1, category_counts: {} },
           payload: [variable, simple],
         },
       });
@@ -881,6 +907,258 @@ describe('KnowledgeProductsPage', () => {
       expect(useAlert).toHaveBeenCalledWith(
         'Could not export the products. Please try again.'
       );
+    });
+  });
+  describe('categories (#321)', () => {
+    const openForm = vi.fn();
+    const openManage = vi.fn();
+    const categoryStubs = {
+      ProductFormDialog: {
+        name: 'ProductFormDialog',
+        props: ['agentId', 'currency'],
+        emits: ['saved', 'optionsChanged'],
+        template: '<div />',
+        methods: { open: openForm },
+      },
+      ManageProductOptionsDialog: {
+        name: 'ManageProductOptionsDialog',
+        props: ['agentId', 'options'],
+        emits: ['changed'],
+        template: '<div />',
+        methods: { open: openManage },
+      },
+      DropdownMenu: {
+        name: 'DropdownMenu',
+        props: ['menuItems', 'menuSections'],
+        emits: ['action'],
+        template: '<div />',
+      },
+      PaginationFooter: {
+        name: 'PaginationFooter',
+        props: ['currentPage', 'totalItems', 'itemsPerPage'],
+        emits: ['update:currentPage'],
+        template: '<div />',
+      },
+    };
+    const oli = { id: 2, kind: 'category', name: 'Oli' };
+    const layanan = { id: 4, kind: 'category', name: 'Layanan' };
+    const helix = product({
+      id: 1,
+      name: 'Helix',
+      product_type: 'simple',
+      category: { id: 2, kind: 'category', name: 'Oli' },
+    });
+    const rimula = product({
+      id: 5,
+      name: 'Rimula',
+      product_type: 'variable',
+      variants: [
+        product({ id: 6, variant_name: '1L', product_type: 'variant' }),
+      ],
+    });
+    const listed = (payload, count = payload.length) => ({
+      data: {
+        currency: 'IDR',
+        meta: {
+          count,
+          current_page: 1,
+          category_counts: { 2: 1, none: 2 },
+        },
+        payload,
+      },
+    });
+    const filterOf = wrapper =>
+      wrapper.findComponent({ name: 'ProductCategoryFilter' });
+    const buttonOf = (wrapper, testId) =>
+      wrapper
+        .findAllComponents({ name: 'Button' })
+        .find(button => button.attributes('data-testid') === testId);
+    const addButtonOf = wrapper =>
+      wrapper
+        .findAllComponents({ name: 'Button' })
+        .find(button => button.props('icon') === 'i-lucide-package-plus');
+    const menuOf = (wrapper, testId) =>
+      wrapper
+        .findAllComponents({ name: 'DropdownMenu' })
+        .find(menu => menu.attributes('data-testid') === testId);
+    const lastQuery = () =>
+      AiAgentKnowledgeAPI.getProducts.mock.calls.at(-1)[1];
+    const filterBy = async (wrapper, category) => {
+      await filterOf(wrapper).vm.$emit('update:modelValue', category);
+      await flushPromises();
+    };
+
+    beforeEach(() => {
+      AiAgentKnowledgeAPI.getProductOptions.mockResolvedValue({
+        data: {
+          payload: [oli, { id: 3, kind: 'brand', name: 'Shell' }, layanan],
+        },
+      });
+      AiAgentKnowledgeAPI.getProducts.mockResolvedValue(listed([helix], 30));
+    });
+
+    it('shows the categories with the counts of the list and lists a chosen category from its first page (AC1–AC4)', async () => {
+      const wrapper = mountPage(categoryStubs);
+      await flushPromises();
+
+      expect(filterOf(wrapper).props()).toEqual({
+        modelValue: '',
+        categories: [oli, layanan],
+        counts: { 2: 1, none: 2 },
+      });
+      expect(lastQuery()).toMatchObject({ page: 1, categoryId: undefined });
+
+      await wrapper
+        .findComponent({ name: 'PaginationFooter' })
+        .vm.$emit('update:currentPage', 2);
+      await flushPromises();
+      expect(lastQuery()).toMatchObject({ page: 2 });
+
+      await filterBy(wrapper, 2);
+      expect(lastQuery()).toEqual({
+        query: '',
+        page: 1,
+        status: 'active',
+        categoryId: 2,
+      });
+      expect(filterOf(wrapper).props('modelValue')).toBe(2);
+
+      await filterBy(wrapper, 'none');
+      expect(lastQuery()).toMatchObject({ page: 1, categoryId: 'none' });
+
+      AiAgentKnowledgeAPI.getProducts.mockResolvedValue(listed([]));
+      await filterBy(wrapper, 4);
+      expect(wrapper.text()).toContain('No products in this category yet.');
+
+      await filterBy(wrapper, '');
+      expect(lastQuery()).toMatchObject({ categoryId: undefined });
+    });
+
+    it('adds a product in the category the list shows, and lists the categories again once it is saved (AC6)', async () => {
+      const wrapper = mountPage(categoryStubs);
+      await flushPromises();
+
+      await addButtonOf(wrapper).vm.$emit('click');
+      expect(openForm).toHaveBeenLastCalledWith(null, { categoryId: '' });
+
+      await filterBy(wrapper, 4);
+      await addButtonOf(wrapper).vm.$emit('click');
+      expect(openForm).toHaveBeenLastCalledWith(null, { categoryId: 4 });
+
+      await filterBy(wrapper, 'none');
+      await addButtonOf(wrapper).vm.$emit('click');
+      expect(openForm).toHaveBeenLastCalledWith(null, { categoryId: '' });
+
+      AiAgentKnowledgeAPI.getProductOptions.mockClear();
+      await wrapper
+        .findComponent({ name: 'ProductFormDialog' })
+        .vm.$emit('saved');
+      await flushPromises();
+      expect(AiAgentKnowledgeAPI.getProductOptions).toHaveBeenCalledWith(7);
+      expect(wrapper.emitted('knowledgeChanged')).toHaveLength(1);
+    });
+
+    it('manages the categories from the page, and a deleted category no longer filters the list (AC7)', async () => {
+      const wrapper = mountPage(categoryStubs);
+      await flushPromises();
+
+      await filterOf(wrapper).vm.$emit('manage');
+      expect(openManage).toHaveBeenCalledWith('category');
+      const manage = wrapper.findComponent({
+        name: 'ManageProductOptionsDialog',
+      });
+      expect(manage.props()).toEqual({ agentId: 7, options: [oli, layanan] });
+
+      await filterBy(wrapper, 2);
+      AiAgentKnowledgeAPI.getProductOptions.mockResolvedValue({
+        data: { payload: [layanan] },
+      });
+      await manage.vm.$emit('changed');
+      await flushPromises();
+
+      expect(filterOf(wrapper).props()).toMatchObject({
+        modelValue: '',
+        categories: [layanan],
+      });
+      expect(lastQuery()).toMatchObject({ page: 1, categoryId: undefined });
+    });
+
+    it('changes the category of the chosen products and lists those it could not change, with the reason (AC8)', async () => {
+      AiAgentKnowledgeAPI.getProducts.mockResolvedValue(
+        listed([helix, rimula])
+      );
+      AiAgentKnowledgeAPI.bulkUpdateProductCategory.mockResolvedValue({
+        data: {
+          updated: [1],
+          rejected: [
+            {
+              id: 5,
+              message:
+                'Archived products cannot be changed. Restore the product first',
+            },
+          ],
+        },
+      });
+      const wrapper = mountPage(categoryStubs);
+      await flushPromises();
+
+      expect(buttonOf(wrapper, 'change-category')).toBeUndefined();
+      await wrapper
+        .findAllComponents({ name: 'Checkbox' })[0]
+        .vm.$emit('update:modelValue', true);
+      await buttonOf(wrapper, 'change-category').vm.$emit('click');
+      const menu = menuOf(wrapper, 'category-menu');
+      expect(menu.props('menuItems')).toEqual([
+        { label: 'Oli', value: 2, action: 'changeCategory' },
+        { label: 'Layanan', value: 4, action: 'changeCategory' },
+        { label: 'Without category', value: 'none', action: 'changeCategory' },
+      ]);
+
+      AiAgentKnowledgeAPI.getProducts.mockClear();
+      await menu.vm.$emit('action', { action: 'changeCategory', value: 4 });
+      await flushPromises();
+
+      expect(
+        AiAgentKnowledgeAPI.bulkUpdateProductCategory
+      ).toHaveBeenCalledWith(7, [1, 5], 4);
+      expect(useAlert).toHaveBeenCalledWith('Category changed for 1 product');
+      const rejected = wrapper.find('[data-testid="bulk-rejected"]');
+      expect(rejected.find('p').text()).toBe('1 product could not be changed:');
+      expect(rejected.findAll('li').map(item => item.text())).toEqual([
+        'Rimula: Archived products cannot be changed. Restore the product first',
+      ]);
+      expect(menuOf(wrapper, 'category-menu')).toBeUndefined();
+      expect(AiAgentKnowledgeAPI.getProducts).toHaveBeenCalledTimes(1);
+      expect(wrapper.emitted('knowledgeChanged')).toHaveLength(1);
+    });
+
+    it('exports the products of the chosen category with Filtered, without a search (AC9)', async () => {
+      AiAgentKnowledgeAPI.exportProducts.mockResolvedValue({ data: 'file' });
+      URL.createObjectURL = vi.fn(() => 'blob:products');
+      URL.revokeObjectURL = vi.fn();
+      vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(
+        () => {}
+      );
+      const wrapper = mountPage(categoryStubs);
+      await flushPromises();
+
+      await filterBy(wrapper, 2);
+      await buttonOf(wrapper, 'export-products').vm.$emit('click');
+      const menu = wrapper.findComponent({ name: 'DropdownMenu' });
+      const filtered = menu
+        .props('menuSections')[2]
+        .items.find(item => item.format === 'csv');
+      expect(filtered.disabled).toBe(false);
+      await menu.vm.$emit('action', filtered);
+      await flushPromises();
+
+      expect(AiAgentKnowledgeAPI.exportProducts).toHaveBeenCalledWith(7, {
+        format: 'csv',
+        mode: 'filtered',
+        ids: undefined,
+        query: '',
+        categoryId: 2,
+      });
     });
   });
 });

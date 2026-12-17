@@ -5,6 +5,8 @@ Ruby entries are lexical class/module and method declarations (including private
 
 | Source | Declarations / navigation |
 |---|---|
+| [app/javascript/dashboard/routes/dashboard/settings/profile/MfaSettingsCard.vue](../../../app/javascript/dashboard/routes/dashboard/settings/profile/MfaSettingsCard.vue) | File inventory; see source |
+| [app/javascript/dashboard/routes/dashboard/settings/profile/MfaSetupWizard.vue](../../../app/javascript/dashboard/routes/dashboard/settings/profile/MfaSetupWizard.vue) | File inventory; see source |
 | [app/javascript/dashboard/routes/dashboard/settings/profile/MfaStatusCard.vue](../../../app/javascript/dashboard/routes/dashboard/settings/profile/MfaStatusCard.vue) | File inventory; see source |
 | [app/javascript/dashboard/routes/dashboard/settings/profile/NotificationCheckBox.vue](../../../app/javascript/dashboard/routes/dashboard/settings/profile/NotificationCheckBox.vue) | File inventory; see source |
 | [app/javascript/dashboard/routes/dashboard/settings/profile/NotificationPreferences.vue](../../../app/javascript/dashboard/routes/dashboard/settings/profile/NotificationPreferences.vue) | File inventory; see source |
@@ -403,5 +405,3 @@ Ruby entries are lexical class/module and method declarations (including private
 | [app/javascript/survey/i18n/locale/fa.json](../../../app/javascript/survey/i18n/locale/fa.json) | File inventory; see source |
 | [app/javascript/survey/i18n/locale/fi.json](../../../app/javascript/survey/i18n/locale/fi.json) | File inventory; see source |
 | [app/javascript/survey/i18n/locale/fr.json](../../../app/javascript/survey/i18n/locale/fr.json) | File inventory; see source |
-| [app/javascript/survey/i18n/locale/he.json](../../../app/javascript/survey/i18n/locale/he.json) | File inventory; see source |
-| [app/javascript/survey/i18n/locale/hi.json](../../../app/javascript/survey/i18n/locale/hi.json) | File inventory; see source |

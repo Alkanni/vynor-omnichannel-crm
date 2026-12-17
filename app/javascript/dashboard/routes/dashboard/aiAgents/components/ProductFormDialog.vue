@@ -191,7 +191,11 @@ const valueOf = (item, field) => {
 };
 
 // product: the product or variant to edit, else a new one. parent: the variable product of a variant to add or edit.
-const open = (product = null, { parent: variableProduct = null } = {}) => {
+// categoryId: the category a new product starts in, the one the product list shows (#321).
+const open = (
+  product = null,
+  { parent: variableProduct = null, categoryId = '' } = {}
+) => {
   revokePreview();
   productId.value = product?.id || null;
   productSku.value = product?.sku || '';
@@ -205,7 +209,7 @@ const open = (product = null, { parent: variableProduct = null } = {}) => {
     variant_name: product?.variant_name || '',
     description: product?.description || '',
     brand_id: product?.brand?.id || '',
-    category_id: product?.category?.id || '',
+    category_id: product ? product.category?.id || '' : categoryId,
     price_type: product?.price_type || DEFAULT_PRICE_TYPE,
     price: product?.price ?? '',
     price_unit_id: product?.price_unit?.id || '',

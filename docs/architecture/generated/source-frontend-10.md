@@ -38,6 +38,7 @@ Ruby entries are lexical class/module and method declarations (including private
 | [app/javascript/dashboard/routes/dashboard/aiAgents/components/KnowledgeStatsPanel.vue](../../../app/javascript/dashboard/routes/dashboard/aiAgents/components/KnowledgeStatsPanel.vue) | File inventory; see source |
 | [app/javascript/dashboard/routes/dashboard/aiAgents/components/ManageProductOptionsDialog.vue](../../../app/javascript/dashboard/routes/dashboard/aiAgents/components/ManageProductOptionsDialog.vue) | File inventory; see source |
 | [app/javascript/dashboard/routes/dashboard/aiAgents/components/MoveVariantDialog.vue](../../../app/javascript/dashboard/routes/dashboard/aiAgents/components/MoveVariantDialog.vue) | File inventory; see source |
+| [app/javascript/dashboard/routes/dashboard/aiAgents/components/ProductCategoryFilter.vue](../../../app/javascript/dashboard/routes/dashboard/aiAgents/components/ProductCategoryFilter.vue) | File inventory; see source |
 | [app/javascript/dashboard/routes/dashboard/aiAgents/components/ProductFormDialog.vue](../../../app/javascript/dashboard/routes/dashboard/aiAgents/components/ProductFormDialog.vue) | File inventory; see source |
 | [app/javascript/dashboard/routes/dashboard/aiAgents/components/ProductHistoryDialog.vue](../../../app/javascript/dashboard/routes/dashboard/aiAgents/components/ProductHistoryDialog.vue) | File inventory; see source |
 | [app/javascript/dashboard/routes/dashboard/aiAgents/components/ProductImportDialog.vue](../../../app/javascript/dashboard/routes/dashboard/aiAgents/components/ProductImportDialog.vue) | File inventory; see source |
@@ -54,6 +55,7 @@ Ruby entries are lexical class/module and method declarations (including private
 | [app/javascript/dashboard/routes/dashboard/aiAgents/components/TextSourceTitleDialog.vue](../../../app/javascript/dashboard/routes/dashboard/aiAgents/components/TextSourceTitleDialog.vue) | File inventory; see source |
 | [app/javascript/dashboard/routes/dashboard/aiAgents/components/ToggleField.vue](../../../app/javascript/dashboard/routes/dashboard/aiAgents/components/ToggleField.vue) | File inventory; see source |
 | [app/javascript/dashboard/routes/dashboard/aiAgents/composables/useProcessingPoll.js](../../../app/javascript/dashboard/routes/dashboard/aiAgents/composables/useProcessingPoll.js) | File inventory; see source |
+| [app/javascript/dashboard/routes/dashboard/aiAgents/constants.js](../../../app/javascript/dashboard/routes/dashboard/aiAgents/constants.js) | File inventory; see source |
 | [app/javascript/dashboard/routes/dashboard/aiAgents/pages/AiAgentDetailPage.vue](../../../app/javascript/dashboard/routes/dashboard/aiAgents/pages/AiAgentDetailPage.vue) | File inventory; see source |
 | [app/javascript/dashboard/routes/dashboard/aiAgents/pages/AiAgentGeneralPage.vue](../../../app/javascript/dashboard/routes/dashboard/aiAgents/pages/AiAgentGeneralPage.vue) | File inventory; see source |
 | [app/javascript/dashboard/routes/dashboard/aiAgents/pages/AiAgentIntegrationsPage.vue](../../../app/javascript/dashboard/routes/dashboard/aiAgents/pages/AiAgentIntegrationsPage.vue) | File inventory; see source |
@@ -403,5 +405,3 @@ Ruby entries are lexical class/module and method declarations (including private
 | [app/javascript/dashboard/routes/dashboard/settings/profile/MessageSignature.vue](../../../app/javascript/dashboard/routes/dashboard/settings/profile/MessageSignature.vue) | File inventory; see source |
 | [app/javascript/dashboard/routes/dashboard/settings/profile/MfaManagementActions.vue](../../../app/javascript/dashboard/routes/dashboard/settings/profile/MfaManagementActions.vue) | File inventory; see source |
 | [app/javascript/dashboard/routes/dashboard/settings/profile/MfaSettings.vue](../../../app/javascript/dashboard/routes/dashboard/settings/profile/MfaSettings.vue) | File inventory; see source |
-| [app/javascript/dashboard/routes/dashboard/settings/profile/MfaSettingsCard.vue](../../../app/javascript/dashboard/routes/dashboard/settings/profile/MfaSettingsCard.vue) | File inventory; see source |
-| [app/javascript/dashboard/routes/dashboard/settings/profile/MfaSetupWizard.vue](../../../app/javascript/dashboard/routes/dashboard/settings/profile/MfaSetupWizard.vue) | File inventory; see source |

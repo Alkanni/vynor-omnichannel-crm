@@ -184,6 +184,43 @@ describe('ProductFormDialog', () => {
     });
   });
 
+  it('starts a new product in the category it is given, which the form can still change (#321 AC6)', async () => {
+    AiAgentKnowledgeAPI.getProductOptions.mockResolvedValue({
+      data: {
+        payload: [
+          { id: 4, kind: 'category', name: 'Layanan' },
+          { id: 5, kind: 'category', name: 'Oli' },
+        ],
+      },
+    });
+    AiAgentKnowledgeAPI.createProduct.mockResolvedValue({});
+    const wrapper = mountDialog();
+    wrapper.vm.open(null, { categoryId: 4 });
+    await flushPromises();
+
+    const category = wrapper.findAllComponents({
+      name: 'ProductOptionSelect',
+    })[1];
+    expect(category.props('modelValue')).toBe(4);
+    await wrapper.find('#ai-agent-product-name').setValue('Ganti Oli');
+    await wrapper.find('#ai-agent-product-price').setValue('50000');
+    await wrapper.find('[data-test="confirm"]').trigger('click');
+    await flushPromises();
+    expect(sentFields(AiAgentKnowledgeAPI.createProduct)).toMatchObject({
+      name: 'Ganti Oli',
+      category_id: '4',
+    });
+
+    wrapper.vm.open(null, { categoryId: 4 });
+    await flushPromises();
+    await category.vm.$emit('update:modelValue', 5);
+    expect(category.props('modelValue')).toBe(5);
+
+    wrapper.vm.open({ id: 1, name: 'Helix', category: null });
+    await flushPromises();
+    expect(category.props('modelValue')).toBe('');
+  });
+
   it('creates an option typed in a picker and picks it', async () => {
     AiAgentKnowledgeAPI.createProductOption.mockResolvedValue({
       data: { id: 9, kind: 'category', name: 'Oli Mesin' },
