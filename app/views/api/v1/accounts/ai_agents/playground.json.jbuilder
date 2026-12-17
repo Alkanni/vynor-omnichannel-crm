@@ -17,7 +17,7 @@ json.booking_summary @reply.booking_summary
 json.booking_summary_rejection @reply.booking_summary_rejection
 json.model @ai_agent.model
 json.scope @reply.trace.scope&.to_h&.slice(:decision, :web_query, :web_search_status, :latency_ms, :input_tokens, :output_tokens)
-# retry_skipped: the reply model was not asked again for a reply without a valid decision, for lack of time.
+# retry_skipped: the reply check could have retried the blocked reply, but the time budget prevented it.
 json.validation @reply.trace.validation&.to_h&.merge(retry_skipped: @reply.trace.retry_skipped?)
 # Only for a turn that was searched; the scope block says why another turn was not. Ranks are those of the prompt.
 if @reply.trace.web_search

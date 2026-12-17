@@ -5,11 +5,10 @@
 # found and the web search (#307). When the check wrote a web query that may be searched, the web results go into the
 # prompt after the knowledge (see AiAgents::WebSearch); a search that fails or is skipped leaves the reply to the
 # knowledge. The reply of a strict agent is checked against the knowledge and web results it cites before it is sent
-# (see AiAgents::ReplyValidator), and one that fails gets the agent's knowledge gap message. A reply without a valid decision,
-# such as text written instead of the reply function, is asked for once more first, since the model usually gives one on
-# the next call; text goes back to the model with a note to call the function for it (see
-# AiAgents::ReplyValidator.retry_messages). The links of the web results a reply cites are added to it after the check,
-# so the model never writes them. The [rank] markers a model still writes in a reply of any agent are taken out of its
+# (see AiAgents::ReplyValidator). If the deadline permits, one retry is shared by invalid_decision, missing_sources, and
+# unsupported_number. The retry can see the rejected reply and feedback, and the same check validates it. A final
+# knowledge_gap decision or blocked_reason sends the agent's knowledge gap message. The links of the web results a reply
+# cites are added after the check. The [rank] markers a model still writes in a reply of any agent are taken out of its
 # bubbles before the check and before they are sent (see AiAgents::ReplyValidator.without_rank_markers). The booking summary
 # a reply of an agent with a summary template shows the customer is added after the check, as the last bubble (see
 # AiAgents::BookingSummary). The promotion of a turn, if any, reaches the prompt in the knowledge or as an offer (see
@@ -24,17 +23,16 @@ class AiAgents::ReplyGenerator
   # AiAgents::KnowledgeRetriever::Result, nil for a scope reply and AiAgents::KnowledgeRetriever::NOT_SEARCHED for a
   # greeting; web_search is the AiAgents::WebSearch::Result of a turn that was searched, with the ranks its results had in
   # the prompt, nil otherwise; validation is an
-  # AiAgents::ReplyValidator::Result for a reply of a strict agent's reply model, nil otherwise, and of the second call
-  # when the first had no valid decision; invalid_outputs is the shape of each reply model output without a valid
-  # decision, in order (see AiAgents::ReplyValidator.output_shape): one when the model was asked again, two when the second
-  # output had none either, empty otherwise. Tokens add up the scope check and the reply model calls (see
+  # AiAgents::ReplyValidator::Result of the last reply model call for a strict agent, nil otherwise; invalid_outputs
+  # lists the shape of invalid decisions (see AiAgents::ReplyRetry.output_shapes) and the other retryable block
+  # reasons, in attempt order, without reply content. Tokens add up the scope check and the reply model calls (see
   # AiAgents::LlmClient::Completion for cached_input_tokens), and latency_ms covers the scope check, the knowledge search,
   # the web search, and the model calls.
   Trace = Data.define(:scope, :retrieval, :web_search, :validation, :invalid_outputs, :input_tokens, :output_tokens, :cached_input_tokens,
                       :latency_ms) do
     # The AiAgent::ReplyTrace columns it fills; chunks are kept as references, without their content (the product list by
     # category, which has no chunk id, as the ids of its categories), web results as their rank and URL, invalid outputs as
-    # their shape, and the web query is not kept at all.
+    # their shape or block reason, and the web query is not kept at all.
     def attributes
       { retrieval_mode: retrieval&.mode, embedding_model: retrieval&.embedding_model, retrieved: retrieved, **scope_attributes,
         **web_attributes, input_tokens: input_tokens, output_tokens: output_tokens, cached_input_tokens: cached_input_tokens,
@@ -46,9 +44,8 @@ class AiAgents::ReplyGenerator
     # AiAgents::ScopeGuard::Result); nil for an agent without web search.
     def web_search_status = web_search&.status || scope&.web_search_status
 
-    # Whether a strict reply without a valid decision was not asked for again, because the deadline came first: one that
-    # was asked again either has a valid decision or a second invalid output. nil when the reply was not checked.
-    def retry_skipped? = validation&.invalid_decision? && invalid_outputs.one?
+    # A retryable final block with only one such output means the deadline prevented the retry. nil for unchecked replies.
+    def retry_skipped? = AiAgents::ReplyRetry.eligible?(validation) && invalid_outputs.one?
 
     private
 
@@ -124,17 +121,20 @@ class AiAgents::ReplyGenerator
     end
   end
 
-  # The reply of the last call: a strict reply without a valid decision is asked for once more, in time for the deadline.
+  # Both the sent bubbles and the actions come from the final attempt, after at most one retry.
   def model_reply
-    completions = [complete]
-    validation = validate(completions.last) if ai_agent.scope_strict?
-    if validation&.invalid_decision? && in_time_for_another_call?(completions.last)
-      completions << complete(AiAgents::ReplyValidator.retry_messages(completions.last.content))
-      validation = validate(completions.last)
+    completion = complete
+    validator = reply_validator(completion) if ai_agent.scope_strict?
+    validation = validator&.perform
+    attempts = [[completion, validation]]
+    if AiAgents::ReplyRetry.eligible?(validation) && in_time_for_another_call?(completion)
+      completion = complete(AiAgents::ReplyRetry.messages(completion.content, validation, unsupported_numbers: validator.unsupported_numbers))
+      validation = reply_validator(completion).perform
+      attempts << [completion, validation]
     end
-    content = completions.last.arguments
+    content = completion.arguments
     # The actions still apply to a reply that failed the check, because they state nothing to the customer.
-    reply = Reply.new(messages: sent_messages(content, validation), **actions.parse(content), trace: trace(completions, validation))
+    reply = Reply.new(messages: sent_messages(content, validation), **actions.parse(content), trace: trace(attempts))
     booking_summary.add_to(reply, content)
   end
 
@@ -143,7 +143,7 @@ class AiAgents::ReplyGenerator
   # Another call as long as the last one has to end before the deadline.
   def in_time_for_another_call?(completion) = deadline_ms.nil? || elapsed_ms + completion.latency_ms < deadline_ms
 
-  # retry_messages follow the conversation when the model is asked once more (see AiAgents::ReplyValidator.retry_messages).
+  # retry_messages follow the conversation when the model is asked once more (see AiAgents::ReplyRetry).
   def complete(retry_messages = [])
     client.chat(model: ai_agent.model, temperature: TEMPERATURES.fetch(ai_agent.temperature), instructions: instructions,
                 messages: llm_messages + retry_messages, schema: actions.json_schema('ai_agent_reply', reply_properties), step: :reply)
@@ -151,10 +151,10 @@ class AiAgents::ReplyGenerator
 
   def reply_properties = ai_agent.scope_strict? ? AiAgents::ReplyValidator::PROPERTIES.merge(MESSAGES_PROPERTY) : MESSAGES_PROPERTY
 
-  def validate(completion)
+  def reply_validator(completion)
     AiAgents::ReplyValidator.new(content: completion.arguments, replies: reply_messages(completion.arguments), hits: retrieval.hits,
                                  web_results: (Array(web_search&.results) if ai_agent.web_search?), messages: messages,
-                                 current_time: [current_time, actions.known_text(completion.arguments)].compact.join("\n")).perform
+                                 current_time: [current_time, actions.known_text(completion.arguments)].compact.join("\n"))
   end
 
   def scope_reply
@@ -163,17 +163,13 @@ class AiAgents::ReplyGenerator
     Reply.new(messages: [ai_agent.public_send(@scope.reply_attribute)], handoff: false, labels: [], trace: trace)
   end
 
-  def trace(completions, validation)
-    Trace.new(scope: @scope, retrieval: retrieval, web_search: web_search, validation: validation,
-              invalid_outputs: invalid_outputs(completions, validation),
+  def trace(attempts)
+    completions, validations = attempts.transpose
+    Trace.new(scope: @scope, retrieval: retrieval, web_search: web_search, validation: validations.last,
+              invalid_outputs: AiAgents::ReplyRetry.output_shapes(attempts),
               input_tokens: tokens(@scope&.input_tokens, *completions.map(&:input_tokens)),
               output_tokens: tokens(@scope&.output_tokens, *completions.map(&:output_tokens)),
               cached_input_tokens: tokens(@scope&.cached_input_tokens, *completions.map(&:cached_input_tokens)), latency_ms: elapsed_ms)
-  end
-
-  # Every call but the last had no valid decision, and the last one too when the check still says so.
-  def invalid_outputs(completions, validation)
-    (validation&.invalid_decision? ? completions : completions[0...-1]).map { |completion| AiAgents::ReplyValidator.output_shape(completion.content) }
   end
 
   # nil when the gateway reported no usage.

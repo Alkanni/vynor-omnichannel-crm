@@ -26,13 +26,19 @@ sequenceDiagram
     end
     alt Scope refusal or clarification
       K-->>G: Configured short reply, retrieval result unused, skip reply model
-    else Greeting, thanks, or goodbye
-      G->>K: Generate structured reply with behavior and actions, without retrieval result or web search, validate strict output
-    else Continue
-      G->>K: Retrieved context (non-strict agents retrieve now), eligible optional web search
+    else Reply model runs
+      alt Greeting, thanks, or goodbye
+        G->>K: Build prompt with behavior and actions
+      else Other turn
+        G->>K: Use retrieved context and any eligible web results
+      end
       G->>K: Generate structured reply, validate strict output
-      opt Invalid decision and deadline permits
-        G->>K: One additional reply attempt
+      opt Retryable block and deadline permits
+        G->>K: Retry once after invalid_decision, missing_sources, or unsupported_number
+        G->>K: Validate the replacement reply
+      end
+      opt Final knowledge gap or block
+        G->>G: Use the configured knowledge gap message
       end
     end
     G-->>J: Bubbles, actions, trace

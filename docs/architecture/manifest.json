@@ -7,10 +7,10 @@
         "code-map.md",
         "decisions/README.md"
       ],
-      "review_note": "Reviewed after merging main 3cb84d533a (#307 and #308, reviewed in their own PRs; the #308 knowledge search runs KnowledgeRetriever, CategoryListing included, in AiAgents::ParallelTask with its own connection): AiAgents::CategoryListing (new), KnowledgeRetriever#hits/#matched/#with_listing (Q4: the list takes one Context Limit place, last hit, also without chunks), Hit#categories, Result#category_list? (false for NOT_SEARCHED greetings), ReplyGenerator instructions/reply_rules/Trace#retrieved category_ids, ReplyValidator.instructions(categories:), KnowledgeIndexer.price_text (product text unchanged) and the retrieval jbuilder type category; updated flows.md section 5, code-map.md retrieval row and sequence-knowledge.mmd. domains.md and decisions/README.md unchanged. Reviewed source includes uncommitted merge changes.",
-      "reviewed_commit": "cff48b0101673d482688fec1cfbdfca088170111",
-      "source_count": 78,
-      "source_sha256": "a6ae88d841d7001eb95273f27d6d178dc6c0aad41ca01cd514a4d1befd235414"
+      "review_note": "Reviewed the working tree for #325 from ReplyJob and playground through ReplyGenerator, ReplyRetry, ReplyValidator, ActionSchema and RequestRecorder. Traced the shared retry deadline and final actions, the original validation evidence, per-attempt request logs and masked phone diagnostics. Updated the AI sequence and navigation, then inspected the rendered sequence.",
+      "reviewed_commit": "10c940725cd1b4d8ee9d2de13c0000760fb454b6",
+      "source_count": 79,
+      "source_sha256": "50140f9a79530417802201d9ad9356e97c65d49f18125ec8b463352f5151bd05"
     },
     "bookings": {
       "documents": [

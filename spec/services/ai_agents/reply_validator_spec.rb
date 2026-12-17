@@ -16,6 +16,13 @@ RSpec.describe AiAgents::ReplyValidator do
   end
 
   describe '.instructions' do
+    it 'uses conversational for details from the conversation and asks for every chunk that supplies a number' do
+      expect(described_class.instructions(variants: false, categories: false).squish).to include(
+        'replies based only on details the customer gave or an earlier reply already stated',
+        'List every knowledge chunk whose numbers you use in "sources".'
+      )
+    end
+
     it 'adds the rules for variants and for the product list by category only when the knowledge has them' do
       expect(described_class.instructions(variants: false, categories: false)).to eq(described_class::INSTRUCTIONS)
       expect(described_class.instructions(variants: true, categories: false))
