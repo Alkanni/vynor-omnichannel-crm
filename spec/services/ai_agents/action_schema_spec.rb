@@ -257,6 +257,11 @@ RSpec.describe AiAgents::ActionSchema do
           .to end_with("Before the summary, ask for the customer's name when the conversation does not give it.")
       end
 
+      it 'asks for a conversational decision for booking details taken from the conversation' do
+        expect(described_class::BOOKING_INSTRUCTIONS.squish)
+          .to include('use "conversational" for summaries and confirmations based only on booking details from the conversation.')
+      end
+
       it 'counts as an action on its own' do
         expect(schema).to be_any
       end

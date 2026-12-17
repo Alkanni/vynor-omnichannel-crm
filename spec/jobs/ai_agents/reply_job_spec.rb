@@ -407,7 +407,11 @@ RSpec.describe AiAgents::ReplyJob do
   context 'with the reply check of a strict agent' do
     let(:message) { create(:message, **message_attributes, content: 'Saya mau komplain, harga detailing berapa sih?') }
     # One per call of the reply model, in order: the arguments of the reply function, or the text the model wrote instead.
-    let(:reply_outputs) { [{ decision: 'answer', sources: [], messages: ['Detailing Rp500.000, kami sambungkan ke CS.'], handoff: true }] }
+    let(:reply_outputs) do
+      [false, true].map do |handoff|
+        { decision: 'answer', sources: [], messages: ['Detailing Rp500.000, kami sambungkan ke CS.'], handoff: handoff }
+      end
+    end
 
     before do
       allow(AiAgents::ReplyGenerator).to receive(:new).and_call_original
@@ -430,14 +434,14 @@ RSpec.describe AiAgents::ReplyJob do
       end
     end
 
-    it 'sends the knowledge gap message instead of an answer that cites no knowledge, still hands off, and traces why without content' do
+    it 'blocks both answers without sources, uses the last handoff action, and traces the blocks without reply content' do
       described_class.perform_now(message)
 
       expect(ai_replies.outgoing.pluck(:content)).to eq(['Maaf, Kak, info itu belum tersedia.'])
       expect(conversation.reload).to be_open
       expect(handoff_activities.sole.additional_attributes).to eq('ai_agent_handoff' => 'transfer_conditions')
       expect(traces.sole).to have_attributes(status: 'handoff', scope_decision: 'IN_SCOPE', reply_decision: 'answer', cited_ranks: [],
-                                             blocked_reason: 'missing_sources', invalid_outputs: [])
+                                             blocked_reason: 'missing_sources', invalid_outputs: %w[missing_sources missing_sources])
       expect(traces.sole.attributes.to_json).not_to include('500.000', 'detailing', 'belum tersedia')
     end
 
@@ -730,6 +734,49 @@ RSpec.describe AiAgents::ReplyJob do
         expect(steps.select { |step| step['step'] == 'reply' }.pluck('output')).to eq(
           ['Radiator tersumbat membuat mesin panas.', reply_outputs.last.deep_stringify_keys]
         )
+      end
+    end
+
+    context 'when a price appears in a knowledge chunk the first reply did not cite' do
+      let(:reply_outputs) do
+        [[2], [1]].map { |sources| { decision: 'answer', sources: sources, messages: ['Servis radiator Rp350.000.'] } }
+      end
+
+      it 'asks for support for the number, sends the corrected reply, and logs both checks' do
+        described_class.perform_now(message)
+
+        expect(ai_replies.outgoing.pluck(:content)).to eq(['Servis radiator Rp350.000.'])
+        expect(chat_requests.last['messages'].last['content'])
+          .to include('unsupported_number', '350.000', 'Cite the ranks', 'remove the unsupported numbers')
+        steps = AiAgent::RequestLog.sole.steps.drop(4)
+        expect(steps.pluck('step')).to eq(%w[reply reply_check reply reply_check])
+        expect(steps.values_at(1, 3).pluck('output')).to eq(
+          [
+            { 'decision' => 'answer', 'blocked_reason' => 'unsupported_number', 'unsupported_numbers' => ['350.000'] },
+            { 'decision' => 'answer', 'blocked_reason' => nil }
+          ]
+        )
+        expect(traces.sole).to have_attributes(cited_ranks: [1], blocked_reason: nil, invalid_outputs: ['unsupported_number'])
+      end
+    end
+
+    [[1], [2]].each do |sources|
+      context "when phone masking is on and the rejected reply cites rank #{sources.first}" do
+        let(:reply_outputs) do
+          [{ decision: 'answer', sources: sources, messages: ['Hubungi +1 415 555 0137.'] },
+           { decision: 'knowledge_gap', sources: [], messages: [] }]
+        end
+
+        before { create(:installation_config, name: 'AI_AGENT_REQUEST_LOG_MASK_PII', value: 'true') }
+
+        it 'masks the diagnostic and logged retry note, while the model receives the original number' do
+          described_class.perform_now(message)
+
+          _, check, retried = AiAgent::RequestLog.sole.steps.drop(4)
+          expect(check['output']).to include('blocked_reason' => 'unsupported_number', 'unsupported_numbers' => ['[phone]'])
+          expect(retried['input']['messages'].last['content']).to include('Unsupported numbers: [phone].')
+          expect(chat_requests.last['messages'].last['content']).to include('Unsupported numbers: +1 415 555 0137.')
+        end
       end
     end
 

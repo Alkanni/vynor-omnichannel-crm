@@ -11,10 +11,11 @@
 # models get stays as it was.
 class AiAgents::RequestRecorder
   CURRENT = :ai_agents_request_recorder
+  # Indonesian mobile numbers (0812…, 62812…, +62 812…) and any number written with a leading + (+1 415…), also with spaces,
+  # dots, dashes, or parentheses between the digits.
+  PHONE = /(?<![\w+])(?:(?:\+?62|0)[\s.-]?8|\+\d)(?:[\s.()-]?\d){7,13}(?!\d)/
   PII_PLACEHOLDERS = {
-    # Indonesian mobile numbers (0812…, 62812…, +62 812…) and any number written with a leading + (+1 415…), also with spaces,
-    # dots, dashes, or parentheses between the digits.
-    /(?<![\w+])(?:(?:\+?62|0)[\s.-]?8|\+\d)(?:[\s.()-]?\d){7,13}(?!\d)/ => '[phone]',
+    PHONE => '[phone]',
     /[[:alnum:]._%+-]+@[[:alnum:]-]+(?:\.[[:alnum:]-]+)+/ => '[email]'
   }.freeze
 

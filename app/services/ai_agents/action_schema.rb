@@ -28,8 +28,9 @@ class AiAgents::ActionSchema
     and confirmation; once confirmed, it is a new booking, which the staff match with the earlier one. When it is true,
     fill "booking" from the conversation, with "date" as YYYY-MM-DD from the calendar, "time" as HH:MM (24-hour), "notes"
     for any special request, and an empty string for a value that is unknown, and tell the customer that the booking is a
-    request that the staff will confirm. Before the summary, ask for the customer's name when the conversation does not
-    give it.
+    request that the staff will confirm. If a "decision" is required, use "conversational" for summaries and confirmations
+    based only on booking details from the conversation. Before the summary, ask for the customer's name when the
+    conversation does not give it.
   TEXT
   # The field of "booking" that names a booking the customer still has, which the booking then changes (see
   # AiAgents::HeldBookings).

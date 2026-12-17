@@ -25,8 +25,10 @@ RSpec.describe AiAgents::ReplyGenerator do
   let(:reply_content) { { messages: ['Kami buka setiap hari pukul 07.30 - 18.00.', ' ', 'Ada lagi yang bisa dibantu?'] }.to_json }
   # One per call of the reply model, in order; a later call gets the last.
   let(:reply_messages) do
-    [{ role: 'assistant', content: nil,
-       tool_calls: [{ id: 'call_1', type: 'function', function: { name: 'ai_agent_reply', arguments: reply_content } }] }]
+    Array(reply_content).map do |arguments|
+      { role: 'assistant', content: nil,
+        tool_calls: [{ id: 'call_1', type: 'function', function: { name: 'ai_agent_reply', arguments: arguments } }] }
+    end
   end
 
   before do
@@ -477,17 +479,34 @@ RSpec.describe AiAgents::ReplyGenerator do
         end
       end
 
-      { 'cites no knowledge' => [{ decision: 'answer', sources: [] }, 'missing_sources'],
-        'cites a chunk the search did not return' => [{ decision: 'answer', sources: [1, 2] }, 'unknown_source'] }
-        .each do |description, (values, reason)|
-        context "when the answer #{description}" do
-          let(:reply_content) { { **values, messages: ['Kami buka setiap hari pukul 07.30 - 18.00.'] }.to_json }
+      context 'when the answer cites a chunk the search did not return' do
+        let(:reply_content) { { decision: 'answer', sources: [1, 2], messages: ['Kami buka setiap hari pukul 07.30 - 18.00.'] }.to_json }
 
-          it 'sends the knowledge gap message instead, without asking the model again, and traces why' do
-            expect(reply.messages).to eq(['Maaf, info itu belum tersedia.'])
-            expect(chat_requests.size).to eq(1)
-            expect(reply.trace.attributes).to include(blocked_reason: reason, invalid_outputs: [])
+        it 'sends the knowledge gap message without another call and traces why' do
+          expect(reply.messages).to eq(['Maaf, info itu belum tersedia.'])
+          expect(chat_requests.size).to eq(1)
+          expect(reply.trace.attributes).to include(blocked_reason: 'unknown_source', invalid_outputs: [])
+        end
+      end
+
+      context 'when a follow-up repeats a price from the conversation without a retrieved chunk' do
+        let(:messages) do
+          [{ role: :assistant, content: 'Harga detailing Rp450.000.' }, { role: :user, content: 'Yang tadi berapa, Kak?' }]
+        end
+        let(:reply_content) do
+          %w[answer conversational].map do |decision|
+            { decision: decision, sources: [], messages: ['Detailing yang tadi Rp450.000, Kak.'] }.to_json
           end
+        end
+
+        it 'asks the model to use the conversation for the decision and sends the corrected reply' do
+          ai_agent.knowledge_chunks.delete_all
+
+          expect(reply.messages).to eq(['Detailing yang tadi Rp450.000, Kak.'])
+          expect(reply.trace.retrieval.hits).to be_empty
+          expect(reply.trace.attributes).to include(reply_decision: 'conversational', blocked_reason: nil, invalid_outputs: ['missing_sources'])
+          expect(chat_requests.size).to eq(2)
+          expect(chat_requests.last['messages'].last['content']).to include('missing_sources', 'Cite the ranks', '"conversational"')
         end
       end
 
@@ -503,7 +522,7 @@ RSpec.describe AiAgents::ReplyGenerator do
           expect(chat_requests.second.except('messages')).to eq(chat_requests.first.except('messages'))
           expect(chat_requests.second['messages']).to eq([*chat_requests.first['messages'],
                                                           { 'role' => 'assistant', 'content' => 'Kami buka setiap hari pukul 07.30 - 18.00.' },
-                                                          { 'role' => 'user', 'content' => AiAgents::ReplyValidator::TEXT_RETRY_NOTE }])
+                                                          { 'role' => 'user', 'content' => AiAgents::ReplyRetry::TEXT_RETRY_NOTE }])
         end
 
         it 'sends the reply of the second call, tracing the shape of the first and the tokens of both calls' do
@@ -523,7 +542,7 @@ RSpec.describe AiAgents::ReplyGenerator do
           expect(reply_steps.first['input']['messages']).to eq(messages.as_json)
           expect(reply_steps.second['input']['messages']).to eq([*messages.as_json,
                                                                  { 'role' => 'assistant', 'content' => 'Kami buka setiap hari pukul 07.30 - 18.00.' },
-                                                                 { 'role' => 'user', 'content' => AiAgents::ReplyValidator::TEXT_RETRY_NOTE }])
+                                                                 { 'role' => 'user', 'content' => AiAgents::ReplyRetry::TEXT_RETRY_NOTE }])
         end
       end
 
@@ -544,7 +563,8 @@ RSpec.describe AiAgents::ReplyGenerator do
         it 'checks it against the conversation without that text, and sends the knowledge gap message instead' do
           expect(reply.messages).to eq(['Maaf, info itu belum tersedia.'])
           expect(chat_requests.size).to eq(2)
-          expect(reply.trace.attributes).to include(reply_decision: 'answer', blocked_reason: 'unsupported_number', invalid_outputs: ['text'])
+          expect(reply.trace.attributes).to include(reply_decision: 'answer', blocked_reason: 'unsupported_number',
+                                                    invalid_outputs: %w[text unsupported_number])
         end
       end
 
@@ -594,20 +614,23 @@ RSpec.describe AiAgents::ReplyGenerator do
         let(:reply_content) { { decision: 'answer', sources: [], messages: ['Kami buka setiap hari pukul 07.30 - 18.00.'] }.to_json }
         let(:reply_messages) { [{ role: 'assistant', content: 'Kami buka setiap hari pukul 07.30 - 18.00.' }, *super()] }
 
-        it 'sends the knowledge gap message without asking a third time, tracing only the first output' do
+        it 'sends the knowledge gap message without asking a third time and traces both rejections' do
           expect(reply.messages).to eq(['Maaf, info itu belum tersedia.'])
           expect(chat_requests.size).to eq(2)
-          expect(reply.trace.attributes).to include(reply_decision: 'answer', blocked_reason: 'missing_sources', invalid_outputs: ['text'])
+          expect(reply.trace.attributes).to include(reply_decision: 'answer', blocked_reason: 'missing_sources',
+                                                    invalid_outputs: %w[text missing_sources])
         end
       end
 
       context 'when the answer states a price that the knowledge it cites does not have' do
         let(:reply_content) { { decision: 'answer', sources: [1], messages: ['Detailing Rp500.000, kami buka 07.30 - 18.00.'] }.to_json }
 
-        it 'sends the knowledge gap message instead, without asking the model again' do
+        it 'does not treat the rejected reply or its feedback as evidence for the repeated number' do
           expect(reply.messages).to eq(['Maaf, info itu belum tersedia.'])
-          expect(chat_requests.size).to eq(1)
-          expect(reply.trace.attributes).to include(reply_decision: 'answer', cited_ranks: [1], blocked_reason: 'unsupported_number')
+          expect(chat_requests.size).to eq(2)
+          expect(chat_requests.last['messages'].last['content']).to include('unsupported_number', '500.000')
+          expect(reply.trace.attributes).to include(reply_decision: 'answer', cited_ranks: [1], blocked_reason: 'unsupported_number',
+                                                    invalid_outputs: %w[unsupported_number unsupported_number])
         end
       end
 
@@ -651,7 +674,7 @@ RSpec.describe AiAgents::ReplyGenerator do
     let(:reply) { described_class.new(ai_agent: ai_agent, messages: messages).perform }
     let(:system_prompt) do
       reply
-      chat_requests.sole['messages'].first['content']
+      chat_requests.first['messages'].first['content']
     end
 
     before do
@@ -725,7 +748,7 @@ RSpec.describe AiAgents::ReplyGenerator do
     it 'never offers again a promotion the session mentioned, which stays in the knowledge for the customer to ask about' do
       described_class.new(ai_agent: ai_agent, messages: messages, promotion_ids: [promotion.id]).perform
 
-      system_prompt = chat_requests.sole['messages'].first['content']
+      system_prompt = chat_requests.first['messages'].first['content']
       expect(system_prompt).not_to include('<promotion_offer>')
       expect(system_prompt[%r{<knowledge>(.*)</knowledge>}m, 1]).to include('Promotion: Diskon oli')
     end
@@ -750,7 +773,7 @@ RSpec.describe AiAgents::ReplyGenerator do
     end
     let(:system_prompt) do
       reply
-      chat_requests.sole['messages'].first['content']
+      chat_requests.first['messages'].first['content']
     end
 
     before do
@@ -870,6 +893,21 @@ RSpec.describe AiAgents::ReplyGenerator do
         expect(reply.messages).to eq(['Maaf, info itu belum tersedia.'])
         expect(chat_requests.size).to eq(1)
         expect(reply.trace.attributes).to include(blocked_reason: 'unknown_url', invalid_outputs: [])
+      end
+    end
+
+    context 'when a retry copies an unsupported link from the rejected reply' do
+      let(:reply_content) do
+        [[], [1]].map do |sources|
+          { decision: 'answer', sources: sources, messages: ['Buka 07.30 - 18.00, info di https://palsu.example'] }.to_json
+        end
+      end
+
+      it 'does not use the retry exchange as evidence for the link' do
+        expect(reply.messages).to eq(['Maaf, info itu belum tersedia.'])
+        expect(chat_requests.size).to eq(2)
+        expect(chat_requests.last['messages'][-2]['content']).to include('https://palsu.example')
+        expect(reply.trace.attributes).to include(blocked_reason: 'unknown_url', invalid_outputs: ['missing_sources'])
       end
     end
 
@@ -1033,7 +1071,7 @@ RSpec.describe AiAgents::ReplyGenerator do
     it 'blocks a summary with a date that only the calendar has while the account lacks the bookings feature' do
       expect(reply.messages).to eq(['Maaf, info itu belum tersedia.'])
       expect(reply.trace.validation.blocked_reason).to eq('unsupported_number')
-      expect(chat_requests.sole['messages'].first['content']).not_to include('Calendar:')
+      expect(chat_requests.first['messages'].first['content']).not_to include('Calendar:')
     end
 
     context 'with the bookings feature' do
@@ -1044,6 +1082,27 @@ RSpec.describe AiAgents::ReplyGenerator do
         expect(reply.trace.validation.blocked_reason).to be_nil
         expect(chat_requests.sole['messages'].first['content'])
           .to include("Current date and time: Thursday, 19 November 2026 10:00 (Asia/Jakarta)\n\nCalendar: Thursday 2026-11-19 (today), ")
+      end
+
+      context 'when the first reply summarizes the customer booking details as an answer without sources' do
+        let(:messages) do
+          [{ role: :user, content: 'Saya Nara, mau cek AC Toyota Raize, BK 8473 UJI, Jumat 4 Desember 2026 jam 08:00.' }]
+        end
+        let(:summary) { 'Cek AC Toyota Raize BK 8473 UJI untuk Nara, Jumat 4 Desember 2026 pukul 08.00. Balas Ya untuk konfirmasi.' }
+        let(:reply_content) do
+          %w[answer conversational].map do |decision|
+            { decision: decision, sources: [], messages: [summary], create_booking: false }.to_json
+          end
+        end
+        let(:reply) { travel_to(Time.utc(2026, 12, 3, 2, 30)) { described_class.new(ai_agent: ai_agent, messages: messages).perform } }
+
+        it 'requests a correction and sends the conversational summary including the plate number' do
+          expect(reply).to have_attributes(messages: [summary], booking: nil)
+          expect(chat_requests.size).to eq(2)
+          expect(chat_requests.last['messages'][-2]['content']).to eq(reply_content.first)
+          expect(chat_requests.last['messages'].last['content']).to include('missing_sources', '"conversational"')
+          expect(reply.trace.attributes).to include(reply_decision: 'conversational', blocked_reason: nil, invalid_outputs: ['missing_sources'])
+        end
       end
 
       context 'when the customer confirms the summary' do
@@ -1093,6 +1152,23 @@ RSpec.describe AiAgents::ReplyGenerator do
           request = chat_requests.sole
           expect(request['tools'].sole['function']['parameters']['properties']['show_booking_summary']).to eq('type' => 'boolean')
           expect(request['messages'].first['content']).to include(AiAgents::BookingSummary::INSTRUCTIONS)
+        end
+
+        it 'sends only the knowledge gap message after both attempts fail' do
+          reply_content.replace(JSON.parse(reply_content).merge('decision' => 'answer').to_json)
+
+          expect(reply).to have_attributes(messages: ['Maaf, info itu belum tersedia.'], booking_summary: nil)
+          expect(chat_requests.size).to eq(2)
+          expect(reply.trace.attributes).to include(blocked_reason: 'missing_sources', invalid_outputs: %w[missing_sources missing_sources])
+        end
+
+        it 'sends only the knowledge gap message in one call when the deadline prevents a retry' do
+          reply_content.replace(JSON.parse(reply_content).merge('decision' => 'answer').to_json)
+          expired = described_class.new(ai_agent: ai_agent, messages: messages, conversation: conversation, deadline_ms: 0).perform
+
+          expect(expired).to have_attributes(messages: ['Maaf, info itu belum tersedia.'], booking_summary: nil)
+          expect(chat_requests.size).to eq(1)
+          expect(expired.trace).to be_retry_skipped
         end
       end
 
