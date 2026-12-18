@@ -124,11 +124,8 @@ class AiAgents::ReplyValidator
 
   # What in the reply its sources do not back: a number or, for an agent with web search, a link.
   def unsupported_reason
-    matches = unsupported_number_matches
-    if matches.any?
-      @unsupported_numbers = diagnostic_numbers(matches)
-      return 'unsupported_number'
-    end
+    @unsupported_numbers = diagnostic_numbers(unsupported_long_number_matches) | diagnostic_numbers(unsupported_number_matches)
+    return 'unsupported_number' if unsupported_numbers.any?
 
     'unknown_url' unless web_results.nil? || urls_known?
   end
@@ -154,9 +151,6 @@ class AiAgents::ReplyValidator
   end
 
   def unsupported_number_matches
-    long_numbers = unsupported_long_number_matches
-    return long_numbers if long_numbers.any?
-
     reply_text.gsub(LIST_ITEM, '').to_enum(:scan, NUMBER).filter_map do
       match = Regexp.last_match
       match unless number_supported?(normalize_number(*match.captures))
@@ -185,6 +179,8 @@ class AiAgents::ReplyValidator
 
   # Keep whole phone strings, including their prefixes and separators, so the request recorder can mask them.
   def diagnostic_numbers(matches)
+    return [] if matches.empty?
+
     phones = matches.first.string.to_enum(:scan, AiAgents::RequestRecorder::PHONE).map { Regexp.last_match }
     matches.map do |number|
       phone = phones.find { |candidate| candidate.begin(0) < number.end(0) && number.begin(0) < candidate.end(0) }

@@ -35,7 +35,11 @@ sequenceDiagram
       G->>K: Generate structured reply, validate strict output
       opt Retryable block and deadline permits
         G->>K: Retry once after invalid_decision, missing_sources, or unsupported_number
-        G->>K: Validate the replacement reply
+        alt Retry returns a reply
+          G->>K: Validate the replacement reply
+        else Source or number repair fails
+          G->>G: Keep the first block and trace the failed retry
+        end
       end
       opt Final knowledge gap or block
         G->>G: Use the configured knowledge gap message

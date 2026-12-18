@@ -735,6 +735,33 @@ RSpec.describe AiAgents::ReplyJob do
           ['Radiator tersumbat membuat mesin panas.', reply_outputs.last.deep_stringify_keys]
         )
       end
+
+      it 'hands off when the request for a valid decision fails' do
+        reply_outputs[1] = nil
+
+        described_class.perform_now(message)
+
+        expect(ai_replies).to be_empty
+        expect(handoff_activities.sole.additional_attributes).to include('ai_agent_handoff' => 'error')
+        expect(traces.sole).to have_attributes(status: 'error', error_class: 'AiAgents::LlmError')
+      end
+    end
+
+    context 'when an unsupported catalog code and price appear in the same reply' do
+      let(:reply_outputs) do
+        [{ decision: 'answer', sources: [2], messages: ['Kode suku cadang 12345678. Harganya Rp350.000.'] },
+         { decision: 'answer', sources: [1], messages: ['Servis radiator Rp350.000.'] }]
+      end
+
+      it 'reports both numbers once in the first check and mentions them in the retry feedback' do
+        described_class.perform_now(message)
+
+        checks = AiAgent::RequestLog.sole.steps.select { |step| step['step'] == 'reply_check' }
+        expect(checks.first['output']['unsupported_numbers']).to contain_exactly('12345678', '350.000')
+        expect(checks.last['output']).to include('blocked_reason' => nil)
+        expect(chat_requests.last['messages'].last['content']).to include('12345678', '350.000')
+        expect(ai_replies.outgoing.pluck(:content)).to eq(['Servis radiator Rp350.000.'])
+      end
     end
 
     context 'when a price appears in a knowledge chunk the first reply did not cite' do
@@ -769,13 +796,37 @@ RSpec.describe AiAgents::ReplyJob do
 
         before { create(:installation_config, name: 'AI_AGENT_REQUEST_LOG_MASK_PII', value: 'true') }
 
-        it 'masks the diagnostic and logged retry note, while the model receives the original number' do
+        it 'masks both parts of the logged retry exchange while sending the original reply to the model' do
           described_class.perform_now(message)
 
           _, check, retried = AiAgent::RequestLog.sole.steps.drop(4)
           expect(check['output']).to include('blocked_reason' => 'unsupported_number', 'unsupported_numbers' => ['[phone]'])
+          expect(retried['input']['messages'][-2]).to eq(
+            'role' => 'assistant', 'content' => { 'decision' => 'answer', 'sources' => sources, 'messages' => ['Hubungi [phone].'] }
+          )
           expect(retried['input']['messages'].last['content']).to include('Unsupported numbers: [phone].')
+          expect(JSON.parse(chat_requests.last['messages'][-2]['content'])).to eq(reply_outputs.first.deep_stringify_keys)
           expect(chat_requests.last['messages'].last['content']).to include('Unsupported numbers: +1 415 555 0137.')
+        end
+      end
+    end
+
+    {
+      'missing_sources' => { decision: 'answer', sources: [], messages: ['Servis radiator tersedia.'] },
+      'unsupported_number' => { decision: 'answer', sources: [1], messages: ['Servis radiator Rp450.000.'] }
+    }.each do |reason, blocked_reply|
+      context "when the gateway rejects a retry after #{reason}" do
+        let(:reply_outputs) { [blocked_reply, nil] }
+
+        it 'sends the fallback and records the failed retry' do
+          described_class.perform_now(message)
+
+          expect(ai_replies.outgoing.pluck(:content)).to eq(['Maaf, info itu belum tersedia.'])
+          expect(handoff_activities).to be_empty
+          expect(traces.sole).to have_attributes(status: 'replied', blocked_reason: reason, invalid_outputs: [reason, 'retry_request_failed'])
+          log = AiAgent::RequestLog.sole
+          expect(log).to have_attributes(status: 'ok', reply_trace_id: traces.sole.id)
+          expect(log.steps.last).to include('step' => 'reply', 'error_class' => 'AiAgents::LlmError')
         end
       end
     end

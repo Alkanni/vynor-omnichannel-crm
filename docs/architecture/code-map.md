@@ -33,7 +33,7 @@ The [source inventory](generated/coverage.md) covers all in-scope tracked files 
 | AI booking proposal/change/cancel | ActionSchema parsing → ConversationSession → Booking customer methods | Requested details, slot/field validation, booking or staff-visible rejection; locked mutation | [action schema](../../app/services/ai_agents/action_schema.rb), [session](../../app/services/ai_agents/conversation_session.rb) |
 | One-off campaign becomes due | TriggerOneoffCampaignJob → Campaign#trigger! → provider campaign service | Recipient/message creation, delivery/status tracking, analytics | [campaign](../../app/models/campaign.rb), [WhatsApp service](../../app/services/whatsapp/oneoff_campaign_service.rb) |
 | Provider message status | Inbound channel service updates Message → CampaignListener#message_updated | CampaignRecipient#sync_with_message! updates recipient state | [listener](../../app/listeners/campaign_listener.rb), [recipient](../../app/models/campaign_recipient.rb) |
-| AI diagnostic run | RequestRecorder.record / .step (also from a ParallelTask thread) → RequestLog and ReplyTrace | Steps in start order, including one reply check per attempt with any unsupported numbers. The trace identifies retryable failures. Cleanup jobs bound retention. | [recorder](../../app/services/ai_agents/request_recorder.rb) |
+| AI diagnostic run | RequestRecorder.record / .step (also from a ParallelTask thread) → RequestLog and ReplyTrace | Steps in start order, including reply checks with unsupported numbers and structured retry arguments subject to configured PII masking. The trace identifies retryable blocks and failed repair requests. Cleanup jobs bound retention. | [recorder](../../app/services/ai_agents/request_recorder.rb) |
 
 ## Change impact hotspots
 

@@ -49,10 +49,10 @@
 # AiAgents::WebSearch), the knowledge chunks it retrieved, kept as references with their rank and score (or, for a
 # neighbor of a match, the rank of that match as neighbor_of) but never their content, the decision of a strict agent's
 # reply, the ranks it cited, and why the reply was replaced with the knowledge gap message (see AiAgents::ReplyValidator),
-# the shape of each invalid decision or the other retryable block reason (invalid_outputs, see
-# AiAgents::ReplyGenerator::Trace), the model and the token counts for all its calls, how long the reply took including
-# web search, and the outcome. The request log can include customer messages, replies, and web content used during
-# the run.
+# invalid decision shapes, retryable block reasons and failed retry requests (invalid_outputs, see
+# AiAgents::ReplyGenerator::Trace), the model and the token counts for its completed calls, how long the reply took
+# including web search, and the outcome. The request log can include customer messages, replies, and web content
+# used during the run.
 # input_tokens, output_tokens, and cached_input_tokens add up the scope check and the reply model calls, of which the
 # scope_* tokens are the scope check's share. The Watcher run after the reply (see AiAgents::WatchJob) adds its own watcher_*
 # tokens. See AiAgents::LlmClient::Completion for cached input, and AiAgents::UsageReport for a summary of a period.
