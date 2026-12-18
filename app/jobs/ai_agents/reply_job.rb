@@ -57,11 +57,13 @@ class AiAgents::ReplyJob < ApplicationJob
     history = session.history
     AiAgents::RequestRecorder.record(ai_agent: ai_agent, source: :reply, input: { messages: history }, conversation_id: message.conversation_id,
                                      message_id: message.id) do |log|
-      reply = AiAgents::ReplyGenerator.new(ai_agent: ai_agent, messages: history, conversation: message.conversation,
-                                           written_rows: session.sheet_rows, bookings: session.bookings,
-                                           promotion_ids: session.promotion_ids, deadline_ms: REPLY_DEADLINE_MS).perform
-      # The customer may have written again while the reply was generated; that message's job answers both.
-      deliver(session, ai_agent, message, reply, log) if answerable?(session, message)
+      # The reply is sent before a knowledge search it does not use ends, and the run ends after that search does.
+      AiAgents::ReplyGenerator.new(ai_agent: ai_agent, messages: history, conversation: message.conversation,
+                                   written_rows: session.sheet_rows, bookings: session.bookings,
+                                   promotion_ids: session.promotion_ids, deadline_ms: REPLY_DEADLINE_MS).perform do |reply|
+        # The customer may have written again while the reply was generated; that message's job answers both.
+        deliver(session, ai_agent, message, reply, log) if answerable?(session, message)
+      end
     end
   end
 

@@ -17,13 +17,9 @@ class AiAgents::ParallelTask
     end
   end
 
-  # Yields the task to the block, which runs alongside it, and waits for the task after the block, also when the block
-  # raised, so the task never outlives it. Returns what the block returned.
-  def alongside
-    yield self
-  ensure
-    @thread.join
-  end
+  # Waits for the block to end, without raising what it raised. A caller that does not need what the block returned still
+  # waits for it before it ends itself, so the task never outlives the caller.
+  def wait = @thread.join
 
   # What the block of the task returned, after waiting for it; an error it raised is raised here.
   def value

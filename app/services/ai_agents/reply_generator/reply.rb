@@ -25,4 +25,7 @@ AiAgents::ReplyGenerator::Reply = Data.define(
 
   # Sent for a decision of the scope check, so it involved neither the knowledge nor the reply model.
   def scope_reply? = trace.scope&.reply_attribute.present?
+
+  # A silent handoff may come without a note; any other reply needs something to send.
+  def nothing_to_send? = messages.empty? && !handoff
 end

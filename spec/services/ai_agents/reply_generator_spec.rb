@@ -186,10 +186,10 @@ RSpec.describe AiAgents::ReplyGenerator do
           AiAgents::RequestRecorder.record(ai_agent: ai_agent, source: :playground, input: {}) { reply }
 
           expect(reply).to have_attributes(messages: ['Sama-sama, Kak!'], handoff: false)
-          # The search ran alongside the check, which only then read the turn as a greeting.
+          # The search ran alongside the check and, not waited for, alongside the reply model too.
           steps = AiAgent::RequestLog.sole.steps.pluck('step')
-          expect(steps.first(3)).to contain_exactly('scope_check', 'embedding', 'retrieval')
-          expect(steps.drop(3)).to eq(%w[reply reply_check])
+          expect(steps).to contain_exactly('scope_check', 'embedding', 'retrieval', 'reply', 'reply_check')
+          expect(steps & %w[reply reply_check]).to eq(%w[reply reply_check])
           request = chat_requests.sole
           expect(request['tools'].sole['function']['parameters']['required']).to include('handoff')
           expect(request['messages'].first['content']).to include('Kamu adalah asisten Grand Sehat.', 'Transfer when the customer complains.',
@@ -197,6 +197,31 @@ RSpec.describe AiAgents::ReplyGenerator do
           expect(request['messages'].first['content']).not_to include('</knowledge>')
           expect(reply.trace.attributes).to include(scope_decision: 'GREETING', retrieval_mode: nil, embedding_model: nil, retrieved: [],
                                                     reply_decision: 'conversational', blocked_reason: nil)
+        end
+
+        it 'asks the reply model before the knowledge search it does not use ends, and returns once that search ended' do
+          asked = Queue.new
+          stub_request(:post, 'https://api.openai.com/v1/chat/completions').with(body: /"ai_agent_reply"/).to_return do
+            asked << true
+            { status: 200, headers: { 'Content-Type' => 'application/json' },
+              body: { id: 'chatcmpl-1', model: 'gpt-4.1-mini', choices: [{ message: reply_messages.last }] }.to_json }
+          end
+          embedded_after_reply = nil
+          stub_request(:post, 'https://api.openai.com/v1/embeddings').to_return do
+            embedded_after_reply = asked.pop(timeout: 5)
+            { status: 200, headers: { 'Content-Type' => 'application/json' }, body: { data: [{ embedding: opening_hours }] }.to_json }
+          end
+          threads = Thread.list
+
+          expect(described_class.new(ai_agent: ai_agent, messages: messages).perform.messages).to eq(['Sama-sama, Kak!'])
+          expect(embedded_after_reply).to be(true)
+          expect(Thread.list - threads).to be_empty
+        end
+
+        it 'answers also when the knowledge search failed' do
+          allow(AiAgents::KnowledgeRetriever).to receive(:new).and_raise(ActiveRecord::QueryCanceled, 'canceling statement')
+
+          expect(reply.messages).to eq(['Sama-sama, Kak!'])
         end
       end
 
@@ -229,6 +254,25 @@ RSpec.describe AiAgents::ReplyGenerator do
             allow(AiAgents::KnowledgeRetriever).to receive(:new).and_raise(ActiveRecord::QueryCanceled, 'canceling statement')
 
             expect(reply.messages).to eq([text])
+          end
+
+          it 'yields the text of the agent before the knowledge search it does not use ends, and returns once that search ended' do
+            yielded = Queue.new
+            embedded_after_yield = nil
+            stub_request(:post, 'https://api.openai.com/v1/embeddings').to_return do
+              embedded_after_yield = yielded.pop(timeout: 5)
+              { status: 200, headers: { 'Content-Type' => 'application/json' }, body: { data: [{ embedding: opening_hours }] }.to_json }
+            end
+            threads = Thread.list
+
+            returned = described_class.new(ai_agent: ai_agent, messages: messages).perform do |sent|
+              yielded << sent.messages
+              :sent
+            end
+
+            expect(embedded_after_yield).to eq([text])
+            expect(returned).to eq(:sent)
+            expect(Thread.list - threads).to be_empty
           end
         end
       end
