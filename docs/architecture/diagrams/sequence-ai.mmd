@@ -25,10 +25,10 @@ sequenceDiagram
       end
     end
     alt Scope refusal or clarification
-      K-->>G: Configured short reply, retrieval result unused, skip reply model
+      K-->>G: Configured short reply, retrieval result unused and not awaited, skip reply model
     else Reply model runs
       alt Greeting, thanks, or goodbye
-        G->>K: Build prompt with behavior and actions
+        G->>K: Build prompt with behavior and actions, without awaiting retrieval
       else Other turn
         G->>K: Use retrieved context and any eligible web results
       end
@@ -49,9 +49,11 @@ sequenceDiagram
     J->>S: Recheck eligibility before delivery
     J->>S: reply! and apply! when still answerable
     S->>D: Outgoing messages / booking / label / handoff effects
-    J->>D: ReplyTrace and request log
+    J->>D: ReplyTrace
     opt Watcher enabled and applicable
       J-->>J: Enqueue WatchJob
     end
+    G-->>G: Wait for a retrieval thread the reply did not use, also after an error
+    J->>D: Request log of the run
   end
   Note over J,S: Caught runtime error attempts error handoff and trace

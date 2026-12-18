@@ -15,13 +15,14 @@ RSpec.describe AiAgents::ReplyJob do
   end
   let(:traces) { AiAgent::ReplyTrace.where(conversation: conversation) }
   let(:reply) { AiAgents::ReplyGenerator::Reply.new(messages: ['Halo!', 'Ada yang bisa dibantu?'], handoff: false, labels: [], trace: trace) }
-  let(:generator) { instance_double(AiAgents::ReplyGenerator, perform: reply) }
+  let(:generator) { instance_double(AiAgents::ReplyGenerator) }
   let(:ai_replies) { conversation.messages.where(sender: ai_agent) }
   let(:handoff_activities) { conversation.messages.activity.where("additional_attributes ->> 'ai_agent_handoff' IS NOT NULL") }
 
   before do
     create(:ai_agent_inbox, ai_agent: ai_agent, inbox: inbox)
     allow(AiAgents::ReplyGenerator).to receive(:new).and_return(generator)
+    allow(generator).to receive(:perform).and_yield(reply)
   end
 
   it 'sends each reply item as a separate message from the AI agent' do
@@ -56,10 +57,10 @@ RSpec.describe AiAgents::ReplyJob do
     item = AiAgents::WebSearch::Item.new(rank: 2, title: 'Aki soak', url: 'https://otomotif.example/aki', published_at: nil,
                                          highlights: ['Aki soak karena umur.'])
     web_search = AiAgents::WebSearch::Result.new(status: 'searched', results: [item], latency_ms: 610, cost_usd: 0.004)
-    allow(generator).to receive(:perform).and_return(AiAgents::ReplyGenerator::Reply.new(
-                                                       messages: ['Aki biasanya soak karena umur.'], handoff: false, labels: [],
-                                                       trace: trace.with(scope: scope, web_search: web_search)
-                                                     ))
+    allow(generator).to receive(:perform).and_yield(AiAgents::ReplyGenerator::Reply.new(
+                                                      messages: ['Aki biasanya soak karena umur.'], handoff: false, labels: [],
+                                                      trace: trace.with(scope: scope, web_search: web_search)
+                                                    ))
 
     described_class.perform_now(create(:message, **message_attributes, content: 'Kenapa aki cepat soak?'))
 
@@ -106,7 +107,7 @@ RSpec.describe AiAgents::ReplyJob do
   it 'marks each bubble of a sent reply with the promotion it mentions, which the next reply gets as mentioned in the session' do
     chunk = AiAgent::KnowledgeChunk.new(id: 8, chunkable_type: 'AiAgent::Promotion', chunkable_id: 12)
     retrieval = trace.retrieval.with(hits: [AiAgents::KnowledgeRetriever::Hit.new(chunk: chunk, rank: 1, score: 0.2)])
-    allow(generator).to receive(:perform).and_return(reply.with(trace: trace.with(retrieval: retrieval)))
+    allow(generator).to receive(:perform).and_yield(reply.with(trace: trace.with(retrieval: retrieval)))
 
     described_class.perform_now(create(:message, **message_attributes, content: 'Ada promo?'))
     described_class.perform_now(create(:message, **message_attributes, content: 'Lainnya?'))
@@ -118,9 +119,9 @@ RSpec.describe AiAgents::ReplyJob do
 
   it 'drops the reply when the customer wrote again while it was generated' do
     message = create(:message, **message_attributes, content: 'Halo')
-    allow(generator).to receive(:perform) do
+    allow(generator).to receive(:perform) do |&deliver|
       create(:message, **message_attributes, content: 'Masih di sana?')
-      reply
+      deliver.call(reply)
     end
 
     described_class.perform_now(message)
@@ -140,9 +141,9 @@ RSpec.describe AiAgents::ReplyJob do
 
   it 'drops the reply when another run of the job answered the message while it was generated' do
     message = create(:message, **message_attributes, content: 'Halo')
-    allow(generator).to receive(:perform) do
+    allow(generator).to receive(:perform) do |&deliver|
       AiAgents::ConversationSession.new(conversation: conversation, ai_agent: ai_agent).reply!('Halo!', to: message)
-      reply
+      deliver.call(reply)
     end
 
     described_class.perform_now(message)
@@ -255,7 +256,7 @@ RSpec.describe AiAgents::ReplyJob do
     it 'adds the labels of the reply in the name of the AI agent' do
       create(:label, account: account, title: 'booking')
       allow(generator).to receive(:perform)
-        .and_return(AiAgents::ReplyGenerator::Reply.new(messages: ['Booking dicatat.'], handoff: false, labels: ['booking'], trace: trace))
+        .and_yield(AiAgents::ReplyGenerator::Reply.new(messages: ['Booking dicatat.'], handoff: false, labels: ['booking'], trace: trace))
 
       expect { described_class.perform_now(message) }
         .to have_enqueued_job(Conversations::ActivityMessageJob)
@@ -268,7 +269,7 @@ RSpec.describe AiAgents::ReplyJob do
 
   it 'queues the sheet row the reply decided to write' do
     message = create(:message, **message_attributes, content: 'Nama Budi, booking 24 Oktober')
-    allow(generator).to receive(:perform).and_return(
+    allow(generator).to receive(:perform).and_yield(
       AiAgents::ReplyGenerator::Reply.new(messages: ['Booking dicatat.'], handoff: false, labels: [], sheet_row: ['Budi', '', '24 Oktober'],
                                           trace: trace)
     )
@@ -284,7 +285,7 @@ RSpec.describe AiAgents::ReplyJob do
                      booking_label_id: create(:label, account: account, title: 'booking').id)
     message = create(:message, **message_attributes, content: 'Ya, sudah benar')
     booking = { service: 'Cuci salon', customer_name: 'Budi', scheduled_at: Time.utc(2026, 11, 20, 3, 0), notes: nil, details: {} }
-    allow(generator).to receive(:perform).and_return(
+    allow(generator).to receive(:perform).and_yield(
       AiAgents::ReplyGenerator::Reply.new(messages: ['Baik, kami teruskan ke staff.'], handoff: false, labels: [], booking: booking, trace: trace)
     )
 
@@ -298,7 +299,7 @@ RSpec.describe AiAgents::ReplyJob do
     ai_agent.update!(booking_enabled: true, booking_conditions: 'Saat customer ingin booking.',
                      booking_label_id: create(:label, account: account, title: 'booking').id)
     message = create(:message, **message_attributes, content: 'Ya, sudah benar')
-    allow(generator).to receive(:perform).and_return(
+    allow(generator).to receive(:perform).and_yield(
       AiAgents::ReplyGenerator::Reply.new(messages: ['Baik, kami teruskan ke staff.'], handoff: false, labels: [],
                                           booking_rejection: :missing_required_field, booking_missing_fields: ['Plat nomor'], trace: trace)
     )
@@ -332,7 +333,7 @@ RSpec.describe AiAgents::ReplyJob do
 
       ai_agent.update!(transfer_conditions: 'Transfer when the customer complains.')
       allow(generator).to receive(:perform)
-        .and_return(AiAgents::ReplyGenerator::Reply.new(messages: ['Baik.'], handoff: true, labels: [], trace: trace))
+        .and_yield(AiAgents::ReplyGenerator::Reply.new(messages: ['Baik.'], handoff: true, labels: [], trace: trace))
       expect { described_class.perform_now(create(:message, **message_attributes)) }.not_to have_enqueued_job(AiAgents::WatchJob)
     end
 
@@ -351,7 +352,7 @@ RSpec.describe AiAgents::ReplyJob do
       scope_trace = AiAgents::ReplyGenerator::Trace.new(scope: scope, retrieval: nil, web_search: nil, validation: nil, invalid_outputs: [],
                                                         input_tokens: 900, output_tokens: 5, cached_input_tokens: nil, latency_ms: 700)
       allow(generator).to receive(:perform)
-        .and_return(AiAgents::ReplyGenerator::Reply.new(messages: ['Maaf.'], handoff: false, labels: [], trace: scope_trace))
+        .and_yield(AiAgents::ReplyGenerator::Reply.new(messages: ['Maaf.'], handoff: false, labels: [], trace: scope_trace))
 
       expect { described_class.perform_now(message) }.not_to have_enqueued_job(AiAgents::WatchJob)
     end
@@ -400,6 +401,60 @@ RSpec.describe AiAgents::ReplyJob do
         expect(ai_replies).to be_empty
         expect(handoff_activities.sole.additional_attributes).to eq('ai_agent_handoff' => 'error')
         expect(traces.sole).to have_attributes(status: 'error', error_class: 'AiAgents::LlmError', scope_decision: nil)
+      end
+    end
+
+    context 'when the knowledge search it does not use is still running' do
+      before do
+        create(:installation_config, name: 'AI_AGENT_EMBEDDING_MODEL', value: 'text-embedding-3-small')
+        create(:installation_config, name: 'AI_AGENT_REQUEST_LOG_ENABLED', value: 'true')
+        source = create(:ai_agent_knowledge_source, ai_agent: ai_agent)
+        ai_agent.knowledge_chunks.create!(account: account, chunkable: source, chunkable_updated_at: source.updated_at,
+                                          content: 'Roti tawar Rp15.000', embedding: Array.new(1536, 0.5), embedding_model: 'text-embedding-3-small')
+      end
+
+      it 'sends the off-topic message first, then ends once the search ended, with the search in the request log' do
+        delivered = Queue.new
+        allow(AiAgents::ConversationSession).to receive(:new).and_wrap_original do |original, **attributes|
+          original.call(**attributes).tap do |session|
+            allow(session).to receive(:reply!).and_wrap_original do |reply, *args, **options|
+              reply.call(*args, **options).tap { delivered << true }
+            end
+          end
+        end
+        embedded_after_delivery = nil
+        stub_request(:post, 'https://api.openai.com/v1/embeddings').to_return do
+          embedded_after_delivery = delivered.pop(timeout: 5)
+          { status: 200, headers: { 'Content-Type' => 'application/json' }, body: { data: [{ embedding: Array.new(1536, 0.5) }] }.to_json }
+        end
+        threads = Thread.list
+
+        described_class.perform_now(message)
+
+        expect(embedded_after_delivery).to be(true)
+        expect(ai_replies.outgoing.pluck(:content)).to eq(['Maaf, Kak, saya hanya bisa membantu seputar toko.'])
+        expect(Thread.list - threads).to be_empty
+        log = AiAgent::RequestLog.sole
+        expect(log.steps.pluck('step')).to contain_exactly('scope_check', 'embedding', 'retrieval')
+        expect(log).to have_attributes(reply_trace_id: traces.sole.id, message_id: message.id)
+      end
+
+      it 'ends once the search ended also when the customer wrote again during the check, without replying' do
+        allow(AiAgents::ScopeGuard).to receive(:new).and_wrap_original do |original, **attributes|
+          create(:message, **message_attributes, content: 'Halo?')
+          original.call(**attributes)
+        end
+        stub_request(:post, 'https://api.openai.com/v1/embeddings').to_return do
+          sleep 0.2 # still searching when the job decides not to reply
+          { status: 200, headers: { 'Content-Type' => 'application/json' }, body: { data: [{ embedding: Array.new(1536, 0.5) }] }.to_json }
+        end
+        threads = Thread.list
+
+        described_class.perform_now(message)
+
+        expect(ai_replies).to be_empty
+        expect(Thread.list - threads).to be_empty
+        expect(AiAgent::RequestLog.sole.steps.pluck('step')).to contain_exactly('scope_check', 'embedding', 'retrieval')
       end
     end
   end

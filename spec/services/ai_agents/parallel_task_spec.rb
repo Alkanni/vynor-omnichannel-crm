@@ -8,18 +8,19 @@ RSpec.describe AiAgents::ParallelTask do
   it 'raises what the block raised from #value only' do
     task = described_class.new { raise ActiveRecord::QueryCanceled, 'canceling statement due to statement timeout' }
 
-    expect(task.alongside { :checked }).to eq(:checked)
+    expect { task.wait }.not_to raise_error
     expect { task.value }.to raise_error(ActiveRecord::QueryCanceled, 'canceling statement due to statement timeout')
   end
 
-  it 'waits for the block after a block that runs alongside it, also when that one raised' do
+  it 'waits for the block to end' do
     done = []
     task = described_class.new do
       sleep 0.1
       done << true
     end
 
-    expect { task.alongside { raise AiAgents::LlmError, 'The AI model returned no valid scope decision' } }.to raise_error(AiAgents::LlmError)
+    task.wait
+
     expect(done).to eq([true])
   end
 

@@ -15,6 +15,7 @@
 # AiAgents::BookingSummary). The promotion of a turn, if any, reaches the prompt in the knowledge or as an offer (see
 # AiAgents::PromotionPrompt). A message that names a product category gets the list of its products in the knowledge,
 # with rules for it (see AiAgents::CategoryListing). Messages are { role: :user | :assistant, content:, attachments: }.
+# A scope reply or a greeting is made and sent without waiting for the knowledge search it does not use (#330).
 class AiAgents::ReplyGenerator
   TEMPERATURES = { 'precise' => 0.2, 'balanced' => 0.5, 'creative' => 0.8 }.freeze
   MAX_REPLY_MESSAGES = 5
@@ -27,8 +28,8 @@ class AiAgents::ReplyGenerator
   # AiAgents::ReplyValidator::Result of the last completed reply model call for a strict agent, nil otherwise; invalid_outputs
   # lists invalid decision shapes, retryable block reasons, and a failed retry request in attempt order (see
   # AiAgents::ReplyRetry.output_shapes). Tokens add up the scope check and the completed reply model calls (see
-  # AiAgents::LlmClient::Completion for cached_input_tokens), and latency_ms covers the scope check, the knowledge search,
-  # the web search, and the model calls.
+  # AiAgents::LlmClient::Completion for cached_input_tokens), and latency_ms covers the scope check, the knowledge search
+  # of a reply that uses it, the web search, and the model calls: the time until the reply is ready.
   Trace = Data.define(:scope, :retrieval, :web_search, :validation, :invalid_outputs, :input_tokens, :output_tokens, :cached_input_tokens,
                       :latency_ms) do
     # The AiAgent::ReplyTrace columns it fills; chunks are kept as references, without their content (the product list by
@@ -98,28 +99,30 @@ class AiAgents::ReplyGenerator
   # took long enough that a second one of the same length would end past it. nil always asks again.
   pattr_initialize [:ai_agent!, :messages!, :conversation, :written_rows, :bookings, :promotion_ids, :deadline_ms]
 
+  # Returns the reply. With a block, yields the reply to it and returns what the block returns, so the caller sends the
+  # reply while a knowledge search the reply does not use may still run (see #check_scope). That search still ends before
+  # #perform returns or raises.
   def perform
     @started_at = Process.clock_gettime(Process::CLOCK_MONOTONIC, :millisecond)
     check_scope if ai_agent.scope_strict?
-    return scope_reply if @scope&.reply_attribute
+    reply = @scope&.reply_attribute ? scope_reply : model_reply
+    raise AiAgents::LlmError, I18n.t('ai_agents.llm.errors.empty_reply') if reply.nothing_to_send?
 
-    reply = model_reply
-    # A silent handoff may come without a note; any other turn needs something to send.
-    raise AiAgents::LlmError, I18n.t('ai_agents.llm.errors.empty_reply') if reply.messages.empty? && !reply.handoff
-
-    reply
+    block_given? ? yield(reply) : reply
+  ensure
+    @search&.wait
   end
 
   private
 
   # The knowledge search does not need the scope check, so it runs alongside it, in a thread of its own (#308); meanwhile
   # the check only reads the agent's settings. A scope reply and a greeting use neither the hits nor an error of the
-  # search, and the search still ends before the reply does.
+  # search, so they do not wait for it (see #perform): a greeting builds its prompt and calls the reply model meanwhile,
+  # which, like the search, only reads the agent.
   def check_scope
-    AiAgents::ParallelTask.new { knowledge_search }.alongside do |search|
-      @scope = AiAgents::ScopeGuard.new(ai_agent: ai_agent, messages: messages).perform
-      @knowledge_search = search.value unless @scope&.reply_attribute || @scope&.greeting?
-    end
+    @search = AiAgents::ParallelTask.new { knowledge_search }
+    @scope = AiAgents::ScopeGuard.new(ai_agent: ai_agent, messages: messages).perform
+    @knowledge_search = @search.value unless @scope&.reply_attribute || @scope&.greeting?
   end
 
   # Both the sent bubbles and the actions come from the final attempt, after at most one retry.

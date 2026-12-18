@@ -7,10 +7,10 @@
         "code-map.md",
         "decisions/README.md"
       ],
-      "review_note": "Reviewed the #325 follow-up working tree from ReplyGenerator through ReplyRetry, ReplyValidator, LlmClient and RequestRecorder. Traced the configured fallback and failed-retry trace, both numeric checks, and structured log masking before provider serialization. Matched the diagram to the source and inspected the rendered retry and fallback sequence.",
-      "reviewed_commit": "7b9a0359a947e426a346c590dce3fc3e2e0e4b64",
+      "review_note": "Reviewed #330 (uncommitted working tree on 5c67aa64a3): ReplyGenerator#perform yields the reply to an optional block before waiting for the ParallelTask knowledge search that a scope reply or greeting does not use, and waits in ensure; ReplyJob delivers inside that block within RequestRecorder.record; ParallelTask#alongside replaced by #wait; Reply#nothing_to_send?. Updated flows.md (AI sequence prose), code-map.md (reply generation row), sequence-ai.mmd/svg; domains.md and decisions/README.md unchanged because they do not describe the retrieval wait.",
+      "reviewed_commit": "5c67aa64a3ba69721eb3aa9b31b7611decde6276",
       "source_count": 79,
-      "source_sha256": "2f2661bbee37fcab17263caad15552f546b49e0d696d503432dc6903a253dd16"
+      "source_sha256": "96fd980eba057ab33f789eedc3ac05ef2b4d15c70f84f6f3e98d30aeeea2e72c"
     },
     "bookings": {
       "documents": [
