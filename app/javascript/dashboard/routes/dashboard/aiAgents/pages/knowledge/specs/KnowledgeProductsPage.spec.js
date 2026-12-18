@@ -890,9 +890,19 @@ describe('KnowledgeProductsPage', () => {
 
     it('exports every result of the search, and alerts when the export fails', async () => {
       const wrapper = await mountList();
+      // The search fetch is debounced: run it here, or it lands in a later example and calls getProducts there.
+      vi.useFakeTimers();
       await wrapper
         .findComponent({ name: 'Input' })
         .vm.$emit('update:modelValue', ' helix ');
+      vi.advanceTimersByTime(300);
+      await flushPromises();
+      vi.useRealTimers();
+      expect(AiAgentKnowledgeAPI.getProducts).toHaveBeenLastCalledWith(7, {
+        query: 'helix',
+        page: 1,
+        status: 'active',
+      });
 
       await exportAs(wrapper, 'filtered', 'csv');
       expect(AiAgentKnowledgeAPI.exportProducts).toHaveBeenLastCalledWith(7, {
