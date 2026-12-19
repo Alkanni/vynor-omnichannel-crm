@@ -70,7 +70,7 @@ class AiAgents::ReplyJob < ApplicationJob
   def deliver(session, ai_agent, message, reply, log)
     sent = reply.handoff && ai_agent.silent_handoff ? [] : reply.messages
     sent.each { |content| session.reply!(content, to: message, promotion_id: reply.promotion_id) }
-    session.apply!(**reply.actions, reason: :transfer_conditions)
+    session.apply!(**reply.actions, reason: reply.handoff_reason)
     trace = record_trace(ai_agent, message, reply.handoff ? :handoff : :replied, labels: reply.labels, **reply.trace.attributes)
     log.output = { messages: sent, **reply.actions, booking_summary_rejection: reply.booking_summary_rejection }
     log.reply_trace_id = trace.id

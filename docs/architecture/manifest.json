@@ -7,10 +7,10 @@
         "code-map.md",
         "decisions/README.md"
       ],
-      "review_note": "Reviewed #330 (uncommitted working tree on 5c67aa64a3): ReplyGenerator#perform yields the reply to an optional block before waiting for the ParallelTask knowledge search that a scope reply or greeting does not use, and waits in ensure; ReplyJob delivers inside that block within RequestRecorder.record; ParallelTask#alongside replaced by #wait; Reply#nothing_to_send?. Updated flows.md (AI sequence prose), code-map.md (reply generation row), sequence-ai.mmd/svg; domains.md and decisions/README.md unchanged because they do not describe the retrieval wait.",
-      "reviewed_commit": "5c67aa64a3ba69721eb3aa9b31b7611decde6276",
+      "review_note": "#334, reviewed the uncommitted working tree of fix/334-business-scope-gap-handoff: ReplyValidator decision rules and number check treat the business scope like the conversation, ReplyRetry missing_sources feedback names <business_scope>, ReplyGenerator passes the business scope as known text to the check, Reply hands off when the knowledge gap message is sent with handoff_reason knowledge_gap, ReplyJob applies that reason. Updated flows.md section 4, the code-map AI reply row and sequence-ai.mmd/svg; domains.md and decisions/README.md stay valid (no new domain, table or decision).",
+      "reviewed_commit": "bfec6808d7e108a5971c9de7890db148ee04e734",
       "source_count": 79,
-      "source_sha256": "96fd980eba057ab33f789eedc3ac05ef2b4d15c70f84f6f3e98d30aeeea2e72c"
+      "source_sha256": "12a65b88f7067530dd38eb223d73286ea05f45e54a85d799400296b29b042595"
     },
     "bookings": {
       "documents": [
@@ -51,10 +51,10 @@
         "access.md",
         "runtime.md"
       ],
-      "review_note": "Reviewed RetrievalTestDialog.vue and en.json after merging main 3cb84d533a: source type category gets the label Product list by category, a note when the list is present, and no score line for a hit without score. No route, access or runtime change. Reviewed source includes uncommitted merge changes.",
-      "reviewed_commit": "cff48b0101673d482688fec1cfbdfca088170111",
+      "review_note": "#334, uncommitted working tree: locale-only edit, the KNOWLEDGE_GAP_MESSAGE description in en aiAgents.json now names the Business Description and topics and the handoff; no component, route, store or diagram change, so domains.md, access.md and runtime.md stay valid.",
+      "reviewed_commit": "bfec6808d7e108a5971c9de7890db148ee04e734",
       "source_count": 4631,
-      "source_sha256": "606c8f22ebf9d772112be15c8e28d78bc40c7530a32aec871c3f6723ee1e46da"
+      "source_sha256": "97de97c01e6aedfb6dfa113dff466ddb884006562808c3fcd2c944710e1517af"
     },
     "identity": {
       "documents": [
@@ -85,10 +85,10 @@
         "runtime.md",
         "maintenance.md"
       ],
-      "review_note": "Reviewed config/locales/en.yml (one new Super Admin request log string, hits.categories) after merging main 3cb84d533a, whose config/database.yml pool change and runtime.md were reviewed in #308. No other runtime, deployment or maintenance change. Reviewed source includes uncommitted merge changes.",
-      "reviewed_commit": "cff48b0101673d482688fec1cfbdfca088170111",
+      "review_note": "#334, uncommitted working tree: locale-only edit, config/locales/en.yml adds ai_agents.handoff.reasons.knowledge_gap for the handoff activity message; no process, deployment, configuration key or topology change, so README.md, runtime.md and maintenance.md stay valid.",
+      "reviewed_commit": "bfec6808d7e108a5971c9de7890db148ee04e734",
       "source_count": 413,
-      "source_sha256": "19212b56db9f11e1485c71ef53733638470842a35499e3ef7ff7c68954ddc707"
+      "source_sha256": "0cc76e02e47a84c06013f6af14a558eb69e7e007cde7d9cb1560362cd970d95a"
     }
   },
   "version": 1

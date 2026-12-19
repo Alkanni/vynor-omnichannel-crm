@@ -129,7 +129,7 @@
         },
         "KNOWLEDGE_GAP_MESSAGE": {
           "TITLE": "Knowledge Gap Reply",
-          "DESCRIPTION": "Sent as is when the knowledge has no answer to a question, or when an answer cites no knowledge or has a number that neither its knowledge nor the conversation has. Required in Strict mode.",
+          "DESCRIPTION": "Sent as is when the knowledge has no answer to a question, or when an answer cites no knowledge or has a number that neither its knowledge, the Business Description and topics, nor the conversation has. The conversation is then handed over to a human agent. Required in Strict mode.",
           "PLACEHOLDER": "e.g. Sorry, we don't have that information yet. Is there anything else we can help with?"
         },
         "WEB_SEARCH": {

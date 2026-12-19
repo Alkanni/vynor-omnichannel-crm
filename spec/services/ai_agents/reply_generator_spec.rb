@@ -396,7 +396,7 @@ RSpec.describe AiAgents::ReplyGenerator do
       end
 
       it 'sends an answer that the knowledge it cites backs, and traces the decision and the cited ranks' do
-        expect(reply.messages).to eq(['Kami buka setiap hari pukul 07.30 - 18.00.'])
+        expect(reply).to have_attributes(messages: ['Kami buka setiap hari pukul 07.30 - 18.00.'], handoff: false)
         expect(reply.trace.attributes).to include(scope_decision: 'IN_SCOPE', reply_decision: 'answer', cited_ranks: [1], blocked_reason: nil)
       end
 
@@ -516,8 +516,8 @@ RSpec.describe AiAgents::ReplyGenerator do
       context 'when the model finds no answer in the knowledge' do
         let(:reply_content) { { decision: 'knowledge_gap', sources: [], messages: ['Mungkin tahan 3 hari.'] }.to_json }
 
-        it 'sends the knowledge gap message of the agent as it is, without asking the model again' do
-          expect(reply.messages).to eq(['Maaf, info itu belum tersedia.'])
+        it 'sends the knowledge gap message of the agent as it is and hands off, without asking the model again' do
+          expect(reply).to have_attributes(messages: ['Maaf, info itu belum tersedia.'], handoff: true, handoff_reason: :knowledge_gap)
           expect(chat_requests.size).to eq(1)
           expect(reply.trace.attributes).to include(reply_decision: 'knowledge_gap', cited_ranks: [], blocked_reason: nil, invalid_outputs: [])
         end
@@ -551,6 +551,33 @@ RSpec.describe AiAgents::ReplyGenerator do
           expect(reply.trace.attributes).to include(reply_decision: 'conversational', blocked_reason: nil, invalid_outputs: ['missing_sources'])
           expect(chat_requests.size).to eq(2)
           expect(chat_requests.last['messages'].last['content']).to include('missing_sources', 'Cite the ranks', '"conversational"')
+        end
+      end
+
+      context 'when the reply states what the business description says and the knowledge does not' do
+        let(:messages) { [{ role: :user, content: 'Jual apa saja, Kak?' }] }
+        let(:reply_content) do
+          %w[answer conversational].map do |decision|
+            { decision: decision, sources: [], messages: ['Kami toko roti sejak 1998, ada roti sobek dan kue ulang tahun, Kak.'] }.to_json
+          end
+        end
+
+        before { ai_agent.update!(business_description: 'Toko roti sejak 1998 yang menjual roti sobek dan kue ulang tahun') }
+
+        it 'asks the model to use the business scope for the decision and sends the corrected reply with the number it has' do
+          expect(reply).to have_attributes(messages: ['Kami toko roti sejak 1998, ada roti sobek dan kue ulang tahun, Kak.'], handoff: false,
+                                           handoff_reason: :transfer_conditions)
+          expect(chat_requests.size).to eq(2)
+          expect(chat_requests.last['messages'].last['content']).to include('missing_sources', '"conversational"', '<business_scope>')
+          expect(reply.trace.attributes).to include(reply_decision: 'conversational', blocked_reason: nil, invalid_outputs: ['missing_sources'])
+        end
+
+        it 'still blocks a number that neither the business scope nor the conversation has, and hands off' do
+          ai_agent.update!(business_description: 'Toko roti yang menjual roti sobek dan kue ulang tahun')
+
+          expect(reply).to have_attributes(messages: ['Maaf, info itu belum tersedia.'], handoff: true, handoff_reason: :knowledge_gap)
+          expect(reply.trace.attributes).to include(reply_decision: 'conversational', blocked_reason: 'unsupported_number',
+                                                    invalid_outputs: %w[missing_sources unsupported_number])
         end
       end
 

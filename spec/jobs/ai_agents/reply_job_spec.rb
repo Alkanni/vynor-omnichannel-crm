@@ -463,9 +463,7 @@ RSpec.describe AiAgents::ReplyJob do
     let(:message) { create(:message, **message_attributes, content: 'Saya mau komplain, harga detailing berapa sih?') }
     # One per call of the reply model, in order: the arguments of the reply function, or the text the model wrote instead.
     let(:reply_outputs) do
-      [false, true].map do |handoff|
-        { decision: 'answer', sources: [], messages: ['Detailing Rp500.000, kami sambungkan ke CS.'], handoff: handoff }
-      end
+      Array.new(2) { { decision: 'answer', sources: [], messages: ['Detailing Rp500.000, kami sambungkan ke CS.'], handoff: false } }
     end
 
     before do
@@ -489,15 +487,26 @@ RSpec.describe AiAgents::ReplyJob do
       end
     end
 
-    it 'blocks both answers without sources, uses the last handoff action, and traces the blocks without reply content' do
+    it 'blocks both answers without sources, hands off for the knowledge gap message, and traces the blocks without reply content' do
       described_class.perform_now(message)
 
       expect(ai_replies.outgoing.pluck(:content)).to eq(['Maaf, Kak, info itu belum tersedia.'])
       expect(conversation.reload).to be_open
-      expect(handoff_activities.sole.additional_attributes).to eq('ai_agent_handoff' => 'transfer_conditions')
+      expect(handoff_activities.sole).to have_attributes(
+        content: "#{ai_agent.name} handed the conversation over to a human agent (the AI sent the knowledge gap reply)",
+        additional_attributes: { 'ai_agent_handoff' => 'knowledge_gap' }
+      )
       expect(traces.sole).to have_attributes(status: 'handoff', scope_decision: 'IN_SCOPE', reply_decision: 'answer', cited_ranks: [],
                                              blocked_reason: 'missing_sources', invalid_outputs: %w[missing_sources missing_sources])
       expect(traces.sole.attributes.to_json).not_to include('500.000', 'detailing', 'belum tersedia')
+    end
+
+    it 'sends no knowledge gap message on a silent handoff' do
+      ai_agent.update!(silent_handoff: true)
+      described_class.perform_now(message)
+
+      expect(ai_replies.outgoing).to be_empty
+      expect(handoff_activities.sole.additional_attributes).to eq('ai_agent_handoff' => 'knowledge_gap')
     end
 
     context 'when the model first writes text instead of the reply function' do
@@ -524,7 +533,7 @@ RSpec.describe AiAgents::ReplyJob do
         described_class.perform_now(message)
 
         expect(ai_replies.outgoing.pluck(:content)).to eq(['Maaf, Kak, info itu belum tersedia.'])
-        expect(traces.sole).to have_attributes(status: 'replied', reply_decision: nil, blocked_reason: 'invalid_decision', invalid_outputs: ['text'])
+        expect(traces.sole).to have_attributes(status: 'handoff', reply_decision: nil, blocked_reason: 'invalid_decision', invalid_outputs: ['text'])
       end
     end
 
@@ -873,12 +882,12 @@ RSpec.describe AiAgents::ReplyJob do
       context "when the gateway rejects a retry after #{reason}" do
         let(:reply_outputs) { [blocked_reply, nil] }
 
-        it 'sends the fallback and records the failed retry' do
+        it 'sends the fallback, hands off for it, and records the failed retry' do
           described_class.perform_now(message)
 
           expect(ai_replies.outgoing.pluck(:content)).to eq(['Maaf, info itu belum tersedia.'])
-          expect(handoff_activities).to be_empty
-          expect(traces.sole).to have_attributes(status: 'replied', blocked_reason: reason, invalid_outputs: [reason, 'retry_request_failed'])
+          expect(handoff_activities.sole.additional_attributes).to eq('ai_agent_handoff' => 'knowledge_gap')
+          expect(traces.sole).to have_attributes(status: 'handoff', blocked_reason: reason, invalid_outputs: [reason, 'retry_request_failed'])
           log = AiAgent::RequestLog.sole
           expect(log).to have_attributes(status: 'ok', reply_trace_id: traces.sole.id)
           expect(log.steps.last).to include('step' => 'reply', 'error_class' => 'AiAgents::LlmError')

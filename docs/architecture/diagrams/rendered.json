@@ -150,8 +150,8 @@
     "config_sha256": "aaa868ea28fb6c51422a7f00228462598322d111c475fb7318b5703307db244c"
   },
   "sequence-ai.mmd": {
-    "source_sha256": "82f97d38dd3a13cc10e0a3426ac9f38e9a21b7764bc79a6bd45a4c8e86a0ba08",
-    "svg_sha256": "08c7026e22edb7120912d12722fafd2cac2ad146fcc59d8420b74ecedb1cfd18",
+    "source_sha256": "60a44314334fd36870f910f347db75cc56932c7edce9b4bf492c3507d52ffe83",
+    "svg_sha256": "484af6f2bef11249e69a12ceedebde06afda9884ef7af078489386208bcb7343",
     "config_sha256": "aaa868ea28fb6c51422a7f00228462598322d111c475fb7318b5703307db244c"
   },
   "sequence-auth.mmd": {

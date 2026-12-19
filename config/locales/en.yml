@@ -600,6 +600,7 @@ en:
         watcher: 'transfer conditions met, detected by the watcher'
         message_limit: 'AI message limit reached'
         error: 'the AI model could not reply'
+        knowledge_gap: 'the AI sent the knowledge gap reply'
     inboxes:
       automation_pending_skipped: 'Automation %{rule} did not hand the conversation to %{agent} because the AI agent is off in this inbox'
       errors:
