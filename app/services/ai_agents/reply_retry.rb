@@ -6,7 +6,8 @@ class AiAgents::ReplyRetry
     entry it uses in "sources", following your instructions. Do not mention this note.
   TEXT
   FEEDBACK = {
-    'missing_sources' => 'Cite the ranks of the entries you use, or use "conversational" if the reply draws only on the conversation.',
+    'missing_sources' => 'Cite the ranks of the entries you use, or use "conversational" if the reply draws only on the conversation ' \
+                         'or <business_scope>.',
     'unsupported_number' => 'Cite the ranks of the entries that support those numbers, or remove the unsupported numbers.'
   }.freeze
 

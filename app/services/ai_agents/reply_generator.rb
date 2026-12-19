@@ -7,7 +7,8 @@
 # knowledge. The reply of a strict agent is checked against the knowledge and web results it cites before it is sent
 # (see AiAgents::ReplyValidator). If the deadline permits, one retry is shared by invalid_decision, missing_sources, and
 # unsupported_number. The retry can see the rejected reply and feedback, and the same check validates it. A final
-# knowledge_gap decision or blocked_reason sends the agent's knowledge gap message. If a request to repair missing sources
+# knowledge_gap decision or blocked_reason sends the agent's knowledge gap message and hands the conversation off, whatever
+# the model decided, since that message is all the customer gets (#334). If a request to repair missing sources
 # or unsupported numbers fails, the original block still determines the fallback. The links of the web results a reply
 # cites are added after the check. The [rank] markers a model still writes in a reply of any agent are taken out of its
 # bubbles before the check and before they are sent (see AiAgents::ReplyValidator.without_rank_markers). The booking summary
@@ -137,7 +138,8 @@ class AiAgents::ReplyGenerator
     end
     final_completion, validation = attempts.last
     content = (final_completion || completion).arguments
-    # The actions still apply to a reply that failed the check, because they state nothing to the customer.
+    # The actions still apply to a reply that failed the check, because they state nothing to the customer. A reply that
+    # sends the knowledge gap message also hands off (see Reply).
     reply = Reply.new(messages: sent_messages(content, validation), **actions.parse(content), trace: trace(attempts, validation))
     booking_summary.add_to(reply, content)
   end
@@ -158,7 +160,7 @@ class AiAgents::ReplyGenerator
   def reply_validator(completion)
     AiAgents::ReplyValidator.new(content: completion.arguments, replies: reply_messages(completion.arguments), hits: retrieval.hits,
                                  web_results: (Array(web_search&.results) if ai_agent.web_search?), messages: messages,
-                                 current_time: [current_time, actions.known_text(completion.arguments)].compact.join("\n"))
+                                 current_time: [current_time, ai_agent.business_scope, actions.known_text(completion.arguments)].compact.join("\n"))
   end
 
   def scope_reply

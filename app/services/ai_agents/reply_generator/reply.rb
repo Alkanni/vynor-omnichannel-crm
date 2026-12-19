@@ -2,7 +2,9 @@
 # booking_change is the change of a booking the customer still has (see AiAgents::ActionSchema#parse), else nil.
 # booking_missing_fields names the required fields a booking it asked for left empty (see AiAgents::ActionSchema), else
 # nil. booking_summary is the summary bubble the reply ends with, else nil, and booking_summary_rejection why the booking
-# it asked to show cannot be one (see AiAgents::BookingSummary).
+# it asked to show cannot be one (see AiAgents::BookingSummary). A reply whose check sends the knowledge gap message (see
+# AiAgents::ReplyValidator::Result#knowledge_gap?) hands off, whatever the model decided, since that message is all the
+# customer gets (#334).
 AiAgents::ReplyGenerator::Reply = Data.define(
   :messages, :handoff, :labels, :sheet_row, :booking, :booking_change, :booking_rejection, :booking_missing_fields, :booking_cancellation,
   :booking_summary, :booking_summary_rejection, :trace
@@ -10,6 +12,7 @@ AiAgents::ReplyGenerator::Reply = Data.define(
   # rubocop:disable Metrics/ParameterLists
   def initialize(messages:, handoff:, labels:, trace:, sheet_row: nil, booking: nil, booking_change: nil, booking_rejection: nil,
                  booking_missing_fields: nil, booking_cancellation: nil, booking_summary: nil, booking_summary_rejection: nil)
+    handoff ||= trace.validation&.knowledge_gap? || false
     super
   end
   # rubocop:enable Metrics/ParameterLists
@@ -18,6 +21,9 @@ AiAgents::ReplyGenerator::Reply = Data.define(
   def actions
     to_h.slice(:handoff, :labels, :sheet_row, :booking, :booking_change, :booking_rejection, :booking_missing_fields, :booking_cancellation)
   end
+
+  # Why the reply hands off: it sends the knowledge gap message, or the model found the transfer conditions met.
+  def handoff_reason = trace.validation&.knowledge_gap? ? :knowledge_gap : :transfer_conditions
 
   # The promotion the reply mentions once sent (see AiAgents::KnowledgeRetriever::Result#mentioned_promotion_id), else nil,
   # as for a scope reply.
