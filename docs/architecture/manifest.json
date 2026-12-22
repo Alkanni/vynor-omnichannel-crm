@@ -51,10 +51,10 @@
         "access.md",
         "runtime.md"
       ],
-      "review_note": "#337 (uncommitted working tree on d6c0d06ff2): reviewed KnowledgeQaPage.vue, AiAgentKnowledgeAPI#getSources and the en.json strings. The Q&A tab now fetches one page with search through useAbortableRequest and asks before discarding unsaved edits on page change, search, route leave or agent switch (onBeforeRouteLeave/onBeforeRouteUpdate). Other getSources callers pass no page or query and are unchanged. No route, store, access or runtime boundary changes, so domains.md, access.md and runtime.md remain valid.",
-      "reviewed_commit": "d6c0d06ff2dfbb76d11257909db5feb6dc2d921e",
+      "review_note": "Reviewed #339 on b3acb1c merged with main 81fb8fc (#337 KnowledgeQaPage is untouched by #339): dashboard/i18n bundles en and lazy-loads the other 42 dashboard locales through switchLocale; dashboard.js and v3app.js load window.chatwootConfig.selectedLocale before mount; dashboard App.vue holds the first render until initializeAccount applies the user or account locale (or there is no account route); UserLanguageSelect and account settings switch through switchLocale; preChat imports only the widget en messages. runtime.md frontend composition updated; no route, store, API, data or diagram change.",
+      "reviewed_commit": "b3acb1c51cdcfff4e84f71b1ad28aad508988693",
       "source_count": 4631,
-      "source_sha256": "c984104f4ceabb70fac47df19956a2b8cf6f08ff201a41b6b3b5e7cf213c4995"
+      "source_sha256": "80deacfa33e9b206410104bd0132b402cc28be9f720ef30774bd742ea8087b93"
     },
     "identity": {
       "documents": [
