@@ -1,0 +1,10 @@
+{
+	auto_https off
+	admin off
+}
+
+# Compresses like deploy/vynor/Caddyfile, over plain HTTP on localhost.
+:80 {
+	encode zstd gzip
+	reverse_proxy rails:3000
+}

@@ -1,0 +1,2 @@
+# One folder per bench stack, holding its secrets, the admin login and saved results (see setup.sh).
+/state/

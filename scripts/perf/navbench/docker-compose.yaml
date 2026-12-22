@@ -1,0 +1,75 @@
+# Throwaway navigation bench (#341): one published image with the VPS process settings, behind Caddy compressing like
+# the VPS (deploy/vynor/Caddyfile). Every port is bound to 127.0.0.1 and nothing restarts on its own.
+# Run it through setup.sh and compose.sh, which pass the project name and the stack's env file; see README.md.
+
+x-app: &app
+  image: ${NAVBENCH_IMAGE:?run setup.sh}
+  env_file: ${NAVBENCH_STATE:?run setup.sh}/stack.env
+  restart: 'no'
+  volumes:
+    - storage:/app/storage
+  depends_on:
+    postgres: { condition: service_healthy }
+    redis: { condition: service_healthy }
+
+services:
+  rails:
+    <<: *app
+    entrypoint: docker/entrypoints/rails.sh
+    command: ['bundle', 'exec', 'rails', 's', '-p', '3000', '-b', '0.0.0.0']
+    ports:
+      - '127.0.0.1:${NAVBENCH_RAILS_PORT:?run setup.sh}:3000'
+    volumes:
+      - storage:/app/storage
+      - ./seed.rb:/navbench/seed.rb:ro
+    healthcheck:
+      test: ['CMD-SHELL', "wget -qO- http://127.0.0.1:3000/api | grep -q '\"queue_services\":\"ok\"'"]
+      interval: 5s
+      timeout: 10s
+      retries: 60
+      start_period: 30s
+
+  sidekiq:
+    <<: *app
+    command: ['bundle', 'exec', 'sidekiq', '-C', 'config/sidekiq.yml']
+
+  postgres:
+    image: pgvector/pgvector:pg16
+    restart: 'no'
+    env_file: ${NAVBENCH_STATE:?run setup.sh}/stack.env
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres']
+      interval: 2s
+      retries: 30
+
+  redis:
+    image: redis:7.4.11-alpine
+    restart: 'no'
+    env_file: ${NAVBENCH_STATE:?run setup.sh}/stack.env
+    command: ['sh', '-c', 'redis-server --requirepass "$$REDIS_PASSWORD"']
+    healthcheck:
+      test: ['CMD-SHELL', 'redis-cli -a "$$REDIS_PASSWORD" --no-auth-warning ping | grep -q PONG']
+      interval: 2s
+      retries: 30
+
+  # Four origins on one site: the first is the dashboard (FRONTEND_URL); each other port starts with an empty browser
+  # cache, IndexedDB and localStorage, so it gives one load without cache per browser profile. Sign-in cookies ignore
+  # ports, so they are already signed in.
+  caddy:
+    image: caddy:2.8-alpine
+    restart: 'no'
+    ports:
+      - '127.0.0.1:${NAVBENCH_WEB_PORT_1:?run setup.sh}:80'
+      - '127.0.0.1:${NAVBENCH_WEB_PORT_2:?run setup.sh}:80'
+      - '127.0.0.1:${NAVBENCH_WEB_PORT_3:?run setup.sh}:80'
+      - '127.0.0.1:${NAVBENCH_WEB_PORT_4:?run setup.sh}:80'
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+    depends_on:
+      rails: { condition: service_healthy }
+
+volumes:
+  storage:
+  postgres:

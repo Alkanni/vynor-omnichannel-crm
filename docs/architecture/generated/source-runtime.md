@@ -408,6 +408,16 @@ Ruby entries are lexical class/module and method declarations (including private
 | [scripts/architecture/atlas.py](../../../scripts/architecture/atlas.py) | File inventory; see source |
 | [scripts/architecture/mermaid.json](../../../scripts/architecture/mermaid.json) | File inventory; see source |
 | [scripts/architecture/render.mjs](../../../scripts/architecture/render.mjs) | File inventory; see source |
+| [scripts/perf/navbench/.gitignore](../../../scripts/perf/navbench/.gitignore) | File inventory; see source |
+| [scripts/perf/navbench/Caddyfile](../../../scripts/perf/navbench/Caddyfile) | File inventory; see source |
+| [scripts/perf/navbench/README.md](../../../scripts/perf/navbench/README.md) | File inventory; see source |
+| [scripts/perf/navbench/compose.sh](../../../scripts/perf/navbench/compose.sh) | File inventory; see source |
+| [scripts/perf/navbench/docker-compose.yaml](../../../scripts/perf/navbench/docker-compose.yaml) | File inventory; see source |
+| [scripts/perf/navbench/harness.js](../../../scripts/perf/navbench/harness.js) | File inventory; see source |
+| [scripts/perf/navbench/rails_log_summary.py](../../../scripts/perf/navbench/rails_log_summary.py) | File inventory; see source |
+| [scripts/perf/navbench/run.mjs](../../../scripts/perf/navbench/run.mjs) | File inventory; see source |
+| [scripts/perf/navbench/seed.rb](../../../scripts/perf/navbench/seed.rb) | L10: `class NavbenchSeed`<br>L36: `def initialize(admin_password)`<br>L42: `def perform`<br>L57: `def seed`<br>L68: `def pick(list)`<br>L72: `def first_below(limits, value, rest)`<br>L76: `def seed_team`<br>L87: `def create_user(name, email, password, role)`<br>L96: `def seed_contacts`<br>L110: `def seed_conversations`<br>L121: `def thread_at(index)`<br>L131: `def seed_messages`<br>L136: `def message_row(thread, position)`<br>L145: `def seed_catalog_agent`<br>L154: `def seed_simple_products`<br>L164: `def seed_variable_products`<br>L177: `def seed_bookings`<br>L181: `def booking_row(thread)`<br>L193: `def seed_qa_agent`<br>L203: `def words(count)`<br>L207: `def counts` |
+| [scripts/perf/navbench/setup.sh](../../../scripts/perf/navbench/setup.sh) | File inventory; see source |
 | [tailwind.config.js](../../../tailwind.config.js) | File inventory; see source |
 | [vite.config.ts](../../../vite.config.ts) | File inventory; see source |
 | [vite.lib.config.ts](../../../vite.lib.config.ts) | File inventory; see source |
