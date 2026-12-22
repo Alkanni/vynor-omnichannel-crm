@@ -10,7 +10,7 @@ import WootWizard from 'components/ui/Wizard.vue';
 import FloatingVue from 'floating-vue';
 import WootUiKit from 'dashboard/components';
 import App from 'dashboard/App.vue';
-import i18nMessages from 'dashboard/i18n';
+import i18nMessages, { switchLocale } from 'dashboard/i18n';
 import createAxios from 'dashboard/helper/APIHelper';
 
 import commonHelpers, { isJSONValid } from 'dashboard/helper/commons';
@@ -39,6 +39,11 @@ const i18n = createI18n({
   locale: 'en',
   messages: i18nMessages,
 });
+// Fetch the server-selected language while the page loads, before the mount.
+const initialLocale = switchLocale(
+  i18n.global,
+  window.chatwootConfig.selectedLocale
+);
 
 sync(store, router);
 
@@ -123,6 +128,7 @@ initializeChatwootEvents();
 initializeAnalyticsEvents();
 initalizeRouter();
 
-window.onload = () => {
+window.onload = async () => {
+  await initialLocale;
   app.mount('#app');
 };

@@ -1,7 +1,7 @@
 import { createApp } from 'vue';
 import { createI18n } from 'vue-i18n';
 
-import i18nMessages from 'dashboard/i18n';
+import i18nMessages, { switchLocale } from 'dashboard/i18n';
 import * as Sentry from '@sentry/vue';
 import {
   initializeAnalyticsEvents,
@@ -22,6 +22,11 @@ const i18n = createI18n({
   locale: 'en',
   messages: i18nMessages,
 });
+// Fetch the server-selected language while the page loads, before the mount.
+const initialLocale = switchLocale(
+  i18n.global,
+  window.chatwootConfig.selectedLocale
+);
 
 const app = createApp(App);
 app.use(i18n);
@@ -61,6 +66,7 @@ initializeChatwootEvents();
 initializeAnalyticsEvents();
 initalizeRouter();
 
-window.onload = () => {
+window.onload = async () => {
+  await initialLocale;
   app.mount('#app');
 };

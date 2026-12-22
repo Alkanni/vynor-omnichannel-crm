@@ -51,10 +51,10 @@
         "access.md",
         "runtime.md"
       ],
-      "review_note": "#337 follow-up commit (uncommitted working tree on ed3dc0f140): KnowledgeQaPage#fetchItems now sets the page inside the abortable request, so the previous page no longer renders again between isLoading turning false and the new items (50 instead of 100 TextArea mounts per page change). Same component, API and route contract as the ed3dc0f140 review; domains.md, access.md and runtime.md remain valid.",
-      "reviewed_commit": "ed3dc0f14033357aeb6e22bda32004720bc078b3",
+      "review_note": "#337 PR #345 merged with main 4d513725c5 (#339 locale lazy-load, reviewed in #343): KnowledgeQaPage#fetchItems sets the page inside the abortable request, so the previous page no longer renders again between isLoading turning false and the new items (50 instead of 100 TextArea mounts per page change). No route, store, access or runtime change from this PR; the #339 runtime.md/frontend mapping is unchanged by it.",
+      "reviewed_commit": "c461503ae8e0b6f16e75500784e8accb217e0534",
       "source_count": 4631,
-      "source_sha256": "7175de46a3cc814577007b7475af22ef5e2d3c8b18dbaaa77f56a8da99291309"
+      "source_sha256": "b4df949b807a61be599e2adb61cb42ebae81cfa4bc5379868fd75272f0914bd2"
     },
     "identity": {
       "documents": [

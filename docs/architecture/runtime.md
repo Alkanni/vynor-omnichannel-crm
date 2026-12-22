@@ -24,7 +24,7 @@ Evidence: [Procfile](../../Procfile), [Procfile.dev](../../Procfile.dev), [appli
 
 ## Frontend composition
 
-Vue entrypoints deliver dashboard, widget, SDK, portal, authentication and super-admin assets. Dashboard routing lives under `app/javascript/dashboard/routes`; API wrappers under `dashboard/api`; state is split between Vuex `store` and Pinia `stores`. ActionCable updates feed frontend state after server events. `components-next/` is the development target for message bubbles. Brand-aware labels use the shared branding composable. Route metadata/feature flags control exposure, while backend policies remain authoritative. Locale and UI presence are not proof of a backend implementation.
+Vue entrypoints deliver dashboard, widget, SDK, portal, authentication and super-admin assets. Dashboard routing lives under `app/javascript/dashboard/routes`; API wrappers under `dashboard/api`; state is split between Vuex `store` and Pinia `stores`. ActionCable updates feed frontend state after server events. `components-next/` is the development target for message bubbles. Brand-aware labels use the shared branding composable. The dashboard and login entrypoints bundle only English messages; [`dashboard/i18n`](../../app/javascript/dashboard/i18n/index.js) loads any other language as its own chunk before switching to it, and the dashboard holds its first render until the user's or account's language is applied (#339). Route metadata/feature flags control exposure, while backend policies remain authoritative. Locale and UI presence are not proof of a backend implementation.
 
 ## Events, jobs and operational dependencies
 
