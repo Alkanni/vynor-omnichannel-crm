@@ -85,10 +85,10 @@
         "runtime.md",
         "maintenance.md"
       ],
-      "review_note": "#334, uncommitted working tree: locale-only edit, config/locales/en.yml adds ai_agents.handoff.reasons.knowledge_gap for the handoff activity message; no process, deployment, configuration key or topology change, so README.md, runtime.md and maintenance.md stay valid.",
-      "reviewed_commit": "bfec6808d7e108a5971c9de7890db148ee04e734",
-      "source_count": 413,
-      "source_sha256": "0cc76e02e47a84c06013f6af14a558eb69e7e007cde7d9cb1560362cd970d95a"
+      "review_note": "Reviewed scripts/perf/navbench (#341): a developer-only bench stack (compose + Caddy mirroring deploy/vynor process settings on 127.0.0.1), deterministic seed, browser console harness, and Rails log summary. The application never loads it, CI does not run it, and no runtime, deployment, or workflow behaviour changes; runtime.md Hosting and observability now points to it. README.md and maintenance.md need no change. Reviewed with uncommitted changes.",
+      "reviewed_commit": "8c1a0de13967c67767e7d830d6436f0d98c5eb95",
+      "source_count": 422,
+      "source_sha256": "8ea44c8580d088e32178bcc13faf4d13f5bddbac2b3776181de4e8cac500017d"
     }
   },
   "version": 1
