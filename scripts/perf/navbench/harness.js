@@ -81,8 +81,10 @@
   resources.observe({ type: 'resource' });
 
   // Every API request counts as pending until the app receives its response; a matching hold delays that by its ms.
+  // Requests already on their way when the harness was pasted were never counted, so they are left alone.
   const deliver = async config => {
     const url = axios.getUri(config);
+    if (!config.navbenchTracked) return { url, held: false };
     const hold = state.holds.find(candidate => candidate.test(url));
     if (hold) {
       state.holds.splice(state.holds.indexOf(hold), 1);
@@ -95,6 +97,7 @@
   const requestInterceptor = axios.interceptors.request.use(config => {
     state.pending += 1;
     touch();
+    config.navbenchTracked = true;
     return config;
   });
   const responseInterceptor = axios.interceptors.response.use(

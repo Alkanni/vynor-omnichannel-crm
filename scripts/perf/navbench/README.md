@@ -11,6 +11,7 @@ by the application or run in CI.
 | `docker-compose.yaml`, `Caddyfile` | Rails, Sidekiq, Postgres, Redis, and Caddy compressing with `encode zstd gzip` like `deploy/vynor/Caddyfile`. Rails and Sidekiq use the VPS process settings of `deploy/vynor/.env.example` (5 threads, 10 Sidekiq workers, `LOG_LEVEL=info`). |
 | `seed.rb` | The bench data, the same on every empty database (`Random.new(42)`). |
 | `harness.js` | Browser console harness: timed navigation scenarios and races with held responses. |
+| `run.mjs` | Runs `harness.js` in headless Chromium, for measuring without a visible browser. |
 | `rails_log_summary.py` | Server time, Views, ActiveRecord, and SQL queries per endpoint from the Rails log. |
 
 ## Data
@@ -101,6 +102,21 @@ ports, so they are already signed in. Open `http://127.0.0.1:3353/app/accounts/1
 page is complete, paste `harness.js`, and run `await navbench.coldLoad()`. It reports FCP, LCP, the load event, and the
 JavaScript files with their bytes on the wire and decoded; `jsFromCache` above 0 means the origin was not cold. Each
 origin gives one cold load per browser profile; for more, use a new profile or clear that origin's site data.
+
+### Without a visible browser
+
+`run.mjs` does the same in headless Chromium through the Chrome DevTools Protocol: it starts the browser with a new
+profile, signs in once with the credentials file, evaluates `harness.js` as if pasted, and runs each argument as a
+harness call. `cold` loads the dashboard on each of the three other origins, which are cold in every run:
+
+```sh
+node scripts/perf/navbench/run.mjs 'navbench.all()' 'navbench.qaTab()' cold
+```
+
+It prints a table per call and saves every result, with the image tag, to `state/<project>/results/<time>.json`. It
+needs Node 22 or newer and a Chromium or Chrome binary in `CHROME`; without it, it takes the newest Chromium that
+Playwright installed in `~/.cache/ms-playwright`. The window is 1440×900. Headless timings differ from a desktop browser,
+so compare headless runs with headless runs only.
 
 ## Server timings
 

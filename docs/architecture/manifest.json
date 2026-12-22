@@ -85,10 +85,10 @@
         "runtime.md",
         "maintenance.md"
       ],
-      "review_note": "Reviewed scripts/perf/navbench (#341): a developer-only bench stack (compose + Caddy mirroring deploy/vynor process settings on 127.0.0.1), deterministic seed, browser console harness, and Rails log summary. The application never loads it, CI does not run it, and no runtime, deployment, or workflow behaviour changes; runtime.md Hosting and observability now points to it. README.md and maintenance.md need no change. Reviewed with uncommitted changes.",
-      "reviewed_commit": "8c1a0de13967c67767e7d830d6436f0d98c5eb95",
-      "source_count": 422,
-      "source_sha256": "8ea44c8580d088e32178bcc13faf4d13f5bddbac2b3776181de4e8cac500017d"
+      "review_note": "Reviewed scripts/perf/navbench (#341): a developer-only bench stack (compose + Caddy mirroring deploy/vynor process settings on 127.0.0.1), deterministic seed, browser console harness, its headless Chromium runner over the DevTools Protocol (run.mjs, no new dependency), and Rails log summary. The application never loads it, CI does not run it, and no runtime, deployment, or workflow behaviour changes; runtime.md Hosting and observability points to it. README.md and maintenance.md need no change. Reviewed with uncommitted changes.",
+      "reviewed_commit": "f5864d942e9e1e8e3eaabf90a3277b7a7cfb4911",
+      "source_count": 423,
+      "source_sha256": "991e538ace658f07824ed910793382dc7cd5e0f71c6cd227f4d688b0ae781110"
     }
   },
   "version": 1
