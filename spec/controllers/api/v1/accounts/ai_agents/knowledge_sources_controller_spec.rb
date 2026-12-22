@@ -27,6 +27,48 @@ RSpec.describe 'AI Agent knowledge sources API', type: :request do
       expect(response.parsed_body['payload'].pluck('id')).to eq([text_source.id, second_text.id])
     end
 
+    it 'returns a page of the Q&A with page, with their count (#337 AC2)' do
+      stub_const('Api::V1::Accounts::AiAgents::KnowledgeSourcesController::RESULTS_PER_PAGE', 1)
+
+      get base_url, params: { source_type: 'qa', page: 2 }, headers: admin.create_new_auth_token, as: :json
+
+      expect(response.parsed_body['payload'].pluck('id')).to eq([older_qa.id])
+      expect(response.parsed_body['meta']).to eq('count' => 2, 'current_page' => 2)
+    end
+
+    it 'finds Q&A by question or answer on every page, matching wildcards literally (#337 AC3)' do
+      stub_const('Api::V1::Accounts::AiAgents::KnowledgeSourcesController::RESULTS_PER_PAGE', 1)
+      by_question = create(:ai_agent_knowledge_source, :qa, ai_agent: ai_agent, title: 'Diskon 100% cuci mobil?', content: 'Tidak ada.')
+      by_answer = create(:ai_agent_knowledge_source, :qa, ai_agent: ai_agent, title: 'Kapan buka?', content: 'Cuci motor setiap hari.')
+      create(:ai_agent_knowledge_source, ai_agent: ai_agent, title: 'Cuci', content: 'Cuci mobil')
+      searched = lambda do |query, page|
+        get base_url, params: { source_type: 'qa', q: query, page: page }, headers: admin.create_new_auth_token, as: :json
+        response.parsed_body
+      end
+
+      first_page = searched.call('CUCI', 1)
+      expect(first_page['payload'].pluck('id')).to eq([by_answer.id])
+      expect(first_page['meta']).to eq('count' => 2, 'current_page' => 1)
+      expect(searched.call('CUCI', 2)['payload'].pluck('id')).to eq([by_question.id])
+      expect(searched.call('100%', 1)['payload'].pluck('id')).to eq([by_question.id])
+      expect(searched.call('1_0', 1)['payload']).to be_empty
+    end
+
+    it 'returns every source of a type without page, as before, without a count (#337 AC7)' do
+      second_text = create(:ai_agent_knowledge_source, ai_agent: ai_agent)
+      website = create(:ai_agent_knowledge_source, ai_agent: ai_agent, source_type: :website, external_url: 'https://grandsehat.example.com')
+      file = create(:ai_agent_knowledge_source, ai_agent: ai_agent, source_type: :file, title: 'Panduan',
+                                                file: fixture_file_upload('spec/assets/ai_agents/structured.docx'))
+
+      { 'text' => [text_source.id, second_text.id], 'website' => [website.id], 'file' => [file.id], 'qa' => [newer_qa.id, older_qa.id] }
+        .each do |source_type, ids|
+          get base_url, params: { source_type: source_type }, headers: admin.create_new_auth_token, as: :json
+
+          expect(response.parsed_body.keys).to eq(['payload'])
+          expect(response.parsed_body['payload'].pluck('id')).to eq(ids)
+        end
+    end
+
     it 'shows how each source is indexed: chunk count, outdated after a change, and chunks of another embedding model' do
       create(:installation_config, name: 'AI_AGENT_EMBEDDING_MODEL', value: 'text-embedding-3-small')
       changed_text = create(:ai_agent_knowledge_source, ai_agent: ai_agent)

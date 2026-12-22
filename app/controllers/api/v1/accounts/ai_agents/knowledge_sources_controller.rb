@@ -1,8 +1,11 @@
 class Api::V1::Accounts::AiAgents::KnowledgeSourcesController < Api::V1::Accounts::AiAgents::BaseController
   MAX_WEBSITES_PER_REQUEST = AiAgents::LinkCollector::MAX_LINKS
+  RESULTS_PER_PAGE = 25
 
   before_action :fetch_knowledge_source, only: [:update, :destroy, :resync, :chunks]
 
+  # The sources of source_type, all of them, or a page of them with page, as the Q&A list asks for (#337). q matches the
+  # title or the content, the question or the answer of a Q&A.
   def index
     source_type = params.require(:source_type)
     unless AiAgent::KnowledgeSource.source_types.key?(source_type)
@@ -10,6 +13,11 @@ class Api::V1::Accounts::AiAgents::KnowledgeSourcesController < Api::V1::Account
     end
 
     @knowledge_sources = @ai_agent.knowledge_sources.where(source_type: source_type).order(id: source_type == 'text' ? :asc : :desc)
+    if params[:q].present?
+      @knowledge_sources = @knowledge_sources.where('title ILIKE :pattern OR content ILIKE :pattern',
+                                                    pattern: "%#{ActiveRecord::Base.sanitize_sql_like(params[:q])}%")
+    end
+    @knowledge_sources = @knowledge_sources.page(params[:page]).per(RESULTS_PER_PAGE) if params[:page].present?
     load_index_summaries
   end
 
