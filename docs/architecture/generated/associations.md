@@ -182,26 +182,26 @@ Lexical declarations from app/models; not physical foreign keys. Multiline optio
 | [app/models/contact_inbox.rb](../../../app/models/contact_inbox.rb#L31) | `belongs_to :contact` |
 | [app/models/contact_inbox.rb](../../../app/models/contact_inbox.rb#L32) | `belongs_to :inbox` |
 | [app/models/contact_inbox.rb](../../../app/models/contact_inbox.rb#L34) | `has_many :conversations, dependent: :destroy_async` |
-| [app/models/conversation.rb](../../../app/models/conversation.rb#L114) | `belongs_to :account` |
-| [app/models/conversation.rb](../../../app/models/conversation.rb#L115) | `belongs_to :inbox` |
-| [app/models/conversation.rb](../../../app/models/conversation.rb#L116) | `belongs_to :assignee, class_name: 'User', optional: true, inverse_of: :assigned_conversations` |
-| [app/models/conversation.rb](../../../app/models/conversation.rb#L117) | `belongs_to :ai_assignee,` |
-| [app/models/conversation.rb](../../../app/models/conversation.rb#L122) | `belongs_to :contact` |
-| [app/models/conversation.rb](../../../app/models/conversation.rb#L123) | `belongs_to :contact_inbox` |
-| [app/models/conversation.rb](../../../app/models/conversation.rb#L124) | `belongs_to :team, optional: true` |
-| [app/models/conversation.rb](../../../app/models/conversation.rb#L125) | `belongs_to :campaign, optional: true` |
-| [app/models/conversation.rb](../../../app/models/conversation.rb#L127) | `has_many :mentions, dependent: :destroy_async` |
-| [app/models/conversation.rb](../../../app/models/conversation.rb#L128) | `has_many :messages, dependent: :destroy_async, autosave: true` |
-| [app/models/conversation.rb](../../../app/models/conversation.rb#L129) | `has_one :csat_survey_response, dependent: :destroy_async` |
-| [app/models/conversation.rb](../../../app/models/conversation.rb#L130) | `has_many :conversation_participants, dependent: :destroy_async` |
-| [app/models/conversation.rb](../../../app/models/conversation.rb#L131) | `has_many :notifications, as: :primary_actor, dependent: :destroy_async` |
-| [app/models/conversation.rb](../../../app/models/conversation.rb#L132) | `has_many :attachments, through: :messages` |
-| [app/models/conversation.rb](../../../app/models/conversation.rb#L133) | `has_many :reporting_events, dependent: :destroy_async` |
-| [app/models/conversation.rb](../../../app/models/conversation.rb#L134) | `has_many :automation_rule_pending_executions, dependent: :delete_all` |
-| [app/models/conversation.rb](../../../app/models/conversation.rb#L135) | `has_many :ai_agent_reply_traces, class_name: 'AiAgent::ReplyTrace', dependent: :delete_all` |
-| [app/models/conversation.rb](../../../app/models/conversation.rb#L136) | `has_many :ai_agent_request_logs, class_name: 'AiAgent::RequestLog', dependent: :delete_all` |
-| [app/models/conversation.rb](../../../app/models/conversation.rb#L137) | `has_many :ai_agent_takeovers, class_name: 'AiAgent::Takeover', dependent: :delete_all` |
-| [app/models/conversation.rb](../../../app/models/conversation.rb#L139) | `has_many :bookings, dependent: :destroy` |
+| [app/models/conversation.rb](../../../app/models/conversation.rb#L115) | `belongs_to :account` |
+| [app/models/conversation.rb](../../../app/models/conversation.rb#L116) | `belongs_to :inbox` |
+| [app/models/conversation.rb](../../../app/models/conversation.rb#L117) | `belongs_to :assignee, class_name: 'User', optional: true, inverse_of: :assigned_conversations` |
+| [app/models/conversation.rb](../../../app/models/conversation.rb#L118) | `belongs_to :ai_assignee,` |
+| [app/models/conversation.rb](../../../app/models/conversation.rb#L123) | `belongs_to :contact` |
+| [app/models/conversation.rb](../../../app/models/conversation.rb#L124) | `belongs_to :contact_inbox` |
+| [app/models/conversation.rb](../../../app/models/conversation.rb#L125) | `belongs_to :team, optional: true` |
+| [app/models/conversation.rb](../../../app/models/conversation.rb#L126) | `belongs_to :campaign, optional: true` |
+| [app/models/conversation.rb](../../../app/models/conversation.rb#L128) | `has_many :mentions, dependent: :destroy_async` |
+| [app/models/conversation.rb](../../../app/models/conversation.rb#L129) | `has_many :messages, dependent: :destroy_async, autosave: true` |
+| [app/models/conversation.rb](../../../app/models/conversation.rb#L130) | `has_one :csat_survey_response, dependent: :destroy_async` |
+| [app/models/conversation.rb](../../../app/models/conversation.rb#L131) | `has_many :conversation_participants, dependent: :destroy_async` |
+| [app/models/conversation.rb](../../../app/models/conversation.rb#L132) | `has_many :notifications, as: :primary_actor, dependent: :destroy_async` |
+| [app/models/conversation.rb](../../../app/models/conversation.rb#L133) | `has_many :attachments, through: :messages` |
+| [app/models/conversation.rb](../../../app/models/conversation.rb#L134) | `has_many :reporting_events, dependent: :destroy_async` |
+| [app/models/conversation.rb](../../../app/models/conversation.rb#L135) | `has_many :automation_rule_pending_executions, dependent: :delete_all` |
+| [app/models/conversation.rb](../../../app/models/conversation.rb#L136) | `has_many :ai_agent_reply_traces, class_name: 'AiAgent::ReplyTrace', dependent: :delete_all` |
+| [app/models/conversation.rb](../../../app/models/conversation.rb#L137) | `has_many :ai_agent_request_logs, class_name: 'AiAgent::RequestLog', dependent: :delete_all` |
+| [app/models/conversation.rb](../../../app/models/conversation.rb#L138) | `has_many :ai_agent_takeovers, class_name: 'AiAgent::Takeover', dependent: :delete_all` |
+| [app/models/conversation.rb](../../../app/models/conversation.rb#L140) | `has_many :bookings, dependent: :destroy` |
 | [app/models/conversation_participant.rb](../../../app/models/conversation_participant.rb#L26) | `belongs_to :account` |
 | [app/models/conversation_participant.rb](../../../app/models/conversation_participant.rb#L27) | `belongs_to :conversation` |
 | [app/models/conversation_participant.rb](../../../app/models/conversation_participant.rb#L28) | `belongs_to :user` |

@@ -62,10 +62,10 @@
         "access.md",
         "flows.md"
       ],
-      "review_note": "Reviewed initial atlas against source baseline and uncommitted documentation tooling: lifecycle/booking state corrections, source inventory pagination, schema coverage and physical-versus-ORM relationships. Runtime behavior remains unexecuted; review notes describe static evidence.",
-      "reviewed_commit": "003a53115edd040db4a5c70e780ea9e559d4bef1",
+      "review_note": "Reviewed (#340) the conversation list controllers (accounts conversations index/filter, contacts conversations index): they now wrap their page in Conversations::MessageSummaryLoader. Account scoping and PermissionFilterService run unchanged before it, so access.md and the policy-vs-filter note stay valid; no auth or route change. Reviewed source includes uncommitted changes.",
+      "reviewed_commit": "d6c0d06ff2dfbb76d11257909db5feb6dc2d921e",
       "source_count": 404,
-      "source_sha256": "df938216500050f05d27fa0ff9763952cf13df6dda1f30b2e7b1343c36e80137"
+      "source_sha256": "ed0685a8095b2e03282b208333ec90e03ce1b7c2bb7b3fc7cc92b9d9781202b4"
     },
     "messaging": {
       "documents": [
@@ -74,10 +74,10 @@
         "code-map.md",
         "access.md"
       ],
-      "review_note": "Reviewed app/views/super_admin/ai_request_logs/_step.html.erb after merging main 3cb84d533a: a retrieval hit with categories (the product list by category) shows their names instead of chunkable type/id. Request log flow and access unchanged. Reviewed source includes uncommitted merge changes.",
-      "reviewed_commit": "cff48b0101673d482688fec1cfbdfca088170111",
-      "source_count": 1080,
-      "source_sha256": "e85dcfc5184daa984d229a51ef557e6128e9111db741bf8784068ec5ed520d48"
+      "review_note": "Reviewed (#340) Conversations::MessageSummary/MessageSummaryQuery/MessageSummaryLoader, Conversation#message_summary, Message#conversation_push_event_data, the conversation partial and the finder/FilterService preloads. The list payload (latest message, latest non-activity message, unread count capped at 10, meta.ai_agent) is unchanged; only how it is loaded changed (one statement per page). Added the list-loading note to code-map.md change impact hotspots; domains/flows/diagrams need no change. Reviewed source includes uncommitted changes.",
+      "reviewed_commit": "d6c0d06ff2dfbb76d11257909db5feb6dc2d921e",
+      "source_count": 1083,
+      "source_sha256": "07444693e2c341dd359b5210cd1277d02104b83cce2208411fe72a4d1553ebd4"
     },
     "runtime": {
       "documents": [
