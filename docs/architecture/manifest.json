@@ -7,10 +7,10 @@
         "code-map.md",
         "decisions/README.md"
       ],
-      "review_note": "#334, reviewed the uncommitted working tree of fix/334-business-scope-gap-handoff: ReplyValidator decision rules and number check treat the business scope like the conversation, ReplyRetry missing_sources feedback names <business_scope>, ReplyGenerator passes the business scope as known text to the check, Reply hands off when the knowledge gap message is sent with handoff_reason knowledge_gap, ReplyJob applies that reason. Updated flows.md section 4, the code-map AI reply row and sequence-ai.mmd/svg; domains.md and decisions/README.md stay valid (no new domain, table or decision).",
-      "reviewed_commit": "bfec6808d7e108a5971c9de7890db148ee04e734",
+      "review_note": "#337 (uncommitted working tree on d6c0d06ff2): reviewed KnowledgeSourcesController#index, index.json.jbuilder and their callers. index gains optional q (ILIKE on title/content, wildcards escaped) and page (25 per page, meta count/current_page only with page); without page and q the response is unchanged (websites still renders index with an Array, no meta). Ingestion, indexing, retrieval and AI use of Q&A are untouched, so domains.md, flows.md, code-map.md and the knowledge sequence remain valid; no ADR needed.",
+      "reviewed_commit": "d6c0d06ff2dfbb76d11257909db5feb6dc2d921e",
       "source_count": 79,
-      "source_sha256": "12a65b88f7067530dd38eb223d73286ea05f45e54a85d799400296b29b042595"
+      "source_sha256": "0fc225afa82556e4ea7ed934318e18939681aada15ebd7f784b038bed2d21b8b"
     },
     "bookings": {
       "documents": [
@@ -51,10 +51,10 @@
         "access.md",
         "runtime.md"
       ],
-      "review_note": "#334, uncommitted working tree: locale-only edit, the KNOWLEDGE_GAP_MESSAGE description in en aiAgents.json now names the Business Description and topics and the handoff; no component, route, store or diagram change, so domains.md, access.md and runtime.md stay valid.",
-      "reviewed_commit": "bfec6808d7e108a5971c9de7890db148ee04e734",
+      "review_note": "#337 (uncommitted working tree on d6c0d06ff2): reviewed KnowledgeQaPage.vue, AiAgentKnowledgeAPI#getSources and the en.json strings. The Q&A tab now fetches one page with search through useAbortableRequest and asks before discarding unsaved edits on page change, search, route leave or agent switch (onBeforeRouteLeave/onBeforeRouteUpdate). Other getSources callers pass no page or query and are unchanged. No route, store, access or runtime boundary changes, so domains.md, access.md and runtime.md remain valid.",
+      "reviewed_commit": "d6c0d06ff2dfbb76d11257909db5feb6dc2d921e",
       "source_count": 4631,
-      "source_sha256": "97de97c01e6aedfb6dfa113dff466ddb884006562808c3fcd2c944710e1517af"
+      "source_sha256": "c984104f4ceabb70fac47df19956a2b8cf6f08ff201a41b6b3b5e7cf213c4995"
     },
     "identity": {
       "documents": [

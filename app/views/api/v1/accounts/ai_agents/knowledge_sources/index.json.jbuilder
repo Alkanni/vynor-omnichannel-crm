@@ -4,3 +4,9 @@ json.payload do
                                                              index_summary: @index_summaries[knowledge_source.id]
   end
 end
+if @knowledge_sources.respond_to?(:total_count)
+  json.meta do
+    json.count @knowledge_sources.total_count
+    json.current_page @knowledge_sources.current_page
+  end
+end
