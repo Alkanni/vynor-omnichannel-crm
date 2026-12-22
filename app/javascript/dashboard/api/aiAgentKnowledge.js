@@ -22,9 +22,11 @@ class AiAgentKnowledgeAPI extends ApiClient {
     return `${this.url}/${agentId}/promotions`;
   }
 
-  getSources(agentId, sourceType) {
+  // The sources of sourceType, all of them, or a page of them with page; query matches the title or the content.
+  getSources(agentId, sourceType, { query, page, signal } = {}) {
     return axios.get(this.sourcesUrl(agentId), {
-      params: { source_type: sourceType },
+      params: { source_type: sourceType, q: query, page },
+      signal,
     });
   }
 
