@@ -5,6 +5,7 @@ Ruby entries are lexical class/module and method declarations (including private
 
 | Source | Declarations / navigation |
 |---|---|
+| [app/javascript/dashboard/i18n/locale/sh/whatsappTemplateMgmt.json](../../../app/javascript/dashboard/i18n/locale/sh/whatsappTemplateMgmt.json) | File inventory; see source |
 | [app/javascript/dashboard/i18n/locale/sh/whatsappTemplates.json](../../../app/javascript/dashboard/i18n/locale/sh/whatsappTemplates.json) | File inventory; see source |
 | [app/javascript/dashboard/i18n/locale/sh/yearInReview.json](../../../app/javascript/dashboard/i18n/locale/sh/yearInReview.json) | File inventory; see source |
 | [app/javascript/dashboard/i18n/locale/sk/advancedFilters.json](../../../app/javascript/dashboard/i18n/locale/sk/advancedFilters.json) | File inventory; see source |
@@ -404,4 +405,3 @@ Ruby entries are lexical class/module and method declarations (including private
 | [app/javascript/dashboard/i18n/locale/tr/chatlist.json](../../../app/javascript/dashboard/i18n/locale/tr/chatlist.json) | File inventory; see source |
 | [app/javascript/dashboard/i18n/locale/tr/companies.json](../../../app/javascript/dashboard/i18n/locale/tr/companies.json) | File inventory; see source |
 | [app/javascript/dashboard/i18n/locale/tr/components.json](../../../app/javascript/dashboard/i18n/locale/tr/components.json) | File inventory; see source |
-| [app/javascript/dashboard/i18n/locale/tr/contact.json](../../../app/javascript/dashboard/i18n/locale/tr/contact.json) | File inventory; see source |

@@ -5,6 +5,7 @@ Ruby entries are lexical class/module and method declarations (including private
 
 | Source | Declarations / navigation |
 |---|---|
+| [app/javascript/dashboard/i18n/locale/ne/labelsMgmt.json](../../../app/javascript/dashboard/i18n/locale/ne/labelsMgmt.json) | File inventory; see source |
 | [app/javascript/dashboard/i18n/locale/ne/login.json](../../../app/javascript/dashboard/i18n/locale/ne/login.json) | File inventory; see source |
 | [app/javascript/dashboard/i18n/locale/ne/macros.json](../../../app/javascript/dashboard/i18n/locale/ne/macros.json) | File inventory; see source |
 | [app/javascript/dashboard/i18n/locale/ne/mfa.json](../../../app/javascript/dashboard/i18n/locale/ne/mfa.json) | File inventory; see source |
@@ -404,4 +405,3 @@ Ruby entries are lexical class/module and method declarations (including private
 | [app/javascript/dashboard/i18n/locale/sh/snooze.json](../../../app/javascript/dashboard/i18n/locale/sh/snooze.json) | File inventory; see source |
 | [app/javascript/dashboard/i18n/locale/sh/teamsSettings.json](../../../app/javascript/dashboard/i18n/locale/sh/teamsSettings.json) | File inventory; see source |
 | [app/javascript/dashboard/i18n/locale/sh/webhooks.json](../../../app/javascript/dashboard/i18n/locale/sh/webhooks.json) | File inventory; see source |
-| [app/javascript/dashboard/i18n/locale/sh/whatsappTemplateMgmt.json](../../../app/javascript/dashboard/i18n/locale/sh/whatsappTemplateMgmt.json) | File inventory; see source |

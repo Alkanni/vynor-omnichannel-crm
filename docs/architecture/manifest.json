@@ -51,10 +51,10 @@
         "access.md",
         "runtime.md"
       ],
-      "review_note": "Issue #338 after rebase onto main 8c1a0de139 (#342-#345): re-reviewed the #338 frontend changes (ChatList kept-list refresh and folder sync, once-per-page-load agents/portals/dashboardApps, ReconnectService emptying the kept list off conversation routes, useAbortableRequest ignoring superseded results, useFiltersQuery URL state for Bookings/Products/Promotions, abortable knowledge/stats/Integrations fetches, AiAgentDetailPage single show plus General refresh, General leave guard) against the rebased source; getSources now takes main #342 options {query, page, signal}. runtime.md carries the navigation-state paragraph next to the #339 locale note; domains.md and access.md unchanged because no domain, route, API or authorization contract changed.",
-      "reviewed_commit": "d18b202c59008407b94b827247c6b36f316fef23",
-      "source_count": 4632,
-      "source_sha256": "516bec89d5eb5d73c3c29709f0283f5c8854666ecb6020fe30572e530d271ddd"
+      "review_note": "Issue #346: reviewed components-next/textarea/TextArea.vue and the new autoHeight.js queue (auto-height fields queued in one tick are reset, read and sized together on the next tick, instead of one reset/read/write per field) plus its callers (mount, input, modelValue watcher, signature toggle) and the 16 auto-height users. Internal rendering detail of one shared component: no route, API, store, data, job or flow change, so domains.md, access.md, runtime.md and the diagrams stay valid; only the generated source inventory gained autoHeight.js.",
+      "reviewed_commit": "b1a22813508a6aaf129ad01b9628352f5833e0a1",
+      "source_count": 4633,
+      "source_sha256": "aab71f8c6ca3b8759350bc7254eb506c7f513e21ec654f33a7f139b5cd0006a3"
     },
     "identity": {
       "documents": [
