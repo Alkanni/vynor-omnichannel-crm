@@ -51,10 +51,10 @@
         "access.md",
         "runtime.md"
       ],
-      "review_note": "Reviewed #339 on b3acb1c merged with main 81fb8fc (#337 KnowledgeQaPage is untouched by #339): dashboard/i18n bundles en and lazy-loads the other 42 dashboard locales through switchLocale; dashboard.js and v3app.js load window.chatwootConfig.selectedLocale before mount; dashboard App.vue holds the first render until initializeAccount applies the user or account locale (or there is no account route); UserLanguageSelect and account settings switch through switchLocale; preChat imports only the widget en messages. runtime.md frontend composition updated; no route, store, API, data or diagram change.",
-      "reviewed_commit": "b3acb1c51cdcfff4e84f71b1ad28aad508988693",
+      "review_note": "#337 PR #345 merged with main 4d513725c5 (#339 locale lazy-load, reviewed in #343): KnowledgeQaPage#fetchItems sets the page inside the abortable request, so the previous page no longer renders again between isLoading turning false and the new items (50 instead of 100 TextArea mounts per page change). No route, store, access or runtime change from this PR; the #339 runtime.md/frontend mapping is unchanged by it.",
+      "reviewed_commit": "c461503ae8e0b6f16e75500784e8accb217e0534",
       "source_count": 4631,
-      "source_sha256": "80deacfa33e9b206410104bd0132b402cc28be9f720ef30774bd742ea8087b93"
+      "source_sha256": "b4df949b807a61be599e2adb61cb42ebae81cfa4bc5379868fd75272f0914bd2"
     },
     "identity": {
       "documents": [

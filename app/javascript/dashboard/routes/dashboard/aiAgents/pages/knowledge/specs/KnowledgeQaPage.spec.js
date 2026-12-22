@@ -28,6 +28,7 @@ const i18n = createI18n({
   },
 });
 
+let textAreaMounts;
 const fieldStub = tag => ({
   props: ['modelValue'],
   emits: ['update:modelValue'],
@@ -46,7 +47,14 @@ const stubs = {
   Spinner: true,
   SourceIndexStatus: true,
   Input: { name: 'Input', ...fieldStub('input') },
-  TextArea: { name: 'TextArea', ...fieldStub('textarea') },
+  // Counts mounts: each TextArea measures its height once it mounts (auto-height).
+  TextArea: {
+    name: 'TextArea',
+    ...fieldStub('textarea'),
+    mounted() {
+      textAreaMounts += 1;
+    },
+  },
   PaginationFooter: {
     name: 'PaginationFooter',
     props: ['currentPage', 'totalItems', 'itemsPerPage'],
@@ -145,6 +153,7 @@ const search = async (wrapper, query) => {
 describe('KnowledgeQaPage', () => {
   beforeEach(() => {
     requests = [];
+    textAreaMounts = 0;
     AiAgentKnowledgeAPI.getSources.mockImplementation(
       (agentId, sourceType, { query, page, signal }) =>
         new Promise((resolve, reject) => {
@@ -188,6 +197,20 @@ describe('KnowledgeQaPage', () => {
     await flushPromises();
     expect(questions(wrapper)[0]).toBe('Pertanyaan 1519');
     expect(footerOf(wrapper).props('currentPage')).toBe(2);
+  });
+
+  it('mounts the fields of each page once, never the page before it again while the next one arrives', async () => {
+    const { wrapper } = await mountPage();
+    answer(requests[0], qaFrom(1544, 25), 1544);
+    await flushPromises();
+    expect(textAreaMounts).toBe(50);
+
+    footerOf(wrapper).vm.$emit('update:currentPage', 2);
+    await flushPromises();
+    answer(requests[1], qaFrom(1519, 25), 1544);
+    await flushPromises();
+
+    expect(textAreaMounts).toBe(100);
   });
 
   it('searches every page from the first one, and a late search never replaces a newer one (AC3)', async () => {
