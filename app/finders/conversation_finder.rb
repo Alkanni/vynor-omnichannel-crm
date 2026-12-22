@@ -207,8 +207,8 @@ class ConversationFinder
 
   def conversations_base_query
     @conversations.includes(
-      :taggings, :team, :contact_inbox, { assignee: { avatar_attachment: [:blob] } }, { contact: { avatar_attachment: [:blob] } }
-    ).preload(inbox: :channel, ai_assignee: { avatar_attachment: [:blob] })
+      :taggings, :team, :contact_inbox, { assignee: [:account_users, { avatar_attachment: [:blob] }] }, { contact: { avatar_attachment: [:blob] } }
+    ).preload(inbox: [:channel, :ai_agent_inbox, :ai_agent], ai_assignee: { avatar_attachment: [:blob] })
   end
 
   def conversations

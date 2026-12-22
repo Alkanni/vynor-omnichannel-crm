@@ -8,7 +8,7 @@ Mechanical inventory, not a claim that every function was behaviorally verified.
 | ai | 79 | [Source catalog](source-ai.md) |
 | bookings | 13 | [Source catalog](source-bookings.md) |
 | catalog | 40 | [Source catalog](source-catalog.md) |
-| messaging | 1080 | [Source catalog](source-messaging.md) |
+| messaging | 1083 | [Source catalog](source-messaging.md) |
 | frontend | 4631 | [Source catalog](source-frontend.md) |
 | data | 229 | [Source catalog](source-data.md) |
 | runtime | 413 | [Source catalog](source-runtime.md) |
