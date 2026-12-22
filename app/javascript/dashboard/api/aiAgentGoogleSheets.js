@@ -10,8 +10,8 @@ class AiAgentGoogleSheetsAPI extends ApiClient {
     return `${this.url}/${agentId}/google_sheets`;
   }
 
-  get(agentId) {
-    return axios.get(this.sheetsUrl(agentId));
+  get(agentId, { signal } = {}) {
+    return axios.get(this.sheetsUrl(agentId), { signal });
   }
 
   authorize(agentId) {

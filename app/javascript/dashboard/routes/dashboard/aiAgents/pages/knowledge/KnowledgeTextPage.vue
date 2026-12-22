@@ -2,6 +2,7 @@
 import { computed, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
+import { useAbortableRequest } from 'dashboard/composables/useAbortableRequest';
 import AiAgentKnowledgeAPI from 'dashboard/api/aiAgentKnowledge';
 
 import Button from 'dashboard/components-next/button/Button.vue';
@@ -51,13 +52,16 @@ const activeDraft = computed({
   },
 });
 
+// A new fetch, for another agent, cancels the one still running.
+const sourcesRequest = useAbortableRequest();
 const fetchSources = async () => {
   isLoading.value = true;
   try {
-    const { data } = await AiAgentKnowledgeAPI.getSources(
-      props.agent.id,
-      SOURCE_TYPE
+    const response = await sourcesRequest.run(signal =>
+      AiAgentKnowledgeAPI.getSources(props.agent.id, SOURCE_TYPE, { signal })
     );
+    if (!response) return;
+    const { data } = response;
     sources.value = data.payload;
     Object.keys(drafts).forEach(id => delete drafts[id]);
     data.payload.forEach(source => {
@@ -67,7 +71,7 @@ const fetchSources = async () => {
   } catch {
     useAlert(t('AI_AGENTS.KNOWLEDGE.LOAD_ERROR'));
   } finally {
-    isLoading.value = false;
+    if (!sourcesRequest.isPending.value) isLoading.value = false;
   }
 };
 

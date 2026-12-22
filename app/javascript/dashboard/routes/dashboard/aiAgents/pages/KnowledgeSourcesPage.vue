@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { dynamicTime } from 'shared/helpers/timeHelper';
+import { useAbortableRequest } from 'dashboard/composables/useAbortableRequest';
 import AiAgentKnowledgeAPI from 'dashboard/api/aiAgentKnowledge';
 
 import Banner from 'dashboard/components-next/banner/Banner.vue';
@@ -58,9 +59,13 @@ const changeTab = tab => {
   router.push({ name: tab.value, params: route.params });
 };
 
+// A new fetch, for another agent or after a change, cancels the one still running.
+const statsRequest = useAbortableRequest();
 const fetchStats = async () => {
-  const { data } = await AiAgentKnowledgeAPI.getStats(props.agent.id);
-  stats.value = data;
+  const response = await statsRequest.run(signal =>
+    AiAgentKnowledgeAPI.getStats(props.agent.id, { signal })
+  );
+  if (response) stats.value = response.data;
 };
 
 watch(() => props.agent.id, fetchStats, { immediate: true });

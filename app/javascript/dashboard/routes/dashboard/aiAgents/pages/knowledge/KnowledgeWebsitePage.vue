@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
+import { useAbortableRequest } from 'dashboard/composables/useAbortableRequest';
 import AiAgentKnowledgeAPI from 'dashboard/api/aiAgentKnowledge';
 import { parseAPIErrorResponse } from 'dashboard/store/utils/api';
 
@@ -74,19 +75,22 @@ const allLinksSelected = computed(
 
 const formatNumber = value => new Intl.NumberFormat(locale.value).format(value);
 
+// A new fetch, for another agent or the next poll, cancels the one still running.
+const sourcesRequest = useAbortableRequest();
 const fetchSources = async () => {
   try {
-    const { data } = await AiAgentKnowledgeAPI.getSources(
-      props.agent.id,
-      SOURCE_TYPE
+    const response = await sourcesRequest.run(signal =>
+      AiAgentKnowledgeAPI.getSources(props.agent.id, SOURCE_TYPE, { signal })
     );
+    if (!response) return;
+    const { data } = response;
     sources.value = data.payload;
     const ids = new Set(data.payload.map(source => source.id));
     selectedIds.value = selectedIds.value.filter(id => ids.has(id));
   } catch {
     useAlert(t('AI_AGENTS.KNOWLEDGE.LOAD_ERROR'));
   } finally {
-    isLoading.value = false;
+    if (!sourcesRequest.isPending.value) isLoading.value = false;
   }
 };
 

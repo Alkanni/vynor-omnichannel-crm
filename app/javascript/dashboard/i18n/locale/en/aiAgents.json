@@ -314,6 +314,12 @@
       "SAVE": "Save AI Settings",
       "SAVE_SUCCESS": "AI settings saved",
       "SAVE_ERROR": "Could not save the AI settings. Please try again.",
+      "LEAVE_DIALOG": {
+        "TITLE": "Discard unsaved changes?",
+        "DESCRIPTION": "The changes to these AI settings are not saved yet. Leaving this page discards them.",
+        "CONFIRM": "Discard changes",
+        "CANCEL": "Keep editing"
+      },
       "CONNECTED_INBOXES": {
         "TITLE": "Connected Inboxes",
         "DESCRIPTION": "The AI agent replies to new and pending conversations in these inboxes. An inbox can be connected to one AI agent only.",

@@ -1,10 +1,17 @@
 <script setup>
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useRoute } from 'vue-router';
 import { debounce } from '@chatwoot/utils';
 import { vOnClickOutside } from '@vueuse/components';
 import format from 'date-fns/format';
 import { useAlert } from 'dashboard/composables';
+import { useAbortableRequest } from 'dashboard/composables/useAbortableRequest';
+import {
+  positiveIntegerFromQuery,
+  textFromQuery,
+  useFiltersQuery,
+} from 'dashboard/composables/useFiltersQuery';
 import AiAgentKnowledgeAPI from 'dashboard/api/aiAgentKnowledge';
 import { parseAPIErrorResponse } from 'dashboard/store/utils/api';
 
@@ -57,12 +64,18 @@ const ARCHIVE_DESCRIPTIONS = Object.freeze({
 });
 
 const { t, locale } = useI18n();
+const route = useRoute();
 
 const products = ref([]);
 const currency = ref('');
-const searchQuery = ref('');
-const status = ref('active');
-const currentPage = ref(1);
+// The filters start from the URL, which follows them.
+const searchQuery = ref(textFromQuery(route.query.q));
+// The search the list shows, set a moment after typing stops.
+const appliedSearch = ref(searchQuery.value);
+const status = ref(
+  STATUSES.includes(route.query.status) ? route.query.status : 'active'
+);
+const currentPage = ref(positiveIntegerFromQuery(route.query.page) ?? 1);
 const totalCount = ref(0);
 // The products chosen whole, and the variants chosen without their variable product.
 const selectedIds = ref([]);
@@ -78,7 +91,20 @@ const isSubmitting = ref(false);
 const rejectedItems = ref([]);
 const rejectedMessage = ref('');
 // The category the list shows: '' for all products, a category id, or UNCATEGORIZED (#321).
-const categoryFilter = ref('');
+// A category of the URL deleted since no longer filters (see fetchCategories).
+const categoryFilter = ref(
+  route.query.category === UNCATEGORIZED
+    ? UNCATEGORIZED
+    : (positiveIntegerFromQuery(route.query.category) ?? '')
+);
+useFiltersQuery(() => {
+  const query = {};
+  if (status.value !== 'active') query.status = status.value;
+  if (categoryFilter.value) query.category = String(categoryFilter.value);
+  if (appliedSearch.value) query.q = appliedSearch.value;
+  if (currentPage.value > 1) query.page = String(currentPage.value);
+  return query;
+});
 // The categories of the AI agent ({ id, kind, name }), and the products the list has in each (see ProductCategoryFilter).
 const categories = ref([]);
 const categoryCounts = ref({});
@@ -199,15 +225,22 @@ const formatPrice = product => {
   return price;
 };
 
+// A new fetch, for other filters or another agent, cancels the one still running.
+const productsRequest = useAbortableRequest();
 const fetchProducts = async () => {
   isLoading.value = true;
   try {
-    const { data } = await AiAgentKnowledgeAPI.getProducts(props.agent.id, {
-      query: searchQuery.value.trim(),
-      page: currentPage.value,
-      status: status.value,
-      categoryId: categoryFilter.value || undefined,
-    });
+    const response = await productsRequest.run(signal =>
+      AiAgentKnowledgeAPI.getProducts(props.agent.id, {
+        query: appliedSearch.value,
+        page: currentPage.value,
+        status: status.value,
+        categoryId: categoryFilter.value || undefined,
+        signal,
+      })
+    );
+    if (!response) return;
+    const { data } = response;
     products.value = data.payload;
     currency.value = data.currency;
     totalCount.value = data.meta.count;
@@ -230,7 +263,7 @@ const fetchProducts = async () => {
     );
     // A search may match a variant, and the archived list may list a product for its archived variants, so the
     // variants of the variable products found there are shown.
-    if (searchQuery.value.trim() || isArchivedList.value) {
+    if (appliedSearch.value || isArchivedList.value) {
       expandedIds.value = data.payload
         .filter(product => product.product_type === 'variable')
         .map(product => product.id);
@@ -238,15 +271,18 @@ const fetchProducts = async () => {
   } catch {
     useAlert(t('AI_AGENTS.KNOWLEDGE.LOAD_ERROR'));
   } finally {
-    isLoading.value = false;
+    if (!productsRequest.isPending.value) isLoading.value = false;
   }
 };
 // A category deleted meanwhile no longer filters the list; the caller fetches the products then.
+const optionsRequest = useAbortableRequest();
 const fetchCategories = async () => {
   try {
-    const { data } = await AiAgentKnowledgeAPI.getProductOptions(
-      props.agent.id
+    const response = await optionsRequest.run(signal =>
+      AiAgentKnowledgeAPI.getProductOptions(props.agent.id, { signal })
     );
+    if (!response) return;
+    const { data } = response;
     categories.value = data.payload.filter(
       option => option.kind === 'category'
     );
@@ -264,6 +300,7 @@ const fetchCategories = async () => {
 };
 
 const debouncedFetch = debounce(() => {
+  appliedSearch.value = searchQuery.value.trim();
   currentPage.value = 1;
   fetchProducts();
 }, SEARCH_DEBOUNCE_MS);
@@ -520,12 +557,17 @@ watch(status, () => {
   rejectedItems.value = [];
   fetchProducts();
 });
+// The first list is the one of the URL; another agent's starts from the first page of all its categories.
 watch(
   () => props.agent.id,
-  () => {
-    currentPage.value = 1;
-    categoryFilter.value = '';
-    fetchCategories();
+  async (agentId, previousAgentId) => {
+    if (previousAgentId) {
+      currentPage.value = 1;
+      categoryFilter.value = '';
+    }
+    const categoriesLoaded = fetchCategories();
+    // A category of the URL may be gone, which only the categories tell.
+    if (categoryFilter.value) await categoriesLoaded;
     fetchProducts();
   },
   { immediate: true }

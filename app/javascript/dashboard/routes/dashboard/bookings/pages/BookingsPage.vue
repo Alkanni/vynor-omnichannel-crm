@@ -4,6 +4,12 @@ import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
 import { useDebounceFn } from '@vueuse/core';
 import { useAccount } from 'dashboard/composables/useAccount';
+import { useAbortableRequest } from 'dashboard/composables/useAbortableRequest';
+import {
+  positiveIntegerFromQuery,
+  textFromQuery,
+  useFiltersQuery,
+} from 'dashboard/composables/useFiltersQuery';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 import BookingsAPI from 'dashboard/api/bookings';
 import Input from 'dashboard/components-next/input/Input.vue';
@@ -78,6 +84,11 @@ const COLUMNS = [
   { label: 'BOOKINGS.TABLE.STATUS', sorts: ['status', '-status'] },
   { label: 'BOOKINGS.TABLE.CONVERSATION' },
 ];
+// The orders a URL may name: those of the sortable columns.
+const COLUMN_SORTS = COLUMNS.flatMap(column => column.sorts || []);
+const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+const isDay = value =>
+  DAY_PATTERN.test(value) && !Number.isNaN(Date.parse(value));
 
 const addDays = (date, days) =>
   new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
@@ -113,15 +124,32 @@ const isBookingsEnabled = computed(() =>
 );
 
 // sort is the order of a sorted column, none for the tab's own; query the text searched, set a moment after typing stops.
+// They start from the URL, each the default where it names none the page has.
 const filters = reactive({
-  tab: TABS[0].key,
-  from: localDate(new Date()),
-  to: '',
-  query: '',
-  sort: null,
-  page: 1,
+  tab: TABS.some(({ key }) => key === route.query.tab)
+    ? route.query.tab
+    : TABS[0].key,
+  // An empty From lists the bookings of every day, as clearing the field does.
+  from:
+    route.query.from === '' || isDay(route.query.from)
+      ? route.query.from
+      : localDate(new Date()),
+  to: isDay(route.query.to) ? route.query.to : '',
+  query: textFromQuery(route.query.q),
+  sort: COLUMN_SORTS.includes(route.query.sort) ? route.query.sort : null,
+  page: positiveIntegerFromQuery(route.query.page) ?? 1,
 });
-const searchText = ref('');
+useFiltersQuery(() => {
+  const query = {};
+  if (filters.tab !== TABS[0].key) query.tab = filters.tab;
+  if (filters.from !== localDate(new Date())) query.from = filters.from;
+  if (filters.to) query.to = filters.to;
+  if (filters.query) query.q = filters.query;
+  if (filters.sort) query.sort = filters.sort;
+  if (filters.page > 1) query.page = String(filters.page);
+  return query;
+});
+const searchText = ref(filters.query);
 const commitSearch = useDebounceFn(() => {
   filters.query = searchText.value.trim();
 }, SEARCH_DEBOUNCE_MS);
@@ -168,26 +196,34 @@ const applyQuickRange = range => {
   [filters.from, filters.to] = quickRangeDates(range);
 };
 
+// A new fetch cancels the one still running, whose list is no longer the one the filters ask for.
+const listRequest = useAbortableRequest();
 const fetchBookings = async () => {
   isLoading.value = true;
   hasError.value = false;
   const tab = TABS.find(({ key }) => key === filters.tab);
   try {
-    const { data } = await BookingsAPI.list({
-      ...tab.params,
-      from: filters.from ? startOfLocalDay(filters.from) : undefined,
-      // The whole To day is included, so the range ends where the next day starts.
-      to: filters.to ? startOfLocalDay(filters.to, 1) : undefined,
-      q: filters.query || undefined,
-      sort: filters.sort || tab.sort,
-      page: filters.page,
-    });
-    bookings.value = data.payload;
-    totalCount.value = data.meta.count;
+    const response = await listRequest.run(signal =>
+      BookingsAPI.list(
+        {
+          ...tab.params,
+          from: filters.from ? startOfLocalDay(filters.from) : undefined,
+          // The whole To day is included, so the range ends where the next day starts.
+          to: filters.to ? startOfLocalDay(filters.to, 1) : undefined,
+          q: filters.query || undefined,
+          sort: filters.sort || tab.sort,
+          page: filters.page,
+        },
+        { signal }
+      )
+    );
+    if (!response) return;
+    bookings.value = response.data.payload;
+    totalCount.value = response.data.meta.count;
   } catch {
     hasError.value = true;
   } finally {
-    isLoading.value = false;
+    if (!listRequest.isPending.value) isLoading.value = false;
   }
 };
 

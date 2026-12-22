@@ -2,6 +2,7 @@
 import { ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
+import { useAbortableRequest } from 'dashboard/composables/useAbortableRequest';
 import AiAgentKnowledgeAPI from 'dashboard/api/aiAgentKnowledge';
 import { parseAPIErrorResponse } from 'dashboard/store/utils/api';
 
@@ -42,17 +43,19 @@ const isDeleting = ref(false);
 const formatNumber = value => new Intl.NumberFormat(locale.value).format(value);
 const extensionOf = name => name.slice(name.lastIndexOf('.')).toLowerCase();
 
+// A new fetch, for another agent or the next poll, cancels the one still running.
+const sourcesRequest = useAbortableRequest();
 const fetchSources = async () => {
   try {
-    const { data } = await AiAgentKnowledgeAPI.getSources(
-      props.agent.id,
-      SOURCE_TYPE
+    const response = await sourcesRequest.run(signal =>
+      AiAgentKnowledgeAPI.getSources(props.agent.id, SOURCE_TYPE, { signal })
     );
-    sources.value = data.payload;
+    if (!response) return;
+    sources.value = response.data.payload;
   } catch {
     useAlert(t('AI_AGENTS.KNOWLEDGE.LOAD_ERROR'));
   } finally {
-    isLoading.value = false;
+    if (!sourcesRequest.isPending.value) isLoading.value = false;
   }
 };
 

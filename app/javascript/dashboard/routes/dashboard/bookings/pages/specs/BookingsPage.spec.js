@@ -11,9 +11,22 @@ import TabBar from 'dashboard/components-next/tabbar/TabBar.vue';
 import BookingStatusActions from 'dashboard/components-next/Bookings/BookingStatusActions.vue';
 import BookingsPage from '../BookingsPage.vue';
 
-const { enabledFlags } = await vi.hoisted(async () => {
-  const { ref } = await import('vue');
-  return { enabledFlags: ref([]) };
+const { enabledFlags, route, router } = await vi.hoisted(async () => {
+  const { reactive, ref } = await import('vue');
+  const currentRoute = reactive({
+    name: 'bookings_index',
+    params: { accountId: '1' },
+    query: {},
+  });
+  return {
+    enabledFlags: ref([]),
+    route: currentRoute,
+    router: {
+      replace: vi.fn(({ query }) => {
+        currentRoute.query = query;
+      }),
+    },
+  };
 });
 
 vi.mock('dashboard/api/bookings', () => ({ default: { list: vi.fn() } }));
@@ -26,7 +39,8 @@ vi.mock('vue-i18n', () => ({
   useI18n: () => ({ t: key => key, locale: { value: 'en-GB' } }),
 }));
 vi.mock('vue-router', () => ({
-  useRoute: () => ({ params: { accountId: '1' } }),
+  useRoute: () => route,
+  useRouter: () => router,
 }));
 
 // Today in the viewer's time zone (TZ=UTC in the test run).
@@ -89,6 +103,8 @@ describe('BookingsPage', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-11-20T10:00:00Z'));
     enabledFlags.value = ['bookings'];
+    route.query = {};
+    router.replace.mockClear();
     BookingsAPI.list.mockResolvedValue({
       data: { payload: [], meta: { count: 60, current_page: 1 } },
     });
@@ -317,6 +333,141 @@ describe('BookingsPage', () => {
       from: TODAY,
       to: '2026-11-21T00:00:00.000Z',
     });
+  });
+
+  it('keeps the tab, dates, search, sort, and page in the URL, without the defaults', async () => {
+    const wrapper = mountPage();
+    await flushPromises();
+    expect(router.replace).not.toHaveBeenCalled();
+
+    wrapper
+      .findComponent(TabBar)
+      .vm.$emit('tabChanged', { value: 'cancelled' });
+    await flushPromises();
+    expect(route.query).toEqual({ tab: 'cancelled' });
+
+    await wrapper.findAll('.header button')[1].trigger('click');
+    wrapper.findAllComponents(Input)[1].vm.$emit('update:modelValue', '');
+    wrapper
+      .findAllComponents(Input)[2]
+      .vm.$emit('update:modelValue', '2026-11-30');
+    await flushPromises();
+    wrapper.findComponent(PaginationFooter).vm.$emit('update:currentPage', 2);
+    await flushPromises();
+
+    expect(route.query).toEqual({
+      tab: 'cancelled',
+      from: '',
+      to: '2026-11-30',
+      sort: '-created_at',
+      page: '2',
+    });
+  });
+
+  it('starts from the filters of the URL, as after a refresh, back, or a shared link', async () => {
+    route.query = {
+      tab: 'cancelled',
+      from: '',
+      to: '2026-11-30',
+      q: 'B 1234',
+      sort: '-created_at',
+      page: '2',
+    };
+    const wrapper = mountPage();
+    await flushPromises();
+
+    expect(BookingsAPI.list).toHaveBeenCalledTimes(1);
+    expect(lastListParams()).toEqual({
+      status: 'cancelled',
+      from: undefined,
+      to: '2026-12-01T00:00:00.000Z',
+      q: 'B 1234',
+      sort: '-created_at',
+      page: 2,
+    });
+    expect(wrapper.findComponent(TabBar).props('initialActiveTab')).toBe(5);
+    expect(wrapper.findAllComponents(Input)[0].props('modelValue')).toBe(
+      'B 1234'
+    );
+    expect(router.replace).not.toHaveBeenCalled();
+  });
+
+  it('ignores the filters of the URL it does not know and drops them from the URL', async () => {
+    route.query = {
+      tab: 'archived',
+      from: '2026-20-45',
+      to: 'tomorrow',
+      sort: 'id',
+      page: '-3',
+    };
+    mountPage();
+    await flushPromises();
+
+    expect(lastListParams()).toEqual({
+      from: TODAY,
+      to: undefined,
+      sort: 'upcoming',
+      page: 1,
+    });
+    expect(route.query).toEqual({});
+  });
+
+  it('shows only the bookings of the tab chosen last when an earlier list loads later', async () => {
+    const listOf = (id, status, name) => ({
+      data: {
+        payload: [
+          {
+            id,
+            status,
+            version: 1,
+            review_condition: 'not_applicable',
+            scheduled_at: '2026-11-21T03:00:00Z',
+            created_at: '2026-11-19T03:00:00Z',
+            service: 'Cuci salon',
+            customer_name: name,
+            details: {},
+            contact: { id, name, phone_number: null },
+            conversation: { id, display_id: id, inbox_id: 1 },
+          },
+        ],
+        meta: { count: 1 },
+      },
+    });
+    const all = listOf(1, null, 'Budi');
+    const cancelled = listOf(2, 'cancelled', 'Sari');
+    let firstSignal;
+    // Like axios, a request whose signal aborts rejects with CanceledError.
+    BookingsAPI.list
+      .mockImplementationOnce(
+        (_params, { signal }) =>
+          new Promise((resolve, reject) => {
+            firstSignal = signal;
+            signal.addEventListener('abort', () =>
+              reject(
+                Object.assign(new Error('canceled'), { name: 'CanceledError' })
+              )
+            );
+            setTimeout(() => resolve(all), 1500);
+          })
+      )
+      .mockResolvedValueOnce(cancelled);
+    vi.useRealTimers();
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] });
+    vi.setSystemTime(new Date('2026-11-20T10:00:00Z'));
+    const wrapper = mountPage();
+    await flushPromises();
+
+    wrapper
+      .findComponent(TabBar)
+      .vm.$emit('tabChanged', { value: 'cancelled' });
+    await flushPromises();
+    vi.advanceTimersByTime(1500);
+    await flushPromises();
+
+    expect(firstSignal.aborted).toBe(true);
+    expect(wrapper.text()).toContain('Sari');
+    expect(wrapper.text()).not.toContain('Budi');
+    expect(wrapper.text()).not.toContain('BOOKINGS.LOAD_ERROR');
   });
 
   it('says when the bookings could not be loaded', async () => {

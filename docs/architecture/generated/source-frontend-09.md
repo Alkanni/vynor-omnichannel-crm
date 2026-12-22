@@ -5,6 +5,7 @@ Ruby entries are lexical class/module and method declarations (including private
 
 | Source | Declarations / navigation |
 |---|---|
+| [app/javascript/dashboard/i18n/locale/tr/contactFilters.json](../../../app/javascript/dashboard/i18n/locale/tr/contactFilters.json) | File inventory; see source |
 | [app/javascript/dashboard/i18n/locale/tr/contentTemplates.json](../../../app/javascript/dashboard/i18n/locale/tr/contentTemplates.json) | File inventory; see source |
 | [app/javascript/dashboard/i18n/locale/tr/conversation.json](../../../app/javascript/dashboard/i18n/locale/tr/conversation.json) | File inventory; see source |
 | [app/javascript/dashboard/i18n/locale/tr/csatMgmt.json](../../../app/javascript/dashboard/i18n/locale/tr/csatMgmt.json) | File inventory; see source |
@@ -404,4 +405,3 @@ Ruby entries are lexical class/module and method declarations (including private
 | [app/javascript/dashboard/modules/search/components/SearchDateRangeSelector.vue](../../../app/javascript/dashboard/modules/search/components/SearchDateRangeSelector.vue) | File inventory; see source |
 | [app/javascript/dashboard/modules/search/components/SearchFilters.vue](../../../app/javascript/dashboard/modules/search/components/SearchFilters.vue) | File inventory; see source |
 | [app/javascript/dashboard/modules/search/components/SearchHeader.vue](../../../app/javascript/dashboard/modules/search/components/SearchHeader.vue) | File inventory; see source |
-| [app/javascript/dashboard/modules/search/components/SearchInboxSelector.vue](../../../app/javascript/dashboard/modules/search/components/SearchInboxSelector.vue) | File inventory; see source |

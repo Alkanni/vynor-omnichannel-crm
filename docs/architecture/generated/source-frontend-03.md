@@ -5,6 +5,7 @@ Ruby entries are lexical class/module and method declarations (including private
 
 | Source | Declarations / navigation |
 |---|---|
+| [app/javascript/dashboard/composables/useMacroExecution.js](../../../app/javascript/dashboard/composables/useMacroExecution.js) | File inventory; see source |
 | [app/javascript/dashboard/composables/useMacros.js](../../../app/javascript/dashboard/composables/useMacros.js) | File inventory; see source |
 | [app/javascript/dashboard/composables/useOrderedMacros.js](../../../app/javascript/dashboard/composables/useOrderedMacros.js) | File inventory; see source |
 | [app/javascript/dashboard/composables/usePolicy.js](../../../app/javascript/dashboard/composables/usePolicy.js) | File inventory; see source |
@@ -404,4 +405,3 @@ Ruby entries are lexical class/module and method declarations (including private
 | [app/javascript/dashboard/i18n/locale/cs/labelsMgmt.json](../../../app/javascript/dashboard/i18n/locale/cs/labelsMgmt.json) | File inventory; see source |
 | [app/javascript/dashboard/i18n/locale/cs/login.json](../../../app/javascript/dashboard/i18n/locale/cs/login.json) | File inventory; see source |
 | [app/javascript/dashboard/i18n/locale/cs/macros.json](../../../app/javascript/dashboard/i18n/locale/cs/macros.json) | File inventory; see source |
-| [app/javascript/dashboard/i18n/locale/cs/mfa.json](../../../app/javascript/dashboard/i18n/locale/cs/mfa.json) | File inventory; see source |

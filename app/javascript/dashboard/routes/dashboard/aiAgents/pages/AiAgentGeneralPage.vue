@@ -1,6 +1,14 @@
 <script setup>
-import { computed, onMounted, reactive, ref, watch } from 'vue';
+import {
+  computed,
+  onBeforeUnmount,
+  onMounted,
+  reactive,
+  ref,
+  watch,
+} from 'vue';
 import { useI18n } from 'vue-i18n';
+import { onBeforeRouteLeave } from 'vue-router';
 import { useStore } from 'vuex';
 import { useIntervalFn } from '@vueuse/core';
 import { useAlert } from 'dashboard/composables';
@@ -14,6 +22,7 @@ import AiAgentsAPI from 'dashboard/api/aiAgents';
 import Banner from 'dashboard/components-next/banner/Banner.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
 import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
+import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import Input from 'dashboard/components-next/input/Input.vue';
 import TagInput from 'dashboard/components-next/taginput/TagInput.vue';
 import TagMultiSelectComboBox from 'dashboard/components-next/combobox/TagMultiSelectComboBox.vue';
@@ -398,19 +407,46 @@ watch(
   }
 );
 
-onMounted(async () => {
+// Leaving with unsaved changes waits for the user: Discard leaves, Keep editing stays with the changes.
+const leaveDialogRef = ref(null);
+let settleLeave = null;
+onBeforeRouteLeave(() => {
+  if (!isDirty.value) return true;
+  leaveDialogRef.value.open();
+  return new Promise(resolve => {
+    settleLeave = resolve;
+  });
+});
+const stayOnPage = () => {
+  settleLeave?.(false);
+  settleLeave = null;
+};
+const discardAndLeave = () => {
+  const leave = settleLeave;
+  settleLeave = null;
+  leaveDialogRef.value.close();
+  leave?.(true);
+};
+// A reload or a closed tab would drop them as well; the browser asks then.
+const askBeforeUnload = event => {
+  if (!isDirty.value) return;
+  event.preventDefault();
+  // Older browsers ask only when returnValue is set.
+  event.returnValue = true;
+};
+
+// The detail page loads the agent, again on each return here (see AiAgentDetailPage).
+onMounted(() => {
+  window.addEventListener('beforeunload', askBeforeUnload);
   // Without the list, the model dropdown still shows the agent's current model.
   AiAgentsAPI.getModels()
     .then(({ data }) => {
       availableModels.value = data.models;
     })
     .catch(() => {});
-  // Knowledge edits on the other tab retrain the agent, so the training time is refreshed here.
-  try {
-    await store.dispatch('aiAgents/show', props.agent.id);
-  } catch {
-    // The detail page reports an agent that no longer exists.
-  }
+});
+onBeforeUnmount(() => {
+  window.removeEventListener('beforeunload', askBeforeUnload);
 });
 </script>
 
@@ -1160,5 +1196,16 @@ onMounted(async () => {
     >
       <AiAgentPlayground :agent-id="agent.id" />
     </aside>
+
+    <Dialog
+      ref="leaveDialogRef"
+      type="alert"
+      :title="t('AI_AGENTS.GENERAL.LEAVE_DIALOG.TITLE')"
+      :description="t('AI_AGENTS.GENERAL.LEAVE_DIALOG.DESCRIPTION')"
+      :confirm-button-label="t('AI_AGENTS.GENERAL.LEAVE_DIALOG.CONFIRM')"
+      :cancel-button-label="t('AI_AGENTS.GENERAL.LEAVE_DIALOG.CANCEL')"
+      @confirm="discardAndLeave"
+      @close="stayOnPage"
+    />
   </div>
 </template>

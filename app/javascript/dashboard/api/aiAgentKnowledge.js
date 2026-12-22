@@ -42,8 +42,8 @@ class AiAgentKnowledgeAPI extends ApiClient {
     return axios.delete(`${this.sourcesUrl(agentId)}/${id}`);
   }
 
-  getStats(agentId) {
-    return axios.get(`${this.sourcesUrl(agentId)}/stats`);
+  getStats(agentId, { signal } = {}) {
+    return axios.get(`${this.sourcesUrl(agentId)}/stats`, { signal });
   }
 
   collectLinks(agentId, url) {
@@ -154,8 +154,8 @@ class AiAgentKnowledgeAPI extends ApiClient {
   }
 
   // The brands, categories, and price units of the products, of every kind.
-  getProductOptions(agentId) {
-    return axios.get(this.productOptionsUrl(agentId));
+  getProductOptions(agentId, { signal } = {}) {
+    return axios.get(this.productOptionsUrl(agentId), { signal });
   }
 
   createProductOption(agentId, { kind, name }) {
@@ -219,9 +219,10 @@ class AiAgentKnowledgeAPI extends ApiClient {
   }
 
   // status is active, scheduled, or archived; blank returns every promotion.
-  getPromotions(agentId, { query, status } = {}) {
+  getPromotions(agentId, { query, status, signal } = {}) {
     return axios.get(this.promotionsUrl(agentId), {
       params: { q: query, status },
+      signal,
     });
   }
 

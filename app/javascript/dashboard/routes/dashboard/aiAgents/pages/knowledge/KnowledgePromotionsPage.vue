@@ -1,8 +1,14 @@
 <script setup>
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useRoute } from 'vue-router';
 import { debounce } from '@chatwoot/utils';
 import { useAlert } from 'dashboard/composables';
+import { useAbortableRequest } from 'dashboard/composables/useAbortableRequest';
+import {
+  textFromQuery,
+  useFiltersQuery,
+} from 'dashboard/composables/useFiltersQuery';
 import AiAgentKnowledgeAPI from 'dashboard/api/aiAgentKnowledge';
 
 import Button from 'dashboard/components-next/button/Button.vue';
@@ -38,10 +44,22 @@ const STATUS_STYLES = {
 };
 
 const { t, locale } = useI18n();
+const route = useRoute();
 
 const promotions = ref([]);
-const searchQuery = ref('');
-const statusFilter = ref('');
+// The filters start from the URL, which follows them.
+const searchQuery = ref(textFromQuery(route.query.q));
+// The search the list shows, set a moment after typing stops.
+const appliedSearch = ref(searchQuery.value);
+const statusFilter = ref(
+  STATUS_FILTERS.includes(route.query.status) ? route.query.status : ''
+);
+useFiltersQuery(() => {
+  const query = {};
+  if (statusFilter.value) query.status = statusFilter.value;
+  if (appliedSearch.value) query.q = appliedSearch.value;
+  return query;
+});
 const selectedIds = ref([]);
 const isLoading = ref(true);
 const isDeleting = ref(false);
@@ -115,23 +133,32 @@ const periodText = ({ starts_on: from, ends_on: to }) => {
   return t('AI_AGENTS.KNOWLEDGE.PROMOTION.PERIOD.ALWAYS');
 };
 
+// A new fetch, for other filters or another agent, cancels the one still running.
+const listRequest = useAbortableRequest();
 const fetchPromotions = async () => {
   isLoading.value = true;
   try {
-    const { data } = await AiAgentKnowledgeAPI.getPromotions(props.agent.id, {
-      query: searchQuery.value.trim(),
-      status: statusFilter.value,
-    });
+    const response = await listRequest.run(signal =>
+      AiAgentKnowledgeAPI.getPromotions(props.agent.id, {
+        query: appliedSearch.value,
+        status: statusFilter.value,
+        signal,
+      })
+    );
+    if (!response) return;
+    const { data } = response;
     promotions.value = data.payload;
     const ids = new Set(data.payload.map(promotion => promotion.id));
     selectedIds.value = selectedIds.value.filter(id => ids.has(id));
   } catch {
     useAlert(t('AI_AGENTS.KNOWLEDGE.LOAD_ERROR'));
   } finally {
-    isLoading.value = false;
+    if (!listRequest.isPending.value) isLoading.value = false;
   }
 };
-const debouncedFetch = debounce(fetchPromotions, SEARCH_DEBOUNCE_MS);
+const commitSearch = debounce(() => {
+  appliedSearch.value = searchQuery.value.trim();
+}, SEARCH_DEBOUNCE_MS);
 
 const toggleAll = checked => {
   selectedIds.value = checked
@@ -180,8 +207,8 @@ const onPromotionSaved = async () => {
   emit('knowledgeChanged');
 };
 
-watch(searchQuery, debouncedFetch);
-watch(statusFilter, fetchPromotions);
+watch(searchQuery, commitSearch);
+watch([appliedSearch, statusFilter], fetchPromotions);
 watch(() => props.agent.id, fetchPromotions, { immediate: true });
 </script>
 
