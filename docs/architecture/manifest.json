@@ -51,10 +51,10 @@
         "access.md",
         "runtime.md"
       ],
-      "review_note": "#337 (uncommitted working tree on d6c0d06ff2): reviewed KnowledgeQaPage.vue, AiAgentKnowledgeAPI#getSources and the en.json strings. The Q&A tab now fetches one page with search through useAbortableRequest and asks before discarding unsaved edits on page change, search, route leave or agent switch (onBeforeRouteLeave/onBeforeRouteUpdate). Other getSources callers pass no page or query and are unchanged. No route, store, access or runtime boundary changes, so domains.md, access.md and runtime.md remain valid.",
-      "reviewed_commit": "d6c0d06ff2dfbb76d11257909db5feb6dc2d921e",
+      "review_note": "#337 follow-up commit (uncommitted working tree on ed3dc0f140): KnowledgeQaPage#fetchItems now sets the page inside the abortable request, so the previous page no longer renders again between isLoading turning false and the new items (50 instead of 100 TextArea mounts per page change). Same component, API and route contract as the ed3dc0f140 review; domains.md, access.md and runtime.md remain valid.",
+      "reviewed_commit": "ed3dc0f14033357aeb6e22bda32004720bc078b3",
       "source_count": 4631,
-      "source_sha256": "c984104f4ceabb70fac47df19956a2b8cf6f08ff201a41b6b3b5e7cf213c4995"
+      "source_sha256": "7175de46a3cc814577007b7475af22ef5e2d3c8b18dbaaa77f56a8da99291309"
     },
     "identity": {
       "documents": [

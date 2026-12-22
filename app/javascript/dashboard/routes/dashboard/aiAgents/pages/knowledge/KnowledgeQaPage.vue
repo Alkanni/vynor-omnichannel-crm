@@ -89,19 +89,18 @@ const countLabel = computed(() => {
     : t('AI_AGENTS.KNOWLEDGE.QA.TOTAL', { count });
 });
 
+// The page is set inside the request, before isLoading turns false, so the page before it never renders again in between.
 const fetchItems = async () => {
   try {
-    const data = await runFetch(async signal => {
-      const response = await AiAgentKnowledgeAPI.getSources(
+    await runFetch(async signal => {
+      const { data } = await AiAgentKnowledgeAPI.getSources(
         props.agent.id,
         SOURCE_TYPE,
         { query: appliedQuery.value, page: currentPage.value, signal }
       );
-      return response.data;
+      items.value = data.payload.map(toItem);
+      totalCount.value = data.meta.count;
     });
-    if (!data) return;
-    items.value = data.payload.map(toItem);
-    totalCount.value = data.meta.count;
   } catch {
     useAlert(t('AI_AGENTS.KNOWLEDGE.LOAD_ERROR'));
   }
