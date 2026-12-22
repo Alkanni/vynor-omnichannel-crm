@@ -51,10 +51,10 @@
         "access.md",
         "runtime.md"
       ],
-      "review_note": "#334, uncommitted working tree: locale-only edit, the KNOWLEDGE_GAP_MESSAGE description in en aiAgents.json now names the Business Description and topics and the handoff; no component, route, store or diagram change, so domains.md, access.md and runtime.md stay valid.",
-      "reviewed_commit": "bfec6808d7e108a5971c9de7890db148ee04e734",
+      "review_note": "Reviewed #339 uncommitted working tree on d6c0d06: dashboard/i18n now bundles en and lazy-loads the other 42 dashboard locales through switchLocale; dashboard.js and v3app.js load window.chatwootConfig.selectedLocale before mount; dashboard App.vue holds the first render until initializeAccount applies the user or account locale (or there is no account route); UserLanguageSelect and account settings switch through switchLocale; preChat imports only the widget en messages. runtime.md frontend composition updated; no route, store, API, data or diagram change.",
+      "reviewed_commit": "d6c0d06ff2dfbb76d11257909db5feb6dc2d921e",
       "source_count": 4631,
-      "source_sha256": "97de97c01e6aedfb6dfa113dff466ddb884006562808c3fcd2c944710e1517af"
+      "source_sha256": "0b4e712d30106c0cf5cbe8345e0ec7ffcc4f79672fa76d42fd6449b4fb318589"
     },
     "identity": {
       "documents": [

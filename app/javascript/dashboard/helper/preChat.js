@@ -1,7 +1,4 @@
-import i18n from 'widget/i18n/index';
-const defaultTranslations = Object.fromEntries(
-  Object.entries(i18n).filter(([key]) => key.includes('en'))
-).en;
+import defaultTranslations from 'widget/i18n/locale/en.json';
 
 export const standardFieldKeys = {
   emailAddress: {

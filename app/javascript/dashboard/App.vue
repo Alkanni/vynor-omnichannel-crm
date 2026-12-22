@@ -9,6 +9,8 @@ import PendingEmailVerificationBanner from './components/app/PendingEmailVerific
 import LowBackupCodesBanner from './components/app/LowBackupCodesBanner.vue';
 import vueActionCable from './helper/actionCable';
 import { useRouter } from 'vue-router';
+import { useI18n } from 'vue-i18n';
+import { switchLocale } from 'dashboard/i18n';
 import { useStore } from 'dashboard/composables/store';
 import WootSnackbarBox from './components/SnackbarContainer.vue';
 import { setColorTheme } from './helper/themeHelper';
@@ -38,6 +40,7 @@ export default {
   setup() {
     const router = useRouter();
     const store = useStore();
+    const i18n = useI18n();
     const { accountId } = useAccount();
     // Use the font size composable (it automatically sets up the watcher)
     const { currentFontSize } = useFontSize();
@@ -46,6 +49,7 @@ export default {
     return {
       router,
       store,
+      i18n,
       currentAccountId: accountId,
       currentFontSize,
       uiSettings,
@@ -55,6 +59,7 @@ export default {
     return {
       latestChatwootVersion: null,
       reconnectService: null,
+      hasAccountLocale: false,
     };
   },
   computed: {
@@ -67,6 +72,14 @@ export default {
     hideOnOnboardingView() {
       return !isOnOnboardingView(this.$route);
     },
+    // The account's language is known only once the account loads, so the
+    // first render waits for it instead of flashing the default language.
+    isReady() {
+      return (
+        !this.authUIFlags.isFetching &&
+        (this.hasAccountLocale || !this.currentAccountId)
+      );
+    },
   },
 
   watch: {
@@ -74,7 +87,10 @@ export default {
       immediate: true,
       handler() {
         if (this.currentAccountId) {
-          this.initializeAccount();
+          // Show the app even when the account or its language fails to load.
+          this.initializeAccount().finally(() => {
+            this.hasAccountLocale = true;
+          });
         }
       },
     },
@@ -100,9 +116,9 @@ export default {
       const mql = window.matchMedia('(prefers-color-scheme: dark)');
       mql.onchange = e => setColorTheme(e.matches);
     },
-    setLocale(locale) {
+    async setLocale(locale) {
       if (locale) {
-        this.$root.$i18n.locale = locale;
+        await switchLocale(this.i18n, locale);
       }
     },
     async initializeAccount() {
@@ -114,8 +130,6 @@ export default {
       const { locale, latest_chatwoot_version: latestChatwootVersion } =
         account;
       const { pubsub_token: pubsubToken } = this.currentUser || {};
-      // If user locale is set, use it; otherwise use account locale
-      this.setLocale(this.uiSettings?.locale || locale);
       this.latestChatwootVersion = latestChatwootVersion;
       vueActionCable.init(this.store, pubsubToken);
       this.reconnectService = new ReconnectService(this.store, this.router);
@@ -128,6 +142,9 @@ export default {
           }
         })
       );
+
+      // If user locale is set, use it; otherwise use account locale
+      await this.setLocale(this.uiSettings?.locale || locale);
     },
   },
 };
@@ -135,7 +152,7 @@ export default {
 
 <template>
   <div
-    v-if="!authUIFlags.isFetching"
+    v-if="isReady"
     id="app"
     class="flex flex-col w-full h-screen min-h-0 bg-n-background"
     :dir="isRTL ? 'rtl' : 'ltr'"

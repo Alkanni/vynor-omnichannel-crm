@@ -9,7 +9,6 @@ export default {
   mounted() {
     this.setColorTheme();
     this.listenToThemeChanges();
-    this.setLocale(window.chatwootConfig.selectedLocale);
   },
   methods: {
     setColorTheme() {
@@ -33,11 +32,6 @@ export default {
           document.documentElement.classList.remove('dark');
         }
       };
-    },
-    setLocale(locale) {
-      if (locale) {
-        this.$root.$i18n.locale = locale;
-      }
     },
   },
 };
