@@ -172,6 +172,7 @@ Ruby entries are lexical class/module and method declarations (including private
 | [app/javascript/dashboard/components-next/template-preview/templates/twilio-templates.js](../../../app/javascript/dashboard/components-next/template-preview/templates/twilio-templates.js) | File inventory; see source |
 | [app/javascript/dashboard/components-next/template-preview/templates/whatsapp-templates.js](../../../app/javascript/dashboard/components-next/template-preview/templates/whatsapp-templates.js) | File inventory; see source |
 | [app/javascript/dashboard/components-next/textarea/TextArea.vue](../../../app/javascript/dashboard/components-next/textarea/TextArea.vue) | File inventory; see source |
+| [app/javascript/dashboard/components-next/textarea/autoHeight.js](../../../app/javascript/dashboard/components-next/textarea/autoHeight.js) | File inventory; see source |
 | [app/javascript/dashboard/components-next/vertical-tabs/VerticalTabs.vue](../../../app/javascript/dashboard/components-next/vertical-tabs/VerticalTabs.vue) | File inventory; see source |
 | [app/javascript/dashboard/components-next/whatsapp/WhatsAppTemplateParser.vue](../../../app/javascript/dashboard/components-next/whatsapp/WhatsAppTemplateParser.vue) | File inventory; see source |
 | [app/javascript/dashboard/components-next/year-in-review/ShareModal.vue](../../../app/javascript/dashboard/components-next/year-in-review/ShareModal.vue) | File inventory; see source |
@@ -404,4 +405,3 @@ Ruby entries are lexical class/module and method declarations (including private
 | [app/javascript/dashboard/composables/useKeyboardEvents.js](../../../app/javascript/dashboard/composables/useKeyboardEvents.js) | File inventory; see source |
 | [app/javascript/dashboard/composables/useKeyboardNavigableList.js](../../../app/javascript/dashboard/composables/useKeyboardNavigableList.js) | File inventory; see source |
 | [app/javascript/dashboard/composables/useLabelSuggestions.js](../../../app/javascript/dashboard/composables/useLabelSuggestions.js) | File inventory; see source |
-| [app/javascript/dashboard/composables/useLiveRefresh.js](../../../app/javascript/dashboard/composables/useLiveRefresh.js) | File inventory; see source |

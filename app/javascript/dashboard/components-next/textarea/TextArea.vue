@@ -5,6 +5,7 @@ import {
   removeSignature,
   extractTextFromMarkdown,
 } from 'dashboard/helper/editorHelper';
+import { queueHeightUpdate } from './autoHeight';
 
 const props = defineProps({
   modelValue: { type: String, default: '' },
@@ -57,10 +58,8 @@ const messageClass = computed(() => {
 const adjustHeight = () => {
   if (!props.autoHeight || !textareaRef.value) return;
 
-  // Reset height to auto to get the correct scrollHeight
-  textareaRef.value.style.height = 'auto';
-  // Set the height to the scrollHeight
-  textareaRef.value.style.height = `${textareaRef.value.scrollHeight}px`;
+  // Measured on the next tick, together with the other queued textareas
+  queueHeightUpdate(textareaRef.value);
 };
 
 const setCursor = () => {
@@ -83,17 +82,13 @@ const toggleSignatureInEditor = signatureEnabled => {
     : removeSignature(props.modelValue, cleanedSignature.value);
   emit('update:modelValue', valueWithSignature);
 
-  nextTick(() => {
-    adjustHeight();
-    setCursor();
-  });
+  adjustHeight();
+  nextTick(setCursor);
 };
 
 const handleInput = event => {
   emit('update:modelValue', event.target.value);
-  if (props.autoHeight) {
-    nextTick(adjustHeight);
-  }
+  adjustHeight();
 };
 
 const handleFocus = event => {
@@ -111,14 +106,7 @@ const handleBlur = event => {
 };
 
 // Watch for changes in modelValue to adjust height
-watch(
-  () => props.modelValue,
-  () => {
-    if (props.autoHeight) {
-      nextTick(adjustHeight);
-    }
-  }
-);
+watch(() => props.modelValue, adjustHeight);
 
 watch(
   () => props.sendWithSignature,
@@ -128,9 +116,7 @@ watch(
 );
 
 onMounted(() => {
-  if (props.autoHeight) {
-    nextTick(adjustHeight);
-  }
+  adjustHeight();
 
   if (props.autofocus) {
     textareaRef.value?.focus();

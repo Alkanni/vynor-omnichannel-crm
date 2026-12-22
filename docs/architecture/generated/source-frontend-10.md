@@ -5,6 +5,7 @@ Ruby entries are lexical class/module and method declarations (including private
 
 | Source | Declarations / navigation |
 |---|---|
+| [app/javascript/dashboard/modules/search/components/SearchHeader.vue](../../../app/javascript/dashboard/modules/search/components/SearchHeader.vue) | File inventory; see source |
 | [app/javascript/dashboard/modules/search/components/SearchInboxSelector.vue](../../../app/javascript/dashboard/modules/search/components/SearchInboxSelector.vue) | File inventory; see source |
 | [app/javascript/dashboard/modules/search/components/SearchInput.vue](../../../app/javascript/dashboard/modules/search/components/SearchInput.vue) | File inventory; see source |
 | [app/javascript/dashboard/modules/search/components/SearchResultArticleItem.vue](../../../app/javascript/dashboard/modules/search/components/SearchResultArticleItem.vue) | File inventory; see source |
@@ -404,4 +405,3 @@ Ruby entries are lexical class/module and method declarations (including private
 | [app/javascript/dashboard/routes/dashboard/settings/profile/FontSize.vue](../../../app/javascript/dashboard/routes/dashboard/settings/profile/FontSize.vue) | File inventory; see source |
 | [app/javascript/dashboard/routes/dashboard/settings/profile/Index.vue](../../../app/javascript/dashboard/routes/dashboard/settings/profile/Index.vue) | File inventory; see source |
 | [app/javascript/dashboard/routes/dashboard/settings/profile/MessageSignature.vue](../../../app/javascript/dashboard/routes/dashboard/settings/profile/MessageSignature.vue) | File inventory; see source |
-| [app/javascript/dashboard/routes/dashboard/settings/profile/MfaManagementActions.vue](../../../app/javascript/dashboard/routes/dashboard/settings/profile/MfaManagementActions.vue) | File inventory; see source |
