@@ -115,6 +115,9 @@ class ReconnectService {
       await this.fetchNotificationsOnReconnect(
         this.store.getters['notifications/getNotificationFilters']
       );
+    } else {
+      // The conversation list kept for a return to it missed the events of the outage, so that return loads it again.
+      await this.store.dispatch('emptyAllConversations');
     }
   };
 

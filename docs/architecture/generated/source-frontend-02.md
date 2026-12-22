@@ -395,6 +395,7 @@ Ruby entries are lexical class/module and method declarations (including private
 | [app/javascript/dashboard/composables/useEditableAutomation.js](../../../app/javascript/dashboard/composables/useEditableAutomation.js) | File inventory; see source |
 | [app/javascript/dashboard/composables/useFacebookPageConnect.js](../../../app/javascript/dashboard/composables/useFacebookPageConnect.js) | File inventory; see source |
 | [app/javascript/dashboard/composables/useFileUpload.js](../../../app/javascript/dashboard/composables/useFileUpload.js) | File inventory; see source |
+| [app/javascript/dashboard/composables/useFiltersQuery.js](../../../app/javascript/dashboard/composables/useFiltersQuery.js) | File inventory; see source |
 | [app/javascript/dashboard/composables/useFontSize.js](../../../app/javascript/dashboard/composables/useFontSize.js) | File inventory; see source |
 | [app/javascript/dashboard/composables/useImageZoom.js](../../../app/javascript/dashboard/composables/useImageZoom.js) | File inventory; see source |
 | [app/javascript/dashboard/composables/useImpersonation.js](../../../app/javascript/dashboard/composables/useImpersonation.js) | File inventory; see source |
@@ -404,4 +405,3 @@ Ruby entries are lexical class/module and method declarations (including private
 | [app/javascript/dashboard/composables/useKeyboardNavigableList.js](../../../app/javascript/dashboard/composables/useKeyboardNavigableList.js) | File inventory; see source |
 | [app/javascript/dashboard/composables/useLabelSuggestions.js](../../../app/javascript/dashboard/composables/useLabelSuggestions.js) | File inventory; see source |
 | [app/javascript/dashboard/composables/useLiveRefresh.js](../../../app/javascript/dashboard/composables/useLiveRefresh.js) | File inventory; see source |
-| [app/javascript/dashboard/composables/useMacroExecution.js](../../../app/javascript/dashboard/composables/useMacroExecution.js) | File inventory; see source |

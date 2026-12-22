@@ -5,6 +5,7 @@ Ruby entries are lexical class/module and method declarations (including private
 
 | Source | Declarations / navigation |
 |---|---|
+| [app/javascript/dashboard/i18n/locale/it/contactFilters.json](../../../app/javascript/dashboard/i18n/locale/it/contactFilters.json) | File inventory; see source |
 | [app/javascript/dashboard/i18n/locale/it/contentTemplates.json](../../../app/javascript/dashboard/i18n/locale/it/contentTemplates.json) | File inventory; see source |
 | [app/javascript/dashboard/i18n/locale/it/conversation.json](../../../app/javascript/dashboard/i18n/locale/it/conversation.json) | File inventory; see source |
 | [app/javascript/dashboard/i18n/locale/it/csatMgmt.json](../../../app/javascript/dashboard/i18n/locale/it/csatMgmt.json) | File inventory; see source |
@@ -404,4 +405,3 @@ Ruby entries are lexical class/module and method declarations (including private
 | [app/javascript/dashboard/i18n/locale/ne/integrationApps.json](../../../app/javascript/dashboard/i18n/locale/ne/integrationApps.json) | File inventory; see source |
 | [app/javascript/dashboard/i18n/locale/ne/integrations.json](../../../app/javascript/dashboard/i18n/locale/ne/integrations.json) | File inventory; see source |
 | [app/javascript/dashboard/i18n/locale/ne/labelsMgmt.json](../../../app/javascript/dashboard/i18n/locale/ne/labelsMgmt.json) | File inventory; see source |
-| [app/javascript/dashboard/i18n/locale/ne/login.json](../../../app/javascript/dashboard/i18n/locale/ne/login.json) | File inventory; see source |

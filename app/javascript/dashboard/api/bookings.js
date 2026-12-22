@@ -9,8 +9,8 @@ class BookingsAPI extends ApiClient {
 
   // status (one or several), review (unchecked or needs_check), from and to (ISO 8601 times, to left out), contact_id,
   // q (text searched in the notes, details, and contact's phone number), sort (see Booking::SORTS), and page.
-  list(params) {
-    return axios.get(this.url, { params });
+  list(params, { signal } = {}) {
+    return axios.get(this.url, { params, signal });
   }
 
   // Marks a booking checked at version, the one the user saw, which books it.

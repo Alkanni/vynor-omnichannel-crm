@@ -15,6 +15,9 @@ import ConversationSidebar from 'dashboard/components/widgets/conversation/Conve
 // Below this width the contact panel leaves too little room for the messages.
 const CONTACT_PANEL_AUTO_OPEN_MIN_WIDTH = 1280;
 
+// Agents and portals rarely change, so they load on the first visit of the page load, not on every return here.
+let hasFetchedAccountLists = false;
+
 export default {
   components: {
     ChatList,
@@ -114,8 +117,11 @@ export default {
   },
 
   mounted() {
-    this.$store.dispatch('agents/get');
-    this.$store.dispatch('portals/index');
+    if (!hasFetchedAccountLists) {
+      hasFetchedAccountLists = true;
+      this.$store.dispatch('agents/get');
+      this.$store.dispatch('portals/index');
+    }
     this.initialize();
     this.$watch('$store.state.route', () => this.initialize());
     this.$watch('chatList.length', () => {

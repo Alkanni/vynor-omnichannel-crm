@@ -1,12 +1,32 @@
-import { flushPromises, mount } from '@vue/test-utils';
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
 import { createI18n } from 'vue-i18n';
 import AiAgentKnowledgeAPI from 'dashboard/api/aiAgentKnowledge';
+import { useAlert } from 'dashboard/composables';
 import KnowledgePromotionsPage from '../KnowledgePromotionsPage.vue';
 
 vi.mock('dashboard/api/aiAgentKnowledge', () => ({
   default: { getPromotions: vi.fn(), bulkDeletePromotions: vi.fn() },
 }));
 vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
+const { route, router } = await vi.hoisted(async () => {
+  const { reactive } = await import('vue');
+  const currentRoute = reactive({
+    name: 'ai_agents_knowledge_promotions',
+    query: {},
+  });
+  return {
+    route: currentRoute,
+    router: {
+      replace: vi.fn(({ query }) => {
+        currentRoute.query = query;
+      }),
+    },
+  };
+});
+vi.mock('vue-router', () => ({
+  useRoute: () => route,
+  useRouter: () => router,
+}));
 
 const i18n = createI18n({
   legacy: false,
@@ -93,7 +113,12 @@ const mountPage = () =>
   });
 
 describe('KnowledgePromotionsPage', () => {
+  // A page left mounted would write its filters back into the shared route of the next example.
+  enableAutoUnmount(afterEach);
+
   beforeEach(() => {
+    vi.clearAllMocks();
+    route.query = {};
     AiAgentKnowledgeAPI.getPromotions.mockResolvedValue({
       data: { payload: PROMOTIONS },
     });
@@ -136,6 +161,7 @@ describe('KnowledgePromotionsPage', () => {
     await flushPromises();
 
     expect(AiAgentKnowledgeAPI.getPromotions).toHaveBeenLastCalledWith(7, {
+      signal: expect.any(AbortSignal),
       query: '',
       status: '',
     });
@@ -152,9 +178,97 @@ describe('KnowledgePromotionsPage', () => {
     await flushPromises();
 
     expect(AiAgentKnowledgeAPI.getPromotions).toHaveBeenLastCalledWith(7, {
+      signal: expect.any(AbortSignal),
       query: '',
       status: 'archived',
     });
+  });
+
+  it('never shows the promotions of an agent left before they loaded', async () => {
+    let held;
+    // Like axios, a request whose signal aborts rejects with CanceledError.
+    AiAgentKnowledgeAPI.getPromotions.mockImplementationOnce(
+      (_agentId, { signal }) =>
+        new Promise((resolve, reject) => {
+          held = { signal, resolve };
+          signal.addEventListener('abort', () =>
+            reject(
+              Object.assign(new Error('canceled'), { name: 'CanceledError' })
+            )
+          );
+        })
+    );
+    AiAgentKnowledgeAPI.getPromotions.mockResolvedValue({
+      data: { payload: [] },
+    });
+    const wrapper = mountPage();
+    await flushPromises();
+
+    await wrapper.setProps({ agent: { id: 3, timezone: 'Asia/Jakarta' } });
+    await flushPromises();
+    held.resolve({ data: { payload: PROMOTIONS } });
+    await flushPromises();
+
+    expect(held.signal.aborted).toBe(true);
+    expect(AiAgentKnowledgeAPI.getPromotions).toHaveBeenLastCalledWith(3, {
+      signal: expect.any(AbortSignal),
+      query: '',
+      status: '',
+    });
+    expect(wrapper.text()).not.toContain('Diskon November');
+    expect(useAlert).not.toHaveBeenCalled();
+  });
+
+  it('keeps the status tab and the search in the URL', async () => {
+    vi.useFakeTimers();
+    const wrapper = mountPage();
+    await flushPromises();
+    expect(router.replace).not.toHaveBeenCalled();
+
+    wrapper
+      .findComponent({ name: 'TabBar' })
+      .vm.$emit('tabChanged', { value: 'scheduled' });
+    await wrapper
+      .findComponent({ name: 'Input' })
+      .vm.$emit('update:modelValue', ' cuci ');
+    vi.advanceTimersByTime(300);
+    await flushPromises();
+    vi.useRealTimers();
+
+    expect(route.query).toEqual({ status: 'scheduled', q: 'cuci' });
+    expect(AiAgentKnowledgeAPI.getPromotions).toHaveBeenLastCalledWith(7, {
+      signal: expect.any(AbortSignal),
+      query: 'cuci',
+      status: 'scheduled',
+    });
+  });
+
+  it('starts from the status tab and the search of the URL, and ignores a status it does not know', async () => {
+    route.query = { status: 'archived', q: 'cuci' };
+    const wrapper = mountPage();
+    await flushPromises();
+
+    expect(AiAgentKnowledgeAPI.getPromotions).toHaveBeenCalledTimes(1);
+    expect(AiAgentKnowledgeAPI.getPromotions).toHaveBeenLastCalledWith(7, {
+      signal: expect.any(AbortSignal),
+      query: 'cuci',
+      status: 'archived',
+    });
+    expect(
+      wrapper.findComponent({ name: 'TabBar' }).props('initialActiveTab')
+    ).toBe(3);
+    expect(router.replace).not.toHaveBeenCalled();
+
+    wrapper.unmount();
+    route.query = { status: 'expired' };
+    mountPage();
+    await flushPromises();
+    expect(AiAgentKnowledgeAPI.getPromotions).toHaveBeenLastCalledWith(7, {
+      signal: expect.any(AbortSignal),
+      query: '',
+      status: '',
+    });
+    expect(route.query).toEqual({});
   });
 
   it('deletes the selected promotions together', async () => {

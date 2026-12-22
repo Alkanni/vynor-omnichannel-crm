@@ -56,7 +56,19 @@ const fetchAgent = async () => {
   }
 };
 
-watch(agentId, fetchAgent, { immediate: true });
+// The agent loads once when it opens. Knowledge edits on the other tabs retrain it, so returning to General loads it
+// again for the new training time; a failed refresh keeps the agent shown.
+watch(
+  () => [agentId.value, route.name],
+  ([id, name], [previousId, previousName] = []) => {
+    if (id !== previousId) {
+      fetchAgent();
+    } else if (name === 'ai_agents_general' && previousName !== name) {
+      store.dispatch('aiAgents/show', id).catch(() => {});
+    }
+  },
+  { immediate: true }
+);
 </script>
 
 <template>

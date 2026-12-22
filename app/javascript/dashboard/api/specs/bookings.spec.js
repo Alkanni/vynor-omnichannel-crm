@@ -45,6 +45,17 @@ describe('#BookingsAPI', () => {
       );
     });
 
+    it('#list passes the signal that cancels the request', () => {
+      const { signal } = new AbortController();
+
+      bookings.list({ page: 1 }, { signal });
+
+      expect(axiosMock.get).toHaveBeenCalledWith(
+        '/api/v1/accounts/1/bookings',
+        { params: { page: 1 }, signal }
+      );
+    });
+
     it('#update sends the cancellation of a booking with its version', () => {
       const cancellation = {
         status: 'cancelled',

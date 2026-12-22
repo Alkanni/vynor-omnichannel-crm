@@ -1,4 +1,4 @@
-import { flushPromises, mount } from '@vue/test-utils';
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
 import { createI18n } from 'vue-i18n';
 import AiAgentKnowledgeAPI from 'dashboard/api/aiAgentKnowledge';
 import { useAlert } from 'dashboard/composables';
@@ -16,6 +16,25 @@ vi.mock('dashboard/api/aiAgentKnowledge', () => ({
   },
 }));
 vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
+const { route, router } = await vi.hoisted(async () => {
+  const { reactive } = await import('vue');
+  const currentRoute = reactive({
+    name: 'ai_agents_knowledge_products',
+    query: {},
+  });
+  return {
+    route: currentRoute,
+    router: {
+      replace: vi.fn(({ query }) => {
+        currentRoute.query = query;
+      }),
+    },
+  };
+});
+vi.mock('vue-router', () => ({
+  useRoute: () => route,
+  useRouter: () => router,
+}));
 // Mocked rather than stubbed: a stub named Button would also stand for the native button the product rows render
 // (see the dynamic row element of KnowledgeProductsPage).
 vi.mock('dashboard/components-next/button/Button.vue', () => ({
@@ -133,8 +152,12 @@ const product = attributes => ({
 });
 
 describe('KnowledgeProductsPage', () => {
+  // A page left mounted would write its filters back into the shared route of the next example.
+  enableAutoUnmount(afterEach);
+
   beforeEach(() => {
     vi.clearAllMocks();
+    route.query = {};
     AiAgentKnowledgeAPI.getProductOptions.mockResolvedValue({
       data: { payload: [] },
     });
@@ -171,6 +194,7 @@ describe('KnowledgeProductsPage', () => {
     await flushPromises();
 
     expect(AiAgentKnowledgeAPI.getProducts).toHaveBeenCalledWith(7, {
+      signal: expect.any(AbortSignal),
       query: '',
       page: 1,
       status: 'active',
@@ -236,6 +260,7 @@ describe('KnowledgeProductsPage', () => {
     await flushPromises();
 
     expect(AiAgentKnowledgeAPI.getProducts).toHaveBeenLastCalledWith(7, {
+      signal: expect.any(AbortSignal),
       query: '',
       page: 2,
       status: 'active',
@@ -355,6 +380,7 @@ describe('KnowledgeProductsPage', () => {
       vi.useRealTimers();
 
       expect(AiAgentKnowledgeAPI.getProducts).toHaveBeenLastCalledWith(7, {
+        signal: expect.any(AbortSignal),
         query: 'hx-4',
         page: 1,
         status: 'active',
@@ -519,6 +545,7 @@ describe('KnowledgeProductsPage', () => {
       await flushPromises();
 
       expect(AiAgentKnowledgeAPI.getProducts).toHaveBeenLastCalledWith(7, {
+        signal: expect.any(AbortSignal),
         query: '',
         page: 1,
         status: 'archived',
@@ -899,6 +926,7 @@ describe('KnowledgeProductsPage', () => {
       await flushPromises();
       vi.useRealTimers();
       expect(AiAgentKnowledgeAPI.getProducts).toHaveBeenLastCalledWith(7, {
+        signal: expect.any(AbortSignal),
         query: 'helix',
         page: 1,
         status: 'active',
@@ -1030,6 +1058,7 @@ describe('KnowledgeProductsPage', () => {
         page: 1,
         status: 'active',
         categoryId: 2,
+        signal: expect.any(AbortSignal),
       });
       expect(filterOf(wrapper).props('modelValue')).toBe(2);
 
@@ -1064,7 +1093,9 @@ describe('KnowledgeProductsPage', () => {
         .findComponent({ name: 'ProductFormDialog' })
         .vm.$emit('saved');
       await flushPromises();
-      expect(AiAgentKnowledgeAPI.getProductOptions).toHaveBeenCalledWith(7);
+      expect(AiAgentKnowledgeAPI.getProductOptions).toHaveBeenCalledWith(7, {
+        signal: expect.any(AbortSignal),
+      });
       expect(wrapper.emitted('knowledgeChanged')).toHaveLength(1);
     });
 
@@ -1169,6 +1200,156 @@ describe('KnowledgeProductsPage', () => {
         query: '',
         categoryId: 2,
       });
+    });
+  });
+
+  describe('URL and agent changes (#338)', () => {
+    const helix = product({ id: 1, name: 'Helix', product_type: 'simple' });
+    const listed = (payload, count = payload.length) => ({
+      data: {
+        currency: 'IDR',
+        meta: { count, current_page: 1, category_counts: {} },
+        payload,
+      },
+    });
+    const lastQuery = () =>
+      AiAgentKnowledgeAPI.getProducts.mock.calls.at(-1)[1];
+    // Like axios, a request whose signal aborts rejects with CanceledError; resolve() answers it later.
+    const heldRequest = () => {
+      const request = {};
+      AiAgentKnowledgeAPI.getProducts.mockImplementationOnce(
+        (_agentId, { signal }) =>
+          new Promise((resolve, reject) => {
+            request.signal = signal;
+            request.resolve = resolve;
+            signal.addEventListener('abort', () =>
+              reject(
+                Object.assign(new Error('canceled'), { name: 'CanceledError' })
+              )
+            );
+          })
+      );
+      return request;
+    };
+
+    beforeEach(() => {
+      AiAgentKnowledgeAPI.getProducts.mockResolvedValue(listed([]));
+    });
+
+    it('never shows the products of an agent left before its list loaded (AC6)', async () => {
+      const agentFiveList = heldRequest();
+      const wrapper = mountPage();
+      await flushPromises();
+
+      await wrapper.setProps({ agent: { id: 3 } });
+      await flushPromises();
+      agentFiveList.resolve(listed([helix]));
+      await flushPromises();
+
+      expect(agentFiveList.signal.aborted).toBe(true);
+      expect(AiAgentKnowledgeAPI.getProducts).toHaveBeenLastCalledWith(3, {
+        signal: expect.any(AbortSignal),
+        query: '',
+        page: 1,
+        status: 'active',
+        categoryId: undefined,
+      });
+      expect(wrapper.text()).not.toContain('Helix');
+      expect(useAlert).not.toHaveBeenCalled();
+    });
+
+    it('keeps the status, category, search, and page in the URL, without the defaults', async () => {
+      AiAgentKnowledgeAPI.getProducts.mockResolvedValue(listed([helix], 30));
+      AiAgentKnowledgeAPI.getProductOptions.mockResolvedValue({
+        data: { payload: [{ id: 2, kind: 'category', name: 'Oli' }] },
+      });
+      vi.useFakeTimers();
+      const wrapper = mountPage({
+        TabBar: {
+          name: 'TabBar',
+          props: ['tabs', 'initialActiveTab'],
+          emits: ['tabChanged'],
+          template: '<div />',
+        },
+      });
+      await flushPromises();
+      expect(router.replace).not.toHaveBeenCalled();
+
+      await wrapper
+        .findComponent({ name: 'TabBar' })
+        .vm.$emit('tabChanged', { value: 'archived' });
+      await wrapper
+        .findComponent({ name: 'ProductCategoryFilter' })
+        .vm.$emit('update:modelValue', 2);
+      await wrapper
+        .findComponent({ name: 'Input' })
+        .vm.$emit('update:modelValue', ' oli ');
+      vi.advanceTimersByTime(300);
+      await flushPromises();
+      await wrapper
+        .findComponent({ name: 'PaginationFooter' })
+        .vm.$emit('update:currentPage', 2);
+      await flushPromises();
+      vi.useRealTimers();
+
+      expect(route.query).toEqual({
+        status: 'archived',
+        category: '2',
+        q: 'oli',
+        page: '2',
+      });
+    });
+
+    it('starts from the filters of the URL, as after a refresh, back, or a shared link', async () => {
+      AiAgentKnowledgeAPI.getProductOptions.mockResolvedValue({
+        data: { payload: [{ id: 2, kind: 'category', name: 'Oli' }] },
+      });
+      AiAgentKnowledgeAPI.getProducts.mockResolvedValue(listed([helix]));
+      route.query = { status: 'archived', category: '2', q: 'oli', page: '3' };
+      const wrapper = mountPage();
+      await flushPromises();
+
+      expect(AiAgentKnowledgeAPI.getProducts).toHaveBeenCalledTimes(1);
+      expect(lastQuery()).toEqual({
+        signal: expect.any(AbortSignal),
+        query: 'oli',
+        page: 3,
+        status: 'archived',
+        categoryId: 2,
+      });
+      expect(
+        wrapper.findComponent({ name: 'ProductCategoryFilter' }).props()
+      ).toMatchObject({ modelValue: 2 });
+      expect(wrapper.findComponent({ name: 'Input' }).props('modelValue')).toBe(
+        'oli'
+      );
+      expect(router.replace).not.toHaveBeenCalled();
+    });
+
+    it('lists all products when the URL names a category deleted since, or values it does not know', async () => {
+      route.query = { status: 'deleted', category: '9', page: 'two' };
+      mountPage();
+      await flushPromises();
+
+      expect(AiAgentKnowledgeAPI.getProducts).toHaveBeenCalledTimes(1);
+      expect(lastQuery()).toMatchObject({
+        page: 1,
+        status: 'active',
+        categoryId: undefined,
+      });
+      expect(route.query).toEqual({});
+    });
+
+    it('starts another agent from the first page of all its categories', async () => {
+      route.query = { page: '2' };
+      const wrapper = mountPage();
+      await flushPromises();
+
+      await wrapper.setProps({ agent: { id: 3 } });
+      await flushPromises();
+
+      expect(lastQuery()).toMatchObject({ page: 1 });
+      expect(route.query).toEqual({});
     });
   });
 });

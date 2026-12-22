@@ -69,6 +69,25 @@ describe('useAbortableRequest', () => {
     await expect(second).resolves.toBe('second');
   });
 
+  it('ignores a superseded request whose response resolves after the abort', async () => {
+    const { run } = useAbortableRequest();
+    let resolveFirst;
+
+    // Like a response an interceptor still holds: the signal no longer cancels it.
+    const first = run(
+      () =>
+        new Promise(resolve => {
+          resolveFirst = resolve;
+        }),
+      { onAbort: null }
+    );
+    const second = run(abortableRunner('second'));
+    resolveFirst('first');
+
+    await expect(first).resolves.toBeNull();
+    await expect(second).resolves.toBe('second');
+  });
+
   it('abort cancels the in-flight request and clears isPending', async () => {
     const { run, abort, isPending } = useAbortableRequest();
 

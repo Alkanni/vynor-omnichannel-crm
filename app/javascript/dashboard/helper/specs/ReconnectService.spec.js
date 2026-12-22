@@ -287,6 +287,23 @@ describe('ReconnectService', () => {
       await reconnectService.handleRouteSpecificFetch();
       expect(spy).toHaveBeenCalled();
     });
+
+    it('empties the conversation list kept for a return to it on any other route', async () => {
+      isAConversationRoute.mockReturnValue(false);
+      isAInboxViewRoute.mockReturnValue(false);
+      await reconnectService.handleRouteSpecificFetch();
+      expect(storeMock.dispatch).toHaveBeenCalledWith('emptyAllConversations');
+    });
+
+    it('keeps the conversation list on a conversation route', async () => {
+      isAConversationRoute.mockReturnValue(true);
+      reconnectService.fetchConversationsOnReconnect = vi.fn();
+      reconnectService.refreshActiveConversationOnReconnect = vi.fn();
+      await reconnectService.handleRouteSpecificFetch();
+      expect(storeMock.dispatch).not.toHaveBeenCalledWith(
+        'emptyAllConversations'
+      );
+    });
   });
 
   describe('setConversationLastMessageId', () => {

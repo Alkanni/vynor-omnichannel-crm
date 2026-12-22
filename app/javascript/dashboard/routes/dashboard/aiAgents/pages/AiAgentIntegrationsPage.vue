@@ -3,6 +3,7 @@ import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { useAlert } from 'dashboard/composables';
+import { useAbortableRequest } from 'dashboard/composables/useAbortableRequest';
 import AiAgentGoogleSheetsAPI from 'dashboard/api/aiAgentGoogleSheets';
 import { parseAPIErrorResponse } from 'dashboard/store/utils/api';
 
@@ -59,10 +60,16 @@ const alertError = (error, fallback) => {
   useAlert(typeof message === 'string' ? message : fallback);
 };
 
+// A new load, for another agent or after a disconnect, cancels the one still running.
+const loadRequest = useAbortableRequest();
 const load = async () => {
   isLoading.value = true;
   try {
-    const { data } = await AiAgentGoogleSheetsAPI.get(props.agent.id);
+    const response = await loadRequest.run(signal =>
+      AiAgentGoogleSheetsAPI.get(props.agent.id, { signal })
+    );
+    if (!response) return;
+    const { data } = response;
     sheets.value = data;
     testedColumns.value = null;
     form.spreadsheet_url = data.spreadsheet_url || '';
@@ -71,7 +78,7 @@ const load = async () => {
   } catch (error) {
     alertError(error, t('AI_AGENTS.INTEGRATIONS.GOOGLE_SHEETS.LOAD_ERROR'));
   } finally {
-    isLoading.value = false;
+    if (!loadRequest.isPending.value) isLoading.value = false;
   }
 };
 

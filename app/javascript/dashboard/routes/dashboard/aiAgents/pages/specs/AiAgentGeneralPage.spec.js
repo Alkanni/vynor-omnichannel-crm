@@ -1,4 +1,4 @@
-import { flushPromises, mount } from '@vue/test-utils';
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
 import { createI18n } from 'vue-i18n';
 import aiAgents from 'dashboard/i18n/locale/en/aiAgents.json';
 import AiAgentGeneralPage from '../AiAgentGeneralPage.vue';
@@ -6,8 +6,14 @@ import BookingFieldsEditor from '../../components/BookingFieldsEditor.vue';
 import AiAgentInboxStatusField from '../../components/AiAgentInboxStatusField.vue';
 
 const dispatch = vi.fn();
+const leave = vi.hoisted(() => ({ guard: null }));
 
 vi.mock('vuex', () => ({ useStore: () => ({ dispatch }) }));
+vi.mock('vue-router', () => ({
+  onBeforeRouteLeave: guard => {
+    leave.guard = guard;
+  },
+}));
 vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
 const mockInboxes = [];
 vi.mock('dashboard/composables/store', async () => {
@@ -71,12 +77,27 @@ const agent = {
   booking_summary_template: null,
 };
 
+const openLeaveDialog = vi.fn();
+
 const mountPage = (overrides = {}) =>
   mount(AiAgentGeneralPage, {
     props: { agent: { ...agent, ...overrides } },
     global: {
       plugins: [i18n],
       stubs: {
+        // Like the real dialog, closing it emits close.
+        Dialog: {
+          name: 'Dialog',
+          props: ['title', 'confirmButtonLabel', 'cancelButtonLabel'],
+          emits: ['confirm', 'close'],
+          template: '<div />',
+          methods: {
+            open: openLeaveDialog,
+            close() {
+              this.$emit('close');
+            },
+          },
+        },
         AiAgentPlayground: true,
         Banner: true,
         ComboBox: true,
@@ -98,6 +119,9 @@ const mountPage = (overrides = {}) =>
       },
     },
   });
+
+// A page left mounted keeps its window listener, which would answer for the next example.
+enableAutoUnmount(afterEach);
 
 const starterButton = wrapper =>
   wrapper
@@ -326,5 +350,74 @@ describe('AiAgentGeneralPage promotion offers', () => {
       web_search_enabled: false,
       promotion_offers_enabled: false,
     });
+  });
+});
+
+describe('AiAgentGeneralPage navigation (#338)', () => {
+  const editTemplate = wrapper =>
+    wrapper.find('#ai-agent-booking-summary-template').setValue('Changed');
+
+  beforeEach(() => {
+    dispatch.mockReset();
+    dispatch.mockResolvedValue(agent);
+    openLeaveDialog.mockClear();
+  });
+
+  it('leaves loading the agent to the detail page, which opened it already', async () => {
+    mountPage();
+    await flushPromises();
+
+    expect(dispatch).not.toHaveBeenCalledWith('aiAgents/show', 7);
+  });
+
+  it('leaves at once without unsaved changes', async () => {
+    mountPage();
+    await flushPromises();
+
+    expect(leave.guard()).toBe(true);
+    expect(openLeaveDialog).not.toHaveBeenCalled();
+  });
+
+  it('asks before leaving with unsaved changes, and Keep editing stays with them (AC9)', async () => {
+    const wrapper = mountPage();
+    await flushPromises();
+    await editTemplate(wrapper);
+
+    const leaving = leave.guard();
+    expect(openLeaveDialog).toHaveBeenCalledTimes(1);
+    wrapper.findComponent({ name: 'Dialog' }).vm.$emit('close');
+
+    await expect(leaving).resolves.toBe(false);
+    expect(
+      wrapper.find('#ai-agent-booking-summary-template').element.value
+    ).toBe('Changed');
+  });
+
+  it('leaves once the user discards the unsaved changes', async () => {
+    const wrapper = mountPage();
+    await flushPromises();
+    await editTemplate(wrapper);
+
+    const leaving = leave.guard();
+    wrapper.findComponent({ name: 'Dialog' }).vm.$emit('confirm');
+
+    await expect(leaving).resolves.toBe(true);
+  });
+
+  it('has the browser ask before a reload or a closed tab drops unsaved changes', async () => {
+    const wrapper = mountPage();
+    await flushPromises();
+    const unload = () => {
+      const event = new Event('beforeunload', { cancelable: true });
+      window.dispatchEvent(event);
+      return event;
+    };
+
+    expect(unload().defaultPrevented).toBe(false);
+    await editTemplate(wrapper);
+    expect(unload().defaultPrevented).toBe(true);
+
+    wrapper.unmount();
+    expect(unload().defaultPrevented).toBe(false);
   });
 });

@@ -5,6 +5,9 @@ import DashboardAppFrame from '../DashboardApp/Frame.vue';
 import EmptyState from './EmptyState/EmptyState.vue';
 import MessagesView from './MessagesView.vue';
 
+// Dashboard apps change only in the settings, which update the store, so they load once per page load.
+let hasFetchedDashboardApps = false;
+
 export default {
   components: {
     ConversationHeader,
@@ -76,7 +79,10 @@ export default {
   },
   mounted() {
     this.fetchLabels();
-    this.$store.dispatch('dashboardApps/get');
+    if (!hasFetchedDashboardApps) {
+      hasFetchedDashboardApps = true;
+      this.$store.dispatch('dashboardApps/get');
+    }
   },
   methods: {
     fetchLabels() {

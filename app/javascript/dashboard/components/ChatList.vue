@@ -628,6 +628,52 @@ function resetAndFetchData() {
   fetchConversations();
 }
 
+// Back from another page, the store still holds the list it showed; the same filters and folder show it again.
+function isSameConversationList() {
+  if (!store.getters.getAllConversations.length) return false;
+  const { page, updatedWithin, ...listedFilters } =
+    store.getters.getChatListFilters;
+  const { page: nextPage, ...filters } = conversationFilters.value;
+  const listedFolder = store.getters['customViews/getActiveConversationFolder'];
+  const keys = new Set([
+    ...Object.keys(listedFilters),
+    ...Object.keys(filters),
+  ]);
+  return (
+    listedFolder?.id === activeFolder.value?.id &&
+    [...keys].every(
+      key => JSON.stringify(listedFilters[key]) === JSON.stringify(filters[key])
+    )
+  );
+}
+
+// Keeps the list on screen and replaces it with its first page once that loads, as a reconnect does.
+function refreshConversationList() {
+  resetBulkActions();
+  const queryData = hasAppliedFilters.value
+    ? foldersQuery.value
+    : activeFolder.value?.query;
+  if (queryData) {
+    store
+      .dispatch('fetchFilteredConversations', {
+        queryData: useSnakeCase(queryData),
+        page: 1,
+        sortBy: activeSortBy.value,
+        replaceExisting: true,
+      })
+      .catch(() => useAlert(t('CHAT_LIST.FETCH_ERROR')))
+      .finally(emitConversationLoaded);
+    return;
+  }
+  store.dispatch('updateChatListFilters', {
+    ...conversationFilters.value,
+    page: 1,
+  });
+  store
+    .dispatch('fetchAllConversations', { replaceExisting: true })
+    .then(emitConversationLoaded);
+}
+
 function loadMoreConversations() {
   if (hasCurrentPageEndReached.value || chatListLoading.value) {
     return;
@@ -857,11 +903,21 @@ useEmitter('fetch_conversation_stats', () => {
 });
 
 onMounted(() => {
-  store.dispatch('setChatListFilters', conversationFilters.value);
   setFiltersFromUISettings();
+  const keepsList = isSameConversationList();
+  store.dispatch('setChatListFilters', conversationFilters.value);
   store.dispatch('setChatStatusFilter', activeStatus.value);
   store.dispatch('setChatSortFilter', activeSortBy.value);
-  resetAndFetchData();
+  if (keepsList) {
+    refreshConversationList();
+  } else {
+    // The folder watcher only runs on a change, so the store may still name the folder of an earlier visit.
+    store.dispatch(
+      'customViews/setActiveConversationFolder',
+      activeFolder.value || null
+    );
+    resetAndFetchData();
+  }
   if (hasActiveFolders.value) {
     store.dispatch('campaigns/get');
   }
