@@ -108,5 +108,40 @@ RSpec.describe 'Public Inbox Contact Conversation Messages API', type: :request 
 
       expect(response).to have_http_status(:unprocessable_entity)
     end
+
+    context 'when updating the message fails' do
+      let(:message) { create(:message, account: conversation.account, inbox: conversation.inbox, conversation: conversation) }
+      let(:path) do
+        "/public/api/v1/inboxes/#{api_channel.identifier}/contacts/#{contact_inbox.source_id}/conversations/" \
+          "#{conversation.display_id}/messages/#{message.id}"
+      end
+
+      around do |example|
+        detailed = Rails.application.env_config['action_dispatch.show_detailed_exceptions']
+        Rails.application.env_config['action_dispatch.show_detailed_exceptions'] = false
+        example.run
+      ensure
+        Rails.application.env_config['action_dispatch.show_detailed_exceptions'] = detailed
+      end
+
+      it 'returns the validation errors for an invalid record' do
+        invalid = Message.new.tap { |record| record.errors.add(:content, 'is too long') }
+        allow_any_instance_of(Message).to receive(:update!).and_raise(ActiveRecord::RecordInvalid.new(invalid)) # rubocop:disable RSpec/AnyInstance
+
+        patch path, params: { submitted_values: [{ title: 'test' }] }
+
+        expect(response).to have_http_status(:unprocessable_entity)
+        expect(response.parsed_body['message']).to eq('Content is too long')
+      end
+
+      it 'does not return the message of an unexpected error' do
+        allow_any_instance_of(Message).to receive(:update!).and_raise(StandardError, 'PG::Error relation messages internal detail') # rubocop:disable RSpec/AnyInstance
+
+        patch path, params: { submitted_values: [{ title: 'test' }] }
+
+        expect(response).to have_http_status(:internal_server_error)
+        expect(response.body).not_to include('internal detail')
+      end
+    end
   end
 end

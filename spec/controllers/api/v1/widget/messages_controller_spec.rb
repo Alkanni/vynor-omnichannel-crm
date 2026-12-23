@@ -329,5 +329,42 @@ RSpec.describe '/api/v1/widget/messages', type: :request do
         expect { contact.reload }.to raise_error(ActiveRecord::RecordNotFound)
       end
     end
+
+    context 'when updating the message fails' do
+      let(:message) { create(:message, account: account, content_type: 'input_email', inbox: web_widget.inbox, conversation: conversation) }
+
+      around do |example|
+        detailed = Rails.application.env_config['action_dispatch.show_detailed_exceptions']
+        Rails.application.env_config['action_dispatch.show_detailed_exceptions'] = false
+        example.run
+      ensure
+        Rails.application.env_config['action_dispatch.show_detailed_exceptions'] = detailed
+      end
+
+      it 'returns the validation errors for an invalid record' do
+        invalid = Contact.new.tap { |contact| contact.errors.add(:email, 'is invalid') }
+        allow(ContactIdentifyAction).to receive(:new).and_raise(ActiveRecord::RecordInvalid.new(invalid))
+
+        put api_v1_widget_message_url(message.id),
+            params: { website_token: web_widget.website_token, contact: { email: 'jane@example.com' } },
+            headers: { 'X-Auth-Token' => token },
+            as: :json
+
+        expect(response).to have_http_status(:unprocessable_entity)
+        expect(response.parsed_body['message']).to eq('Email is invalid')
+      end
+
+      it 'does not return the message of an unexpected error' do
+        allow(ContactIdentifyAction).to receive(:new).and_raise(StandardError, 'PG::Error relation contacts internal detail')
+
+        put api_v1_widget_message_url(message.id),
+            params: { website_token: web_widget.website_token, contact: { email: 'jane@example.com' } },
+            headers: { 'X-Auth-Token' => token },
+            as: :json
+
+        expect(response).to have_http_status(:internal_server_error)
+        expect(response.body).not_to include('internal detail')
+      end
+    end
   end
 end
