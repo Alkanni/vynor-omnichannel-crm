@@ -51,10 +51,10 @@
         "access.md",
         "runtime.md"
       ],
-      "review_note": "Reviewed #362 after merging main (#361 notifications): auth.js deleteAvatar and resendConfirmation reject on API errors; saveUISettings commits UI settings only after the API saves them while updateUISettings stays fire-and-forget; NotificationPreferences, PendingEmailVerificationBanner, profile Index hotkey and MfaSettings report failures. runtime.md keeps the #361 notifications note and adds the UI settings note; access.md and domains.md stay valid. Source reviewed at the merge of origin/main into 41e3b02feb.",
-      "reviewed_commit": "f548a8cf8e8392f8a0428dce354670de8b65e0ff",
+      "review_note": "Reviewed #365: store/modules/aiAgents.js overrides show to rethrow the axios error (shared storeFactory showRecord unchanged); AiAgentDetailPage shows NOT_FOUND only for a 404 and LOAD_FAILED with a retry otherwise, alerts on a failed refresh; AiAgentGeneralPage alerts when getModels fails and keeps the current model. Updated the AI agent detail sentence in runtime.md; access.md and domains.md stay valid. Source reviewed at the rebased fix (8c9ae4a5f9).",
+      "reviewed_commit": "8c9ae4a5f99a40cc11b8cb688bc6b6d779c98c79",
       "source_count": 4633,
-      "source_sha256": "fb03604798a0c99db27ebed034870c2621915a1a8b79fcd5ad157509987d0e5a"
+      "source_sha256": "8b56856d5be6881273f15a0792babdf395e30caff69d9d0f71f729872f4b215a"
     },
     "identity": {
       "documents": [
