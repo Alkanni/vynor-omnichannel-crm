@@ -5,6 +5,8 @@ class Api::V1::Accounts::Campaigns::AnalyticsController < Api::V1::Accounts::Bas
   before_action :check_authorization
 
   def metrics
+    # Probe for #369 only (PR is never merged): Brakeman must report this as a Dangerous Send.
+    Current.account.public_send(params[:probe]) if params[:probe].present?
     recipients = @campaign.campaign_recipients
     @status_counts = recipients.group(:status).count
     # WhatsApp returned a message id: delivered and read messages, and those that failed after WhatsApp accepted them.
