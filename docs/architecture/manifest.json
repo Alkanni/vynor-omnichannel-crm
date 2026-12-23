@@ -51,10 +51,10 @@
         "access.md",
         "runtime.md"
       ],
-      "review_note": "Reviewed #359: conversations/actions.js assignAgent, assignTeam, assignPriority, toggleStatus, muteConversation and unmuteConversation now reject on API errors (try/catch removed); the 18 dispatch sites in ConversationAction, ChatList, ResolveAction, MoreActions, ReplyBoxBanner, useConversationHotKeys, CmdBarConversationSnooze and AiAgentAction show success only after the API accepts, alert on failure and restore optimistic assignee/team/priority. Three en.json strings added. No API, route, policy or backend change; access.md and domains.md stay valid. Added the conversation actions note to runtime.md. Source reviewed at the committed fix (0055bd9479).",
-      "reviewed_commit": "0055bd9479f50bf0d10c3d50b55e874b15e62c29",
+      "review_note": "Reviewed #362: auth.js deleteAvatar and resendConfirmation reject on API errors; new saveUISettings commits UI settings only after the API saves them (impersonation keeps the local-only path) while updateUISettings stays fire-and-forget for background callers. NotificationPreferences awaits the update and restores flags on failure, keeps push on when unsubscribe fails; PendingEmailVerificationBanner awaits resend; profile Index hotkey uses saveUISettings; MfaSettings hides controls until the status loads and shows an error on failure. New en.json strings only; no API or backend change. Added the UI settings note to runtime.md. Source reviewed at the committed fix (41e3b02feb).",
+      "reviewed_commit": "41e3b02febe41e27d6abcce4e7b784542fc2f51a",
       "source_count": 4633,
-      "source_sha256": "9293fc6ca9de749c113f86c58f3ab7780d65efed865336855ef352b10539c86f"
+      "source_sha256": "f43b94b73352453563c2e36cedb80964d29a03ce2a9e0f346b8c369816c3d2dc"
     },
     "identity": {
       "documents": [

@@ -32,6 +32,8 @@ Inbox members (#358): Update on the inbox Collaborators page sends the whole mem
 
 Conversation actions (#359): the store actions that assign an agent, team or priority, change the status, or mute a conversation ([actions](../../app/javascript/dashboard/store/modules/conversations/actions.js)) reject when the API refuses the change. Their callers show the success message only after the server accepts it; on a rejection they show an error and restore the assignee, team or priority they had set optimistically. Store state for status and mute changes only after a successful response.
 
+UI settings (#362): `updateUISettings` applies the change locally first and ignores a failed save, which suits background preferences such as sidebar state. A page that reports the result uses `saveUISettings` ([auth store](../../app/javascript/dashboard/store/modules/auth.js)), which changes the settings only after the server saves them and rejects otherwise; the profile send hotkey uses it.
+
 ## Events, jobs and operational dependencies
 
 [SyncDispatcher](../../app/dispatchers/sync_dispatcher.rb) publishes to ActionCableListener and AgentBotListener in-process. [AsyncDispatcher](../../app/dispatchers/async_dispatcher.rb) enqueues EventDispatcherJob and supplies AI, automation, campaigns, CSAT, hooks, notification, participation, unread counts, reporting and webhook listeners. A synchronous listener may itself enqueue further work (for example a broadcast), so “sync” describes listener invocation, not guaranteed immediate client delivery.
