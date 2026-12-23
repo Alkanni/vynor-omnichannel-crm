@@ -316,6 +316,16 @@ RSpec.describe 'Api::V1::Accounts::Portals', type: :request do
 
   # Portal members endpoint removed
 
+  describe 'PATCH /api/v1/accounts/{account.id}/portals/{portal.slug}/archive' do
+    it 'is not an endpoint; archiving goes through PUT with archived' do
+      patch "/api/v1/accounts/#{account.id}/portals/#{portal.slug}/archive",
+            headers: admin.create_new_auth_token
+
+      expect(response).to have_http_status(:not_found)
+      expect(portal.reload.archived).to be_falsy
+    end
+  end
+
   describe 'DELETE /api/v1/accounts/{account.id}/portals/{portal.slug}/logo' do
     context 'when it is an unauthenticated user' do
       it 'returns unauthorized' do

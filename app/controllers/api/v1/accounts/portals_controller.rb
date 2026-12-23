@@ -40,11 +40,6 @@ class Api::V1::Accounts::PortalsController < Api::V1::Accounts::BaseController
     head :ok
   end
 
-  def archive
-    @portal.update(archive: true)
-    head :ok
-  end
-
   def logo
     @portal.logo.purge if @portal.logo.attached?
     head :ok
