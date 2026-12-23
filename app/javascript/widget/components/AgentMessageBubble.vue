@@ -7,6 +7,8 @@ import ChatArticle from './template/Article.vue';
 import EmailInput from './template/EmailInput.vue';
 import CustomerSatisfaction from 'shared/components/CustomerSatisfaction.vue';
 import IntegrationCard from './template/IntegrationCard.vue';
+import { BUS_EVENTS } from 'shared/constants/busEvents';
+import { emitter } from 'shared/helpers/mitt';
 
 export default {
   name: 'AgentMessageBubble',
@@ -67,7 +69,11 @@ export default {
   },
   methods: {
     onResponse(messageResponse) {
-      this.$store.dispatch('message/update', messageResponse);
+      this.$store.dispatch('message/update', messageResponse).catch(() => {
+        emitter.emit(BUS_EVENTS.SHOW_ALERT, {
+          message: this.$t('RESPONSE_SAVE_ERROR'),
+        });
+      });
     },
     onOptionSelect(selectedOption) {
       this.onResponse({

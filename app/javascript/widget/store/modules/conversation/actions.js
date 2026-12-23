@@ -11,6 +11,12 @@ import {
 } from 'widget/api/conversation';
 
 import { ON_CONVERSATION_CREATED } from 'widget/constants/widgetBusEvents';
+import {
+  SET_CONVERSATION_CUSTOM_ATTRIBUTES_ERROR,
+  DELETE_CONVERSATION_CUSTOM_ATTRIBUTE_ERROR,
+} from 'widget/constants/errorTypes';
+import { sendMessage } from 'widget/helpers/utils';
+import { parseErrorData } from 'widget/store/modules/contacts';
 import { createTemporaryMessage, getNonDeletedMessages } from './helpers';
 import { emitter } from 'shared/helpers/mitt';
 export const actions = {
@@ -24,8 +30,6 @@ export const actions = {
       dispatch('conversationAttributes/getAttributes', {}, { root: true });
       // Emit event to notify that conversation is created and show the chat screen
       emitter.emit(ON_CONVERSATION_CREATED);
-    } catch (error) {
-      // Ignore error
     } finally {
       commit('setConversationUIFlag', { isCreating: false });
     }
@@ -225,7 +229,11 @@ export const actions = {
     try {
       await setCustomAttributes(customAttributes);
     } catch (error) {
-      // IgnoreError
+      sendMessage({
+        event: 'error',
+        errorType: SET_CONVERSATION_CUSTOM_ATTRIBUTES_ERROR,
+        data: parseErrorData(error),
+      });
     }
   },
 
@@ -237,7 +245,11 @@ export const actions = {
     try {
       await deleteCustomAttribute(customAttribute);
     } catch (error) {
-      // IgnoreError
+      sendMessage({
+        event: 'error',
+        errorType: DELETE_CONVERSATION_CUSTOM_ATTRIBUTE_ERROR,
+        data: parseErrorData(error),
+      });
     }
   },
 };

@@ -6,6 +6,8 @@ import FluentIcon from 'shared/components/FluentIcon/Index.vue';
 import StarRating from 'shared/components/StarRating.vue';
 import { useMessageFormatter } from 'shared/composables/useMessageFormatter';
 import { getContrastingTextColor } from '@chatwoot/utils';
+import { BUS_EVENTS } from 'shared/constants/busEvents';
+import { emitter } from 'shared/helpers/mitt';
 
 export default {
   components: {
@@ -97,7 +99,7 @@ export default {
         'emoji-button',
       ];
     },
-    async onSubmit() {
+    async onSubmit(previousRating = this.selectedRating) {
       if (this.isUpdating) return;
       this.isUpdating = true;
       try {
@@ -111,7 +113,11 @@ export default {
           messageId: this.messageId,
         });
       } catch (error) {
-        // Ignore error
+        // The rating was highlighted before saving; clear it so it does not look saved.
+        this.selectedRating = previousRating;
+        emitter.emit(BUS_EVENTS.SHOW_ALERT, {
+          message: this.$t('CSAT.SUBMIT_ERROR'),
+        });
       } finally {
         this.isUpdating = false;
       }
@@ -119,13 +125,15 @@ export default {
 
     selectRating(rating) {
       if (this.isFeedbackSubmitted || this.isUpdating) return;
+      const previousRating = this.selectedRating;
       this.selectedRating = rating.value;
-      this.onSubmit();
+      this.onSubmit(previousRating);
     },
     selectStarRating(value) {
       if (this.isFeedbackSubmitted || this.isUpdating) return;
+      const previousRating = this.selectedRating;
       this.selectedRating = value;
-      this.onSubmit();
+      this.onSubmit(previousRating);
     },
   },
 };

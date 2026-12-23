@@ -1,13 +1,17 @@
 import { sendMessage } from 'widget/helpers/utils';
 import ContactsAPI from '../../api/contacts';
-import { SET_USER_ERROR } from '../../constants/errorTypes';
+import {
+  SET_USER_ERROR,
+  SET_CUSTOM_ATTRIBUTES_ERROR,
+  DELETE_CUSTOM_ATTRIBUTE_ERROR,
+} from '../../constants/errorTypes';
 import { setHeader } from '../../helpers/axios';
 const state = {
   currentUser: {},
 };
 
 const SET_CURRENT_USER = 'SET_CURRENT_USER';
-const parseErrorData = error =>
+export const parseErrorData = error =>
   error && error.response && error.response.data ? error.response.data : error;
 export const updateWidgetAuthToken = widgetAuthToken => {
   if (widgetAuthToken) {
@@ -35,12 +39,8 @@ export const actions = {
     }
   },
   update: async ({ dispatch }, { user }) => {
-    try {
-      await ContactsAPI.update(user);
-      dispatch('get');
-    } catch (error) {
-      // Ignore error
-    }
+    await ContactsAPI.update(user);
+    dispatch('get');
   },
   setUser: async ({ dispatch }, { identifier, user: userObject }) => {
     try {
@@ -91,14 +91,24 @@ export const actions = {
     try {
       await ContactsAPI.setCustomAttributes(customAttributes);
     } catch (error) {
-      // Ignore error
+      const data = parseErrorData(error);
+      sendMessage({
+        event: 'error',
+        errorType: SET_CUSTOM_ATTRIBUTES_ERROR,
+        data,
+      });
     }
   },
   deleteCustomAttribute: async (_, customAttribute) => {
     try {
       await ContactsAPI.deleteCustomAttribute(customAttribute);
     } catch (error) {
-      // Ignore error
+      const data = parseErrorData(error);
+      sendMessage({
+        event: 'error',
+        errorType: DELETE_CUSTOM_ATTRIBUTE_ERROR,
+        data,
+      });
     }
   },
 };

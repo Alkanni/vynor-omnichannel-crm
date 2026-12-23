@@ -1,5 +1,7 @@
 import { shallowMount, flushPromises } from '@vue/test-utils';
 import { createStore } from 'vuex';
+import { emitter } from 'shared/helpers/mitt';
+import { BUS_EVENTS } from 'shared/constants/busEvents';
 import PreChatFormView from '../PreChatForm.vue';
 
 global.chatwootWebChannel = {
@@ -36,7 +38,9 @@ describe('PreChatForm view', () => {
   });
 
   const mountView = () =>
-    shallowMount(PreChatFormView, { global: { plugins: [store] } });
+    shallowMount(PreChatFormView, {
+      global: { plugins: [store], mocks: { $t: key => key } },
+    });
 
   it('sends contact custom attributes with the conversation create request', async () => {
     const wrapper = mountView();
@@ -85,5 +89,31 @@ describe('PreChatForm view', () => {
     });
     expect(createConversation).not.toHaveBeenCalled();
     expect(setCustomAttributes).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['the conversation', {}, () => createConversation],
+    [
+      'the campaign contact update',
+      { activeCampaignId: 42 },
+      () => updateContact,
+    ],
+  ])('shows an error when %s is rejected', async (_, extraValues, action) => {
+    action().mockRejectedValue(new Error('Too many requests'));
+    const emit = vi.spyOn(emitter, 'emit');
+    const wrapper = mountView();
+
+    wrapper.vm.onSubmit({
+      fullName: 'John',
+      emailAddress: 'john@example.com',
+      message: 'hey',
+      ...extraValues,
+    });
+    await flushPromises();
+
+    expect(emit).toHaveBeenCalledWith(BUS_EVENTS.SHOW_ALERT, {
+      message: 'PRE_CHAT_FORM.SUBMIT_ERROR',
+    });
+    emit.mockRestore();
   });
 });

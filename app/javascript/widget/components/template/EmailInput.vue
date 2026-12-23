@@ -6,6 +6,8 @@ import { getContrastingTextColor } from '@chatwoot/utils';
 
 import FluentIcon from 'shared/components/FluentIcon/Index.vue';
 import Spinner from 'shared/components/Spinner.vue';
+import { BUS_EVENTS } from 'shared/constants/busEvents';
+import { emitter } from 'shared/helpers/mitt';
 
 export default {
   components: {
@@ -63,7 +65,9 @@ export default {
           messageId: this.messageId,
         });
       } catch (error) {
-        // Ignore error
+        emitter.emit(BUS_EVENTS.SHOW_ALERT, {
+          message: this.$t('RESPONSE_SAVE_ERROR'),
+        });
       } finally {
         this.isUpdating = false;
       }

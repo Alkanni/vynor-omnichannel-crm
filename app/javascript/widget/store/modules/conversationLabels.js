@@ -1,4 +1,10 @@
 import conversationLabels from '../../api/conversationLabels';
+import { sendMessage } from 'widget/helpers/utils';
+import { parseErrorData } from 'widget/store/modules/contacts';
+import {
+  SET_LABEL_ERROR,
+  REMOVE_LABEL_ERROR,
+} from '../../constants/errorTypes';
 
 const state = {};
 
@@ -13,7 +19,8 @@ export const actions = {
     try {
       await conversationLabels.create(label);
     } catch (error) {
-      // Ignore error
+      const data = parseErrorData(error);
+      sendMessage({ event: 'error', errorType: SET_LABEL_ERROR, data });
     }
   },
   destroy: async ({ commit, rootGetters }, label) => {
@@ -24,7 +31,8 @@ export const actions = {
     try {
       await conversationLabels.destroy(label);
     } catch (error) {
-      // Ignore error
+      const data = parseErrorData(error);
+      sendMessage({ event: 'error', errorType: REMOVE_LABEL_ERROR, data });
     }
   },
 };

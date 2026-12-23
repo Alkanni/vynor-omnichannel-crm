@@ -5,6 +5,7 @@ import PreChatForm from '../components/PreChat/Form.vue';
 import configMixin from '../mixins/configMixin';
 import { ON_CONVERSATION_CREATED } from '../constants/widgetBusEvents';
 import { emitter } from 'shared/helpers/mitt';
+import { BUS_EVENTS } from 'shared/constants/busEvents';
 
 export default {
   components: {
@@ -32,6 +33,11 @@ export default {
       // See issue: https://github.com/chatwoot/chatwoot/issues/10736
     },
 
+    showSubmitError() {
+      emitter.emit(BUS_EVENTS.SHOW_ALERT, {
+        message: this.$t('PRE_CHAT_FORM.SUBMIT_ERROR'),
+      });
+    },
     onSubmit({
       fullName,
       emailAddress,
@@ -50,25 +56,30 @@ export default {
           campaignId: activeCampaignId,
           customAttributes: conversationCustomAttributes,
         });
-        this.$store.dispatch('contacts/update', {
-          user: {
-            email: emailAddress,
-            name: fullName,
-            phone_number: phoneNumber,
-            custom_attributes: contactCustomAttributes,
-          },
-        });
+        this.$store
+          .dispatch('contacts/update', {
+            user: {
+              email: emailAddress,
+              name: fullName,
+              phone_number: phoneNumber,
+              custom_attributes: contactCustomAttributes,
+            },
+          })
+          .catch(this.showSubmitError);
       } else {
         this.clearConversations();
         this.clearConversationAttributes();
-        this.$store.dispatch('conversation/createConversation', {
-          fullName: fullName,
-          emailAddress: emailAddress,
-          message: message,
-          phoneNumber: phoneNumber,
-          customAttributes: conversationCustomAttributes,
-          contactCustomAttributes: contactCustomAttributes,
-        });
+        // On failure the form stays filled in, so the visitor can submit it again.
+        this.$store
+          .dispatch('conversation/createConversation', {
+            fullName: fullName,
+            emailAddress: emailAddress,
+            message: message,
+            phoneNumber: phoneNumber,
+            customAttributes: conversationCustomAttributes,
+            contactCustomAttributes: contactCustomAttributes,
+          })
+          .catch(this.showSubmitError);
       }
     },
   },
