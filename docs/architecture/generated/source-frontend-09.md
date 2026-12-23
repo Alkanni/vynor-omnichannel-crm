@@ -5,16 +5,6 @@ Ruby entries are lexical class/module and method declarations (including private
 
 | Source | Declarations / navigation |
 |---|---|
-| [app/javascript/dashboard/i18n/locale/tr/contact.json](../../../app/javascript/dashboard/i18n/locale/tr/contact.json) | File inventory; see source |
-| [app/javascript/dashboard/i18n/locale/tr/contactFilters.json](../../../app/javascript/dashboard/i18n/locale/tr/contactFilters.json) | File inventory; see source |
-| [app/javascript/dashboard/i18n/locale/tr/contentTemplates.json](../../../app/javascript/dashboard/i18n/locale/tr/contentTemplates.json) | File inventory; see source |
-| [app/javascript/dashboard/i18n/locale/tr/conversation.json](../../../app/javascript/dashboard/i18n/locale/tr/conversation.json) | File inventory; see source |
-| [app/javascript/dashboard/i18n/locale/tr/csatMgmt.json](../../../app/javascript/dashboard/i18n/locale/tr/csatMgmt.json) | File inventory; see source |
-| [app/javascript/dashboard/i18n/locale/tr/customRole.json](../../../app/javascript/dashboard/i18n/locale/tr/customRole.json) | File inventory; see source |
-| [app/javascript/dashboard/i18n/locale/tr/datePicker.json](../../../app/javascript/dashboard/i18n/locale/tr/datePicker.json) | File inventory; see source |
-| [app/javascript/dashboard/i18n/locale/tr/emoji.json](../../../app/javascript/dashboard/i18n/locale/tr/emoji.json) | File inventory; see source |
-| [app/javascript/dashboard/i18n/locale/tr/general.json](../../../app/javascript/dashboard/i18n/locale/tr/general.json) | File inventory; see source |
-| [app/javascript/dashboard/i18n/locale/tr/generalSettings.json](../../../app/javascript/dashboard/i18n/locale/tr/generalSettings.json) | File inventory; see source |
 | [app/javascript/dashboard/i18n/locale/tr/helpCenter.json](../../../app/javascript/dashboard/i18n/locale/tr/helpCenter.json) | File inventory; see source |
 | [app/javascript/dashboard/i18n/locale/tr/inbox.json](../../../app/javascript/dashboard/i18n/locale/tr/inbox.json) | File inventory; see source |
 | [app/javascript/dashboard/i18n/locale/tr/inboxMgmt.json](../../../app/javascript/dashboard/i18n/locale/tr/inboxMgmt.json) | File inventory; see source |
@@ -405,3 +395,13 @@ Ruby entries are lexical class/module and method declarations (including private
 | [app/javascript/dashboard/modules/search/components/SearchContactAgentSelector.vue](../../../app/javascript/dashboard/modules/search/components/SearchContactAgentSelector.vue) | File inventory; see source |
 | [app/javascript/dashboard/modules/search/components/SearchDateRangeSelector.vue](../../../app/javascript/dashboard/modules/search/components/SearchDateRangeSelector.vue) | File inventory; see source |
 | [app/javascript/dashboard/modules/search/components/SearchFilters.vue](../../../app/javascript/dashboard/modules/search/components/SearchFilters.vue) | File inventory; see source |
+| [app/javascript/dashboard/modules/search/components/SearchHeader.vue](../../../app/javascript/dashboard/modules/search/components/SearchHeader.vue) | File inventory; see source |
+| [app/javascript/dashboard/modules/search/components/SearchInboxSelector.vue](../../../app/javascript/dashboard/modules/search/components/SearchInboxSelector.vue) | File inventory; see source |
+| [app/javascript/dashboard/modules/search/components/SearchInput.vue](../../../app/javascript/dashboard/modules/search/components/SearchInput.vue) | File inventory; see source |
+| [app/javascript/dashboard/modules/search/components/SearchResultArticleItem.vue](../../../app/javascript/dashboard/modules/search/components/SearchResultArticleItem.vue) | File inventory; see source |
+| [app/javascript/dashboard/modules/search/components/SearchResultArticlesList.vue](../../../app/javascript/dashboard/modules/search/components/SearchResultArticlesList.vue) | File inventory; see source |
+| [app/javascript/dashboard/modules/search/components/SearchResultContactItem.vue](../../../app/javascript/dashboard/modules/search/components/SearchResultContactItem.vue) | File inventory; see source |
+| [app/javascript/dashboard/modules/search/components/SearchResultContactsList.vue](../../../app/javascript/dashboard/modules/search/components/SearchResultContactsList.vue) | File inventory; see source |
+| [app/javascript/dashboard/modules/search/components/SearchResultConversationItem.vue](../../../app/javascript/dashboard/modules/search/components/SearchResultConversationItem.vue) | File inventory; see source |
+| [app/javascript/dashboard/modules/search/components/SearchResultConversationsList.vue](../../../app/javascript/dashboard/modules/search/components/SearchResultConversationsList.vue) | File inventory; see source |
+| [app/javascript/dashboard/modules/search/components/SearchResultMessageItem.vue](../../../app/javascript/dashboard/modules/search/components/SearchResultMessageItem.vue) | File inventory; see source |

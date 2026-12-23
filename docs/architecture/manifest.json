@@ -51,10 +51,10 @@
         "access.md",
         "runtime.md"
       ],
-      "review_note": "Reviewed #392: removed the never-dispatched conversations action getInboxCaptainAssistantById, ConversationApi.getInboxAssistant and the SET_INBOX_CAPTAIN_ASSISTANT mutation; copilotAssistant state and its getter stay (CopilotContainer reads them; they were never set before either). The cloud-only portals sslStatus call is unchanged (runs only when isOnChatwootCloud). domains.md, access.md and runtime.md stay valid.",
-      "reviewed_commit": "db126b3c089b3ec89c3b435b9cd0a12b9e3e4fb8",
-      "source_count": 4633,
-      "source_sha256": "29e3c738363216bf940f14da21169d989e52a47c91e75f43ec38fe7ca7f0a71c"
+      "review_note": "Reviewed #392 after merging main a42bb78b0a (#391): removed the never-dispatched conversations action getInboxCaptainAssistantById, ConversationApi.getInboxAssistant and the SET_INBOX_CAPTAIN_ASSISTANT mutation; copilotAssistant state and getter stay (CopilotContainer reads them). The cloud-only portals sslStatus call is unchanged. domains.md, access.md and runtime.md stay valid.",
+      "reviewed_commit": "3c1b65a1217e17835deba725d6c71e7157b4d721",
+      "source_count": 4623,
+      "source_sha256": "da204549a3b452f963a91004ddbde51044b382d7d53a0a3f214de0d1f851c7e0"
     },
     "identity": {
       "documents": [
@@ -62,10 +62,10 @@
         "access.md",
         "flows.md"
       ],
-      "review_note": "Reviewed #392: Api::V1::Accounts::PortalsController#archive (update(archive: true) on a column named archived, no PortalPolicy rule, no caller) removed; portal routes no longer expose archive or ssl_status. Archiving remains through PUT portals/:id with archived under the existing update policy. domains.md, access.md and flows.md stay valid.",
-      "reviewed_commit": "db126b3c089b3ec89c3b435b9cd0a12b9e3e4fb8",
-      "source_count": 404,
-      "source_sha256": "fac7e033ff5d9242828a14de26e4812579fdadd29fa302ccedf51bec4eb8e2e5"
+      "review_note": "Reviewed #392 after merging main a42bb78b0a (#391): Api::V1::Accounts::PortalsController#archive (update(archive: true) on a column named archived, no PortalPolicy rule, no caller) removed; portal routes no longer expose archive or ssl_status. Archiving remains through PUT portals/:id with archived. domains.md, access.md and flows.md stay valid.",
+      "reviewed_commit": "3c1b65a1217e17835deba725d6c71e7157b4d721",
+      "source_count": 403,
+      "source_sha256": "b74d6ed21a4c834e14e437d01f7e71b932c3073742b329beba9d1b543bdfd282"
     },
     "messaging": {
       "documents": [
@@ -74,10 +74,10 @@
         "code-map.md",
         "access.md"
       ],
-      "review_note": "Reviewed #388: app/views/layouts/_portal_scripts.html.erb passes errorPlaceholder in portalConfig.searchTranslations for the public portal search. No change to messaging domains, flows, code map or access; the help center portal search endpoint and its controller are unchanged.",
-      "reviewed_commit": "78ce88e85caf1b0c3e787c7896073abd52233c02",
-      "source_count": 1083,
-      "source_sha256": "f7202930cd42ecd920884bbeca489fda247685c7fe1837f3ad098fa49ca99ff4"
+      "review_note": "Reviewed #391: removed YearInReviewBuilder and its spec together with the year_in_review endpoint (no other caller). No messaging domain, flow, code-map or access change.",
+      "reviewed_commit": "df7ca8bd85c5918916d68eaa8a143daa6352e489",
+      "source_count": 1082,
+      "source_sha256": "663f11f633a698383719b42382fc2e2bce5ea00de86b708fe8e820a6db38eee1"
     },
     "runtime": {
       "documents": [
@@ -85,10 +85,10 @@
         "runtime.md",
         "maintenance.md"
       ],
-      "review_note": "Reviewed #392: config/routes.rb now declares only actions the controllers define (23 routes removed: conversations inbox_assistant, assignment policy inbox create/destroy, integration hook show, portal ssl_status and archive, public inbox index/create/update/destroy, and new/edit routes); spec/routing/api_routes_spec.rb guards it. README.md, runtime.md and maintenance.md stay valid.",
-      "reviewed_commit": "db126b3c089b3ec89c3b435b9cd0a12b9e3e4fb8",
+      "review_note": "Reviewed #392 after merging main a42bb78b0a (#391 already dropped year_in_review): config/routes.rb declares only actions the controllers define (23 routes removed: conversations inbox_assistant, assignment policy inbox create/destroy, integration hook show, portal ssl_status and archive, public inbox index/create/update/destroy, new/edit routes); spec/routing/api_routes_spec.rb guards it. README.md, runtime.md and maintenance.md stay valid.",
+      "reviewed_commit": "3c1b65a1217e17835deba725d6c71e7157b4d721",
       "source_count": 423,
-      "source_sha256": "830351bad05a4cfe25955d60fe39d3665755d5cdca64a16968cb78d063e6013e"
+      "source_sha256": "76c0cf4d3a6a972380853bf8e32f1b84a4a824ce031b045ca231ce3a8aeef7c2"
     }
   },
   "version": 1

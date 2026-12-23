@@ -4,12 +4,12 @@ Mechanical inventory, not a claim that every function was behaviorally verified.
 
 | Review group | Source files | Catalog |
 |---|---:|---|
-| identity | 404 | [Source catalog](source-identity.md) |
+| identity | 403 | [Source catalog](source-identity.md) |
 | ai | 79 | [Source catalog](source-ai.md) |
 | bookings | 13 | [Source catalog](source-bookings.md) |
 | catalog | 40 | [Source catalog](source-catalog.md) |
-| messaging | 1083 | [Source catalog](source-messaging.md) |
-| frontend | 4633 | [Source catalog](source-frontend.md) |
+| messaging | 1082 | [Source catalog](source-messaging.md) |
+| frontend | 4623 | [Source catalog](source-frontend.md) |
 | data | 229 | [Source catalog](source-data.md) |
 | runtime | 423 | [Source catalog](source-runtime.md) |
 

@@ -5,16 +5,6 @@ Ruby entries are lexical class/module and method declarations (including private
 
 | Source | Declarations / navigation |
 |---|---|
-| [app/javascript/dashboard/routes/dashboard/settings/profile/MfaManagementActions.vue](../../../app/javascript/dashboard/routes/dashboard/settings/profile/MfaManagementActions.vue) | File inventory; see source |
-| [app/javascript/dashboard/routes/dashboard/settings/profile/MfaSettings.vue](../../../app/javascript/dashboard/routes/dashboard/settings/profile/MfaSettings.vue) | File inventory; see source |
-| [app/javascript/dashboard/routes/dashboard/settings/profile/MfaSettingsCard.vue](../../../app/javascript/dashboard/routes/dashboard/settings/profile/MfaSettingsCard.vue) | File inventory; see source |
-| [app/javascript/dashboard/routes/dashboard/settings/profile/MfaSetupWizard.vue](../../../app/javascript/dashboard/routes/dashboard/settings/profile/MfaSetupWizard.vue) | File inventory; see source |
-| [app/javascript/dashboard/routes/dashboard/settings/profile/MfaStatusCard.vue](../../../app/javascript/dashboard/routes/dashboard/settings/profile/MfaStatusCard.vue) | File inventory; see source |
-| [app/javascript/dashboard/routes/dashboard/settings/profile/NotificationCheckBox.vue](../../../app/javascript/dashboard/routes/dashboard/settings/profile/NotificationCheckBox.vue) | File inventory; see source |
-| [app/javascript/dashboard/routes/dashboard/settings/profile/NotificationPreferences.vue](../../../app/javascript/dashboard/routes/dashboard/settings/profile/NotificationPreferences.vue) | File inventory; see source |
-| [app/javascript/dashboard/routes/dashboard/settings/profile/UserBasicDetails.vue](../../../app/javascript/dashboard/routes/dashboard/settings/profile/UserBasicDetails.vue) | File inventory; see source |
-| [app/javascript/dashboard/routes/dashboard/settings/profile/UserLanguageSelect.vue](../../../app/javascript/dashboard/routes/dashboard/settings/profile/UserLanguageSelect.vue) | File inventory; see source |
-| [app/javascript/dashboard/routes/dashboard/settings/profile/UserProfilePicture.vue](../../../app/javascript/dashboard/routes/dashboard/settings/profile/UserProfilePicture.vue) | File inventory; see source |
 | [app/javascript/dashboard/routes/dashboard/settings/profile/Wrapper.vue](../../../app/javascript/dashboard/routes/dashboard/settings/profile/Wrapper.vue) | File inventory; see source |
 | [app/javascript/dashboard/routes/dashboard/settings/profile/constants.js](../../../app/javascript/dashboard/routes/dashboard/settings/profile/constants.js) | File inventory; see source |
 | [app/javascript/dashboard/routes/dashboard/settings/profile/profile.routes.js](../../../app/javascript/dashboard/routes/dashboard/settings/profile/profile.routes.js) | File inventory; see source |
@@ -405,3 +395,13 @@ Ruby entries are lexical class/module and method declarations (including private
 | [app/javascript/survey/i18n/locale/es.json](../../../app/javascript/survey/i18n/locale/es.json) | File inventory; see source |
 | [app/javascript/survey/i18n/locale/et.json](../../../app/javascript/survey/i18n/locale/et.json) | File inventory; see source |
 | [app/javascript/survey/i18n/locale/fa.json](../../../app/javascript/survey/i18n/locale/fa.json) | File inventory; see source |
+| [app/javascript/survey/i18n/locale/fi.json](../../../app/javascript/survey/i18n/locale/fi.json) | File inventory; see source |
+| [app/javascript/survey/i18n/locale/fr.json](../../../app/javascript/survey/i18n/locale/fr.json) | File inventory; see source |
+| [app/javascript/survey/i18n/locale/he.json](../../../app/javascript/survey/i18n/locale/he.json) | File inventory; see source |
+| [app/javascript/survey/i18n/locale/hi.json](../../../app/javascript/survey/i18n/locale/hi.json) | File inventory; see source |
+| [app/javascript/survey/i18n/locale/hr.json](../../../app/javascript/survey/i18n/locale/hr.json) | File inventory; see source |
+| [app/javascript/survey/i18n/locale/hu.json](../../../app/javascript/survey/i18n/locale/hu.json) | File inventory; see source |
+| [app/javascript/survey/i18n/locale/hy.json](../../../app/javascript/survey/i18n/locale/hy.json) | File inventory; see source |
+| [app/javascript/survey/i18n/locale/id.json](../../../app/javascript/survey/i18n/locale/id.json) | File inventory; see source |
+| [app/javascript/survey/i18n/locale/is.json](../../../app/javascript/survey/i18n/locale/is.json) | File inventory; see source |
+| [app/javascript/survey/i18n/locale/it.json](../../../app/javascript/survey/i18n/locale/it.json) | File inventory; see source |

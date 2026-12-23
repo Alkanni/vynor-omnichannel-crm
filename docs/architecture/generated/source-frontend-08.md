@@ -5,16 +5,6 @@ Ruby entries are lexical class/module and method declarations (including private
 
 | Source | Declarations / navigation |
 |---|---|
-| [app/javascript/dashboard/i18n/locale/sh/whatsappTemplateMgmt.json](../../../app/javascript/dashboard/i18n/locale/sh/whatsappTemplateMgmt.json) | File inventory; see source |
-| [app/javascript/dashboard/i18n/locale/sh/whatsappTemplates.json](../../../app/javascript/dashboard/i18n/locale/sh/whatsappTemplates.json) | File inventory; see source |
-| [app/javascript/dashboard/i18n/locale/sh/yearInReview.json](../../../app/javascript/dashboard/i18n/locale/sh/yearInReview.json) | File inventory; see source |
-| [app/javascript/dashboard/i18n/locale/sk/advancedFilters.json](../../../app/javascript/dashboard/i18n/locale/sk/advancedFilters.json) | File inventory; see source |
-| [app/javascript/dashboard/i18n/locale/sk/agentBots.json](../../../app/javascript/dashboard/i18n/locale/sk/agentBots.json) | File inventory; see source |
-| [app/javascript/dashboard/i18n/locale/sk/agentMgmt.json](../../../app/javascript/dashboard/i18n/locale/sk/agentMgmt.json) | File inventory; see source |
-| [app/javascript/dashboard/i18n/locale/sk/attributesMgmt.json](../../../app/javascript/dashboard/i18n/locale/sk/attributesMgmt.json) | File inventory; see source |
-| [app/javascript/dashboard/i18n/locale/sk/auditLogs.json](../../../app/javascript/dashboard/i18n/locale/sk/auditLogs.json) | File inventory; see source |
-| [app/javascript/dashboard/i18n/locale/sk/automation.json](../../../app/javascript/dashboard/i18n/locale/sk/automation.json) | File inventory; see source |
-| [app/javascript/dashboard/i18n/locale/sk/bulkActions.json](../../../app/javascript/dashboard/i18n/locale/sk/bulkActions.json) | File inventory; see source |
 | [app/javascript/dashboard/i18n/locale/sk/calls.json](../../../app/javascript/dashboard/i18n/locale/sk/calls.json) | File inventory; see source |
 | [app/javascript/dashboard/i18n/locale/sk/campaign.json](../../../app/javascript/dashboard/i18n/locale/sk/campaign.json) | File inventory; see source |
 | [app/javascript/dashboard/i18n/locale/sk/cannedMgmt.json](../../../app/javascript/dashboard/i18n/locale/sk/cannedMgmt.json) | File inventory; see source |
@@ -405,3 +395,13 @@ Ruby entries are lexical class/module and method declarations (including private
 | [app/javascript/dashboard/i18n/locale/tr/chatlist.json](../../../app/javascript/dashboard/i18n/locale/tr/chatlist.json) | File inventory; see source |
 | [app/javascript/dashboard/i18n/locale/tr/companies.json](../../../app/javascript/dashboard/i18n/locale/tr/companies.json) | File inventory; see source |
 | [app/javascript/dashboard/i18n/locale/tr/components.json](../../../app/javascript/dashboard/i18n/locale/tr/components.json) | File inventory; see source |
+| [app/javascript/dashboard/i18n/locale/tr/contact.json](../../../app/javascript/dashboard/i18n/locale/tr/contact.json) | File inventory; see source |
+| [app/javascript/dashboard/i18n/locale/tr/contactFilters.json](../../../app/javascript/dashboard/i18n/locale/tr/contactFilters.json) | File inventory; see source |
+| [app/javascript/dashboard/i18n/locale/tr/contentTemplates.json](../../../app/javascript/dashboard/i18n/locale/tr/contentTemplates.json) | File inventory; see source |
+| [app/javascript/dashboard/i18n/locale/tr/conversation.json](../../../app/javascript/dashboard/i18n/locale/tr/conversation.json) | File inventory; see source |
+| [app/javascript/dashboard/i18n/locale/tr/csatMgmt.json](../../../app/javascript/dashboard/i18n/locale/tr/csatMgmt.json) | File inventory; see source |
+| [app/javascript/dashboard/i18n/locale/tr/customRole.json](../../../app/javascript/dashboard/i18n/locale/tr/customRole.json) | File inventory; see source |
+| [app/javascript/dashboard/i18n/locale/tr/datePicker.json](../../../app/javascript/dashboard/i18n/locale/tr/datePicker.json) | File inventory; see source |
+| [app/javascript/dashboard/i18n/locale/tr/emoji.json](../../../app/javascript/dashboard/i18n/locale/tr/emoji.json) | File inventory; see source |
+| [app/javascript/dashboard/i18n/locale/tr/general.json](../../../app/javascript/dashboard/i18n/locale/tr/general.json) | File inventory; see source |
+| [app/javascript/dashboard/i18n/locale/tr/generalSettings.json](../../../app/javascript/dashboard/i18n/locale/tr/generalSettings.json) | File inventory; see source |
