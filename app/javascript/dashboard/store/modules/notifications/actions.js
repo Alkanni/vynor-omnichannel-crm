@@ -35,14 +35,18 @@ export const actions = {
       commit(types.SET_NOTIFICATIONS_UI_FLAG, { isUpdatingUnreadCount: false });
     }
   },
-  read: async (
-    { commit },
-    { id, primaryActorType, primaryActorId, unreadCount }
-  ) => {
+  read: async ({ commit, state }, { id, primaryActorType, primaryActorId }) => {
+    // The badge counts notifications, so only an unread stored record lowers it.
+    const wasUnread = !state.records[id]?.read_at;
     commit(types.SET_NOTIFICATIONS_UI_FLAG, { isUpdating: true });
     try {
       await NotificationsAPI.read(primaryActorType, primaryActorId);
-      commit(types.SET_NOTIFICATIONS_UNREAD_COUNT, unreadCount - 1);
+      if (wasUnread) {
+        commit(
+          types.SET_NOTIFICATIONS_UNREAD_COUNT,
+          state.meta.unreadCount - 1
+        );
+      }
       commit(types.READ_NOTIFICATION, { id, read_at: new Date() });
     } finally {
       commit(types.SET_NOTIFICATIONS_UI_FLAG, { isUpdating: false });
@@ -70,15 +74,16 @@ export const actions = {
     }
   },
 
-  delete: async ({ commit, state }, { notification, count, unreadCount }) => {
+  delete: async ({ commit, state }, { notification }) => {
     // Callers pass camelCased or raw notifications, so read the stored record.
     const wasUnread = !state.records[notification.id]?.read_at;
     commit(types.SET_NOTIFICATIONS_UI_FLAG, { isDeleting: true });
     try {
       await NotificationsAPI.delete(notification.id);
+      const { count, unreadCount } = state.meta;
       commit(types.DELETE_NOTIFICATION, {
         notification,
-        count,
+        count: Math.max(count - 1, 0),
         unread_count: wasUnread ? Math.max(unreadCount - 1, 0) : unreadCount,
       });
     } finally {
