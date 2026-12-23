@@ -62,10 +62,10 @@
         "access.md",
         "flows.md"
       ],
-      "review_note": "Reviewed #392 after merging main a42bb78b0a (#391): Api::V1::Accounts::PortalsController#archive (update(archive: true) on a column named archived, no PortalPolicy rule, no caller) removed; portal routes no longer expose archive or ssl_status. Archiving remains through PUT portals/:id with archived. domains.md, access.md and flows.md stay valid.",
-      "reviewed_commit": "3c1b65a1217e17835deba725d6c71e7157b4d721",
+      "review_note": "Reviewed #396: Api::V1::Accounts::Contacts::NotesController merges user_id only on create; update keeps the note author. No authorization or route change (notes stay under the contact scope and the existing account access); domains.md, access.md and flows.md stay valid.",
+      "reviewed_commit": "8f3c494ff463f2306d051003ac74fd59f7feaf30",
       "source_count": 403,
-      "source_sha256": "b74d6ed21a4c834e14e437d01f7e71b932c3073742b329beba9d1b543bdfd282"
+      "source_sha256": "0fda7d4a750942bba81567f4824b93439d3efcb9d2ff6c9332d71b9a1026b2fd"
     },
     "messaging": {
       "documents": [
