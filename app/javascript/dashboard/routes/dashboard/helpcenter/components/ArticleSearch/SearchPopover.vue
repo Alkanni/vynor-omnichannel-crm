@@ -28,6 +28,7 @@ export default {
     return {
       searchQuery: '',
       isLoading: false,
+      hasError: false,
       searchResults: [],
       activeId: '',
       debounceSearch: () => {},
@@ -101,6 +102,7 @@ export default {
       try {
         const sort = query ? '' : 'views';
         this.isLoading = true;
+        this.hasError = false;
         this.searchResults = [];
         const { data } = await ArticlesAPI.searchArticles({
           portalSlug: this.selectedPortalSlug,
@@ -110,7 +112,7 @@ export default {
         this.searchResults = data.payload;
         this.isLoading = true;
       } catch (error) {
-        // Show something wrong message
+        this.hasError = true;
       } finally {
         this.isLoading = false;
       }
@@ -156,10 +158,12 @@ export default {
         v-else
         :search-query="searchQuery"
         :is-loading="isLoading"
+        :has-error="hasError"
         :portal-slug="selectedPortalSlug"
         :articles="searchResultsWithUrl"
         @preview="handlePreview"
         @insert="onInsert"
+        @retry="fetchArticlesByQuery(searchQuery)"
       />
     </div>
   </div>

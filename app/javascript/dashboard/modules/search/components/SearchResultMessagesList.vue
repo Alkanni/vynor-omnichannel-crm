@@ -23,7 +23,13 @@ defineProps({
     type: Boolean,
     default: true,
   },
+  hasError: {
+    type: Boolean,
+    default: false,
+  },
 });
+
+defineEmits(['retry']);
 const { t } = useI18n();
 
 const accountId = useMapGetter('getCurrentAccountId');
@@ -42,6 +48,8 @@ const getName = message => {
     :query="query"
     :show-title="showTitle"
     :is-fetching="isFetching"
+    :has-error="hasError"
+    @retry="$emit('retry')"
   >
     <ul v-if="messages.length" class="space-y-3 list-none">
       <li v-for="message in messages" :key="message.id">

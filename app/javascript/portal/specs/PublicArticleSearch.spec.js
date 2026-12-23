@@ -14,7 +14,7 @@ describe('PublicArticleSearch', () => {
   const SearchSuggestionsStub = {
     name: 'SearchSuggestions',
     template: '<div />',
-    props: ['searchTerm'],
+    props: ['searchTerm', 'items', 'hasError', 'errorPlaceholder'],
   };
 
   beforeEach(() => {
@@ -23,7 +23,9 @@ describe('PublicArticleSearch', () => {
     window.portalConfig = {
       portalSlug: 'test-portal',
       localeCode: 'en',
-      searchTranslations: {},
+      searchTranslations: {
+        errorPlaceholder: 'Could not load search results.',
+      },
     };
   });
 
@@ -86,5 +88,30 @@ describe('PublicArticleSearch', () => {
     expect(
       wrapper.findComponent(SearchSuggestionsStub).props('searchTerm')
     ).toBe('chatwoot');
+  });
+
+  it('tells the visitor when the search fails, and clears that on the next search', async () => {
+    ArticlesAPI.searchArticles.mockRejectedValueOnce(new Error('Network'));
+    const wrapper = buildWrapper();
+
+    wrapper.vm.onUpdateSearchTerm('chatwoot');
+    vi.runAllTimers();
+    await flushPromises();
+
+    const suggestions = wrapper.findComponent(SearchSuggestionsStub);
+    expect(suggestions.props('hasError')).toBe(true);
+    expect(suggestions.props('errorPlaceholder')).toBe(
+      'Could not load search results.'
+    );
+
+    ArticlesAPI.searchArticles.mockResolvedValueOnce({
+      data: { payload: [{ id: 1 }] },
+    });
+    wrapper.vm.onUpdateSearchTerm('chatwoot docs');
+    vi.runAllTimers();
+    await flushPromises();
+
+    expect(suggestions.props('hasError')).toBe(false);
+    expect(suggestions.props('items')).toEqual([{ id: 1 }]);
   });
 });
