@@ -7,6 +7,7 @@ import { useVuelidate } from '@vuelidate/core';
 import { minValue } from '@vuelidate/validators';
 import { useAlert } from 'dashboard/composables';
 import { useConfig } from 'dashboard/composables/useConfig';
+import { useAbortableRequest } from 'dashboard/composables/useAbortableRequest';
 import SettingsFieldSection from 'dashboard/components-next/Settings/SettingsFieldSection.vue';
 import SettingsAccordion from 'dashboard/components-next/Settings/SettingsAccordion.vue';
 import NextButton from 'dashboard/components-next/button/Button.vue';
@@ -31,6 +32,9 @@ const { t } = useI18n();
 const { isEnterprise } = useConfig();
 
 const selectedAgentIds = ref([]);
+// Saving replaces the inbox members, so it waits for this inbox's list to load.
+const isAgentListLoaded = ref(false);
+const agentListRequest = useAbortableRequest();
 const isAgentListUpdating = ref(false);
 const enableAutoAssignment = ref(false);
 const maxAssignmentLimit = ref(null);
@@ -145,16 +149,18 @@ const maxAssignmentLimitErrors = computed(() => {
 });
 
 const fetchAttachedAgents = async () => {
+  selectedAgentIds.value = [];
+  isAgentListLoaded.value = false;
   try {
-    const response = await store.dispatch('inboxMembers/get', {
-      inboxId: props.inbox.id,
-    });
-    const {
-      data: { payload: inboxMembers },
-    } = response;
-    selectedAgentIds.value = inboxMembers.map(m => m.id);
+    // The API takes no signal; run() still drops a response from a superseded fetch.
+    const response = await agentListRequest.run(() =>
+      store.dispatch('inboxMembers/get', { inboxId: props.inbox.id })
+    );
+    if (!response) return;
+    selectedAgentIds.value = response.data.payload.map(m => m.id);
+    isAgentListLoaded.value = true;
   } catch (error) {
-    //  Handle error
+    useAlert(t('INBOX_MGMT.SETTINGS_POPUP.INBOX_AGENTS_LOAD_ERROR'));
   }
 };
 
@@ -389,6 +395,7 @@ onMounted(() => {
             <NextButton
               :label="$t('INBOX_MGMT.SETTINGS_POPUP.UPDATE')"
               :is-loading="isAgentListUpdating"
+              :disabled="!isAgentListLoaded"
               @click="updateAgents"
             />
           </div>
