@@ -34,6 +34,9 @@
     },
     "UNREAD_MESSAGES": "Unread Messages",
     "UNREAD_MESSAGE": "Unread Message",
+    "HISTORY_LOAD_FAILED": "Some messages in this conversation couldn't be loaded.",
+    "HISTORY_RELOAD": "Reload",
+    "LOAD_PREVIOUS_MESSAGES_FAILED": "Couldn't load earlier messages. Scroll up again to retry.",
     "CONTACT_HISTORY": {
       "OLDER": "Previous chat with this customer",
       "NEWER": "Next chat with this customer"
@@ -247,6 +250,8 @@
       "RESOLVED": "Mark as resolved",
       "MARK_AS_UNREAD": "Mark as unread",
       "MARK_AS_READ": "Mark as read",
+      "MARK_AS_UNREAD_FAILED": "Couldn't mark the conversation as unread. Please try again.",
+      "MARK_AS_READ_FAILED": "Couldn't mark the conversation as read. Please try again.",
       "REOPEN": "Reopen conversation",
       "SNOOZE": {
         "TITLE": "Snooze",

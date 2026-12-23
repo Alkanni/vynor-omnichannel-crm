@@ -798,7 +798,7 @@ async function markAsUnread(conversationId) {
     });
     redirectToConversationList();
   } catch (error) {
-    // Ignore error
+    useAlert(t('CONVERSATION.CARD_CONTEXT_MENU.MARK_AS_UNREAD_FAILED'));
   }
 }
 async function markAsRead(conversationId) {
@@ -807,7 +807,7 @@ async function markAsRead(conversationId) {
       id: conversationId,
     });
   } catch (error) {
-    // Ignore error
+    useAlert(t('CONVERSATION.CARD_CONTEXT_MENU.MARK_AS_READ_FAILED'));
   }
 }
 

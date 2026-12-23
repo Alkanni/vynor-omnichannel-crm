@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { flushPromises } from '@vue/test-utils';
 import { createStore } from 'vuex';
 import { mutations } from '../../conversations';
 import conversationMetadata from '../../conversationMetadata';
@@ -6,6 +7,7 @@ import actions, {
   hasMessageFailedWithExternalError,
 } from '../../conversations/actions';
 import types from '../../../mutation-types';
+import commonHelpers from '../../../../helper/commons';
 const dataToSend = {
   page: 1,
   queryData: {
@@ -129,6 +131,7 @@ describe('#actions', () => {
       await store.dispatch('setActiveChat', { data: conversationA });
 
       expect(conversationA.dataFetched).toBeUndefined();
+      expect(conversationA.historyLoadFailed).toBe(true);
       expect(conversationA.messages).toEqual([{ id: 100 }]);
       expect(conversationA.allMessagesLoaded).toBe(false);
 
@@ -140,6 +143,7 @@ describe('#actions', () => {
       expect(axios.get).toHaveBeenCalledTimes(2);
       expect(conversationA.messages).toEqual([{ id: 99 }, { id: 100 }]);
       expect(conversationA.dataFetched).toBe(true);
+      expect(conversationA.historyLoadFailed).toBe(false);
     });
 
     it.each(['before', 'after'])(
@@ -509,9 +513,12 @@ describe('#actions', () => {
         [types.UPDATE_MESSAGE_UNREAD_COUNT, { id: 1, lastSeen }],
       ]);
     });
-    it('sends correct mutations if api is unsuccessful', async () => {
+    it('rejects without mutations if api is unsuccessful', async () => {
       axios.post.mockRejectedValue({ message: 'Incorrect header' });
-      await actions.markMessagesRead({ commit }, { id: 1 });
+      await expect(
+        actions.markMessagesRead({ commit }, { id: 1 })
+      ).rejects.toEqual({ message: 'Incorrect header' });
+      vi.runAllTimers();
       expect(commit.mock.calls).toEqual([]);
     });
   });
@@ -987,10 +994,11 @@ describe('#addMentions', () => {
         },
       },
     });
+    const localDispatch = vi.fn().mockResolvedValue();
     await actions.syncActiveConversationMessages(
       {
         commit,
-        dispatch,
+        dispatch: localDispatch,
         state: {
           allConversations: conversations,
           syncConversationsMessages: {
@@ -1001,6 +1009,7 @@ describe('#addMentions', () => {
       { conversationId: 1 }
     );
     expect(commit.mock.calls).toEqual([
+      [types.SET_CHAT_MESSAGE_SYNC_FAILED, { id: 1, failed: false }],
       [
         'conversationMetadata/SET_CONVERSATION_METADATA',
         {
@@ -1025,6 +1034,89 @@ describe('#addMentions', () => {
         { conversationId: 1, messageId: null },
       ],
     ]);
+    expect(localDispatch).toHaveBeenCalledWith(
+      'markMessagesRead',
+      { id: 1 },
+      { root: true }
+    );
+  });
+
+  describe('#syncActiveConversationMessages failures', () => {
+    const syncState = () => ({
+      allConversations: [{ id: 1, messages: [{ id: 1, content: 'Hello' }] }],
+      syncConversationsMessages: { 1: 1 },
+    });
+
+    it('flags the conversation and keeps the sync marker when the request fails', async () => {
+      const localDispatch = vi.fn();
+      axios.get.mockRejectedValue(new Error('Network error'));
+
+      await actions.syncActiveConversationMessages(
+        { commit, dispatch: localDispatch, state: syncState() },
+        { conversationId: 1 }
+      );
+
+      expect(commit.mock.calls).toEqual([
+        [types.SET_CHAT_MESSAGE_SYNC_FAILED, { id: 1, failed: false }],
+        [types.SET_CHAT_MESSAGE_SYNC_FAILED, { id: 1, failed: true }],
+      ]);
+      expect(localDispatch).not.toHaveBeenCalled();
+    });
+
+    it('does not flag the sync when only the read receipt fails', async () => {
+      const localDispatch = vi.fn().mockRejectedValue(new Error('read'));
+      axios.get.mockResolvedValue({
+        data: { payload: [{ id: 2, content: 'Welcome' }], meta: {} },
+      });
+
+      await actions.syncActiveConversationMessages(
+        { commit, dispatch: localDispatch, state: syncState() },
+        { conversationId: 1 }
+      );
+      await flushPromises();
+
+      expect(commit).not.toHaveBeenCalledWith(
+        types.SET_CHAT_MESSAGE_SYNC_FAILED,
+        { id: 1, failed: true }
+      );
+      expect(commit).toHaveBeenCalledWith(
+        types.SET_LAST_MESSAGE_ID_IN_SYNC_CONVERSATION,
+        { conversationId: 1, messageId: null }
+      );
+    });
+  });
+
+  describe('#setConversationLastMessageId', () => {
+    // Installs Array.prototype.last, as the app does at boot.
+    beforeAll(() => commonHelpers());
+
+    it('marks the last message before a disconnect', async () => {
+      const messages = [{ id: 1 }, { id: 2 }];
+      await actions.setConversationLastMessageId(
+        { commit, state: { allConversations: [{ id: 1, messages }] } },
+        { conversationId: 1 }
+      );
+      expect(commit.mock.calls).toEqual([
+        [
+          types.SET_LAST_MESSAGE_ID_IN_SYNC_CONVERSATION,
+          { conversationId: 1, messageId: 2 },
+        ],
+      ]);
+    });
+
+    it('keeps the marker of a failed sync so the next sync still starts at the gap', async () => {
+      const messages = [{ id: 1 }, { id: 2 }];
+      await actions.setConversationLastMessageId(
+        {
+          commit,
+          state: {
+            allConversations: [{ id: 1, messages, messageSyncFailed: true }],
+          },
+        },
+        { conversationId: 1 }
+      );
+      expect(commit).not.toHaveBeenCalled();
+    });
   });
 
   describe('#fetchAllAttachments', () => {
@@ -1112,6 +1204,7 @@ describe('#addMentions', () => {
       expect(localCommit.mock.calls).toEqual([
         [types.SET_CURRENT_CHAT_WINDOW, data],
         [types.CLEAR_ALL_MESSAGES_LOADED, 42],
+        [types.SET_CHAT_HISTORY_LOAD_FAILED, { id: 42, failed: false }],
         [types.SET_CHAT_DATA_FETCHED, 42],
       ]);
       expect(localDispatch).toHaveBeenCalledWith('fetchPreviousMessages', {
@@ -1119,6 +1212,24 @@ describe('#addMentions', () => {
         before: 100,
         conversationId: 42,
       });
+    });
+
+    it('flags the history as not loaded when fetchPreviousMessages fails', async () => {
+      const localCommit = vi.fn();
+      const localDispatch = vi.fn().mockRejectedValue(new Error('Network'));
+      const data = { id: 42, messages: [{ id: 100 }] };
+
+      await actions.setActiveChat(
+        { commit: localCommit, dispatch: localDispatch },
+        { data }
+      );
+
+      expect(localCommit.mock.calls).toEqual([
+        [types.SET_CURRENT_CHAT_WINDOW, data],
+        [types.CLEAR_ALL_MESSAGES_LOADED, 42],
+        [types.SET_CHAT_HISTORY_LOAD_FAILED, { id: 42, failed: false }],
+        [types.SET_CHAT_HISTORY_LOAD_FAILED, { id: 42, failed: true }],
+      ]);
     });
 
     it('should not dispatch fetchPreviousMessages if dataFetched is already set', async () => {

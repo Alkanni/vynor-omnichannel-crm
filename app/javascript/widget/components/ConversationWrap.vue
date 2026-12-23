@@ -5,6 +5,8 @@ import DateSeparator from 'shared/components/DateSeparator.vue';
 import Spinner from 'shared/components/Spinner.vue';
 import { useDarkMode } from 'widget/composables/useDarkMode';
 import { MESSAGE_TYPE } from 'shared/constants/messages';
+import { BUS_EVENTS } from 'shared/constants/busEvents';
+import { emitter } from 'shared/helpers/mitt';
 import { mapActions, mapGetters } from 'vuex';
 
 export default {
@@ -29,6 +31,8 @@ export default {
     return {
       previousScrollHeight: 0,
       previousConversationSize: 0,
+      // Set when loading earlier messages fails; cleared once the visitor scrolls away from the top.
+      hasEarlierMessagesFailed: false,
     };
   },
   computed: {
@@ -81,17 +85,33 @@ export default {
       this.previousScrollHeight = 0;
     },
     handleScroll() {
+      if (this.$el.scrollTop >= 100) {
+        this.hasEarlierMessagesFailed = false;
+      }
       if (
         this.isFetchingList ||
         this.allMessagesLoaded ||
-        !this.conversationSize
+        !this.conversationSize ||
+        this.hasEarlierMessagesFailed
       ) {
         return;
       }
 
       if (this.$el.scrollTop < 100) {
-        this.fetchOldConversations({ before: this.earliestMessage.id });
-        this.previousScrollHeight = this.$el.scrollHeight;
+        this.fetchEarlierMessages();
+      }
+    },
+    async fetchEarlierMessages() {
+      this.previousScrollHeight = this.$el.scrollHeight;
+      try {
+        await this.fetchOldConversations({ before: this.earliestMessage.id });
+      } catch (error) {
+        this.hasEarlierMessagesFailed = true;
+        // Nothing was added, so the next scroll to bottom must not keep this offset.
+        this.previousScrollHeight = 0;
+        emitter.emit(BUS_EVENTS.SHOW_ALERT, {
+          message: this.$t('LOAD_EARLIER_MESSAGES_ERROR'),
+        });
       }
     },
   },

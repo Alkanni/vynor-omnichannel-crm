@@ -109,11 +109,17 @@ export const mutations = {
   },
 
   setLastMessageId($state) {
+    // A marker kept by a failed sync still points at the start of the missed messages.
+    if ($state.lastMessageId) return;
     const { conversations } = $state;
     const lastMessage = Object.values(conversations).pop();
     if (!lastMessage) return;
     const { id } = lastMessage;
     $state.lastMessageId = id;
+  },
+
+  clearLastMessageId($state) {
+    $state.lastMessageId = null;
   },
 
   setPendingCustomAttributes($state, data) {

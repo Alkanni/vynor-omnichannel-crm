@@ -51,10 +51,10 @@
         "access.md",
         "runtime.md"
       ],
-      "review_note": "Reviewed #363: widget conversation/createConversation, contacts/update and message/update now reject on API errors; PreChatForm, EmailInput, AgentMessageBubble and the shared CustomerSatisfaction (which also restores the unsaved rating) show a banner alert; SDK set/delete of contact and conversation custom attributes and labels post an error event with distinct errorType values; parseErrorData posts only the server error body or message (no axios config or auth header); ChatAttachment and IntegrationCard alert on failures. Pending pre-conversation attributes and labels unchanged; no backend change. Added the widget failures note to runtime.md; access.md and domains.md stay valid. Source reviewed at the rebased commits (0832eaccca).",
-      "reviewed_commit": "0832eacccaff54cef5302eca338d4e089750f95b",
+      "review_note": "Reviewed #387: conversations store flags historyLoadFailed (setActiveChat) and messageSyncFailed (syncActiveConversationMessages), kept by preserveConversationMessageState for the open conversation; setConversationLastMessageId keeps the marker of a failed sync; markMessagesRead rejects and background callers ignore it; MessagesView shows a NextBanner with Reload and alerts on a failed scroll load (retry after scrolling away); ChatList context menu read/unread alerts; widget fetchOldConversations rethrows only for paging back (ConversationWrap alerts), widget sync marker kept until a sync succeeds. runtime.md gains the Conversation history (#387) paragraph; access.md and domains.md stay valid (no route, permission or domain change).",
+      "reviewed_commit": "ed3fc8175400ba4dcab8cee065be400cf8a437d4",
       "source_count": 4633,
-      "source_sha256": "b1d1a332bb90ea75404b81551aa76968ccdae5a46bbf569989431b8e983bd905"
+      "source_sha256": "00acc67fa39a2b4dce68a9bf4d6f4a6292a73aef58cea07223509f8fcb867a71"
     },
     "identity": {
       "documents": [

@@ -234,6 +234,10 @@ const actions = {
       conversation => conversation.id === conversationId
     );
     if (!selectedChat) return;
+    commit(types.SET_CHAT_MESSAGE_SYNC_FAILED, {
+      id: conversationId,
+      failed: false,
+    });
     try {
       const { messages } = selectedChat;
       // Fetch all the messages after the last message id
@@ -264,9 +268,19 @@ const actions = {
         conversationId,
         messageId: null,
       });
-      dispatch('markMessagesRead', { id: conversationId }, { root: true });
+      // A failed read receipt is retried the next time the agent reads the conversation.
+      dispatch(
+        'markMessagesRead',
+        { id: conversationId },
+        { root: true }
+      ).catch(() => {});
     } catch (error) {
-      // Handle error
+      // Background sync stays silent: MessagesView shows a reload banner, and the
+      // kept sync marker lets the next attempt start from the same gap.
+      commit(types.SET_CHAT_MESSAGE_SYNC_FAILED, {
+        id: conversationId,
+        failed: true,
+      });
     }
   },
 
@@ -278,7 +292,8 @@ const actions = {
     const selectedChat = allConversations.find(
       conversation => conversation.id === conversationId
     );
-    if (!selectedChat) return;
+    // Keep the marker of a failed sync, or the messages it missed would never be fetched.
+    if (!selectedChat || selectedChat.messageSyncFailed) return;
     const { messages } = selectedChat;
     const lastMessage = messages.last();
     if (!lastMessage) return;
@@ -293,6 +308,10 @@ const actions = {
     if (data.dataFetched === undefined) {
       // Reset only when refetching — a re-activated short conversation has no scroll to earn it back.
       commit(types.CLEAR_ALL_MESSAGES_LOADED, data.id);
+      commit(types.SET_CHAT_HISTORY_LOAD_FAILED, {
+        id: data.id,
+        failed: false,
+      });
       try {
         await dispatch('fetchPreviousMessages', {
           after,
@@ -302,7 +321,11 @@ const actions = {
         });
         commit(types.SET_CHAT_DATA_FETCHED, data.id);
       } catch (error) {
-        // Ignore error
+        // dataFetched stays unset, so reopening retries; MessagesView offers a reload meanwhile.
+        commit(types.SET_CHAT_HISTORY_LOAD_FAILED, {
+          id: data.id,
+          failed: true,
+        });
       }
     }
   },
