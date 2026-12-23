@@ -111,6 +111,22 @@ describe('AiAgentAction', () => {
     });
   });
 
+  it('reports the failure and stops loading when the status change is rejected', async () => {
+    dispatch.mockRejectedValueOnce(new Error('Forbidden'));
+    const wrapper = mountAction({
+      status: 'pending',
+      meta: { ai_agent: { ...aiAgent, active: true } },
+    });
+
+    const menu = await openMenu(wrapper);
+    menu.vm.$emit('action', { action: 'open' });
+    await flushPromises();
+
+    expect(useAlert).toHaveBeenCalledTimes(1);
+    expect(useAlert).toHaveBeenCalledWith('CONVERSATION.CHANGE_STATUS_FAILED');
+    expect(wrapper.findComponent(Button).props('isLoading')).toBe(false);
+  });
+
   it('offers a take-over while the AI keeps answering an open conversation after a handoff', async () => {
     const wrapper = mountAction({
       status: 'open',

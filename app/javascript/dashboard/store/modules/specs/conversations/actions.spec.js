@@ -201,13 +201,30 @@ describe('#actions', () => {
   });
   describe('#muteConversation', () => {
     it('sends correct actions if API is success', async () => {
-      axios.get.mockResolvedValue(null);
+      axios.post.mockResolvedValue(null);
       await actions.muteConversation({ commit }, 1);
       expect(commit.mock.calls).toEqual([[types.MUTE_CONVERSATION]]);
     });
-    it('sends correct actions if API is error', async () => {
-      axios.get.mockRejectedValue({ message: 'Incorrect header' });
-      await actions.getConversation({ commit });
+    it('rethrows without mutations if API is error', async () => {
+      axios.post.mockRejectedValue(new Error('Forbidden'));
+      await expect(actions.muteConversation({ commit }, 1)).rejects.toThrow(
+        'Forbidden'
+      );
+      expect(commit.mock.calls).toEqual([]);
+    });
+  });
+
+  describe('#unmuteConversation', () => {
+    it('sends correct actions if API is success', async () => {
+      axios.post.mockResolvedValue(null);
+      await actions.unmuteConversation({ commit }, 1);
+      expect(commit.mock.calls).toEqual([[types.UNMUTE_CONVERSATION]]);
+    });
+    it('rethrows without mutations if API is error', async () => {
+      axios.post.mockRejectedValue(new Error('Forbidden'));
+      await expect(actions.unmuteConversation({ commit }, 1)).rejects.toThrow(
+        'Forbidden'
+      );
       expect(commit.mock.calls).toEqual([]);
     });
   });
@@ -550,6 +567,14 @@ describe('#actions', () => {
         assigneeType: 'AgentBot',
       });
     });
+
+    it('rethrows without updating the assignee if API is error', async () => {
+      axios.post.mockRejectedValue(new Error('Forbidden'));
+      await expect(
+        actions.assignAgent({ dispatch }, { conversationId: 1, agentId: 1 })
+      ).rejects.toThrow('Forbidden');
+      expect(dispatch).not.toHaveBeenCalled();
+    });
   });
 
   describe('#setCurrentChatAssignee', () => {
@@ -588,16 +613,81 @@ describe('#actions', () => {
         ],
       ]);
     });
+
+    it('rethrows without changing the status if API is error', async () => {
+      axios.post.mockRejectedValue(new Error('Forbidden'));
+      await expect(
+        actions.toggleStatus({ commit }, { conversationId: 1, status: 'open' })
+      ).rejects.toThrow('Forbidden');
+      expect(commit).not.toHaveBeenCalled();
+    });
+
+    it('keeps saved custom attributes and rethrows when the status change fails', async () => {
+      axios.post
+        .mockResolvedValueOnce({ data: {} })
+        .mockRejectedValueOnce(new Error('Forbidden'));
+      await expect(
+        actions.toggleStatus(
+          { commit },
+          {
+            conversationId: 1,
+            status: 'resolved',
+            customAttributes: { reason: 'done' },
+          }
+        )
+      ).rejects.toThrow('Forbidden');
+      expect(commit.mock.calls).toEqual([
+        [
+          'UPDATE_CONVERSATION_CUSTOM_ATTRIBUTES',
+          { conversationId: 1, customAttributes: { reason: 'done' } },
+        ],
+      ]);
+    });
   });
 
   describe('#assignTeam', () => {
-    it('sends correct mutations if assignment is successful', async () => {
+    it('sets the returned team if assignment is successful', async () => {
       axios.post.mockResolvedValue({
         data: { id: 1, name: 'Team' },
       });
-      await actions.assignTeam({ commit }, { conversationId: 1, teamId: 1 });
-      expect(commit).toHaveBeenCalledTimes(0);
-      expect(commit.mock.calls).toEqual([]);
+      await actions.assignTeam({ dispatch }, { conversationId: 1, teamId: 1 });
+      expect(dispatch).toHaveBeenCalledWith('setCurrentChatTeam', {
+        team: { id: 1, name: 'Team' },
+        conversationId: 1,
+      });
+    });
+
+    it('rethrows without updating the team if API is error', async () => {
+      axios.post.mockRejectedValue(new Error('Forbidden'));
+      await expect(
+        actions.assignTeam({ dispatch }, { conversationId: 1, teamId: 1 })
+      ).rejects.toThrow('Forbidden');
+      expect(dispatch).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('#assignPriority', () => {
+    it('sets the priority if API is success', async () => {
+      axios.post.mockResolvedValue({ data: {} });
+      await actions.assignPriority(
+        { dispatch },
+        { conversationId: 1, priority: 'high' }
+      );
+      expect(dispatch).toHaveBeenCalledWith('setCurrentChatPriority', {
+        priority: 'high',
+        conversationId: 1,
+      });
+    });
+
+    it('rethrows without updating the priority if API is error', async () => {
+      axios.post.mockRejectedValue(new Error('Forbidden'));
+      await expect(
+        actions.assignPriority(
+          { dispatch },
+          { conversationId: 1, priority: 'high' }
+        )
+      ).rejects.toThrow('Forbidden');
+      expect(dispatch).not.toHaveBeenCalled();
     });
   });
 

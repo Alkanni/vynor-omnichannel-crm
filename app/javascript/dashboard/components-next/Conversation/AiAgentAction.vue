@@ -62,12 +62,17 @@ const control = computed(() => {
 const changeStatus = async ({ action }) => {
   showDropdown.value = false;
   isLoading.value = true;
-  await store.dispatch('toggleStatus', {
-    conversationId: props.conversation.id,
-    status: action,
-  });
-  isLoading.value = false;
-  useAlert(t('CONVERSATION.CHANGE_STATUS'));
+  try {
+    await store.dispatch('toggleStatus', {
+      conversationId: props.conversation.id,
+      status: action,
+    });
+    useAlert(t('CONVERSATION.CHANGE_STATUS'));
+  } catch (error) {
+    useAlert(t('CONVERSATION.CHANGE_STATUS_FAILED'));
+  } finally {
+    isLoading.value = false;
+  }
 };
 </script>
 

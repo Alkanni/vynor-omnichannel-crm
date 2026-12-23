@@ -92,21 +92,27 @@ export default {
         );
       },
       set(agent) {
+        const conversationId = this.currentChat.id;
+        const { assignee, assignee_type: previousType } = this.currentChat.meta;
         const agentId = agent ? agent.id : null;
         const assigneeType = agent ? agent.assignee_type || 'User' : null;
         this.$store.dispatch('setCurrentChatAssignee', {
-          conversationId: this.currentChat.id,
+          conversationId,
           assignee: agent,
           assigneeType,
         });
         this.$store
-          .dispatch('assignAgent', {
-            conversationId: this.currentChat.id,
-            agentId,
-            assigneeType,
-          })
+          .dispatch('assignAgent', { conversationId, agentId, assigneeType })
           .then(() => {
             useAlert(this.$t('CONVERSATION.CHANGE_AGENT'));
+          })
+          .catch(() => {
+            this.$store.dispatch('setCurrentChatAssignee', {
+              conversationId,
+              assignee,
+              assigneeType: previousType,
+            });
+            useAlert(this.$t('CONVERSATION.CHANGE_AGENT_FAILED'));
           });
       },
     },
@@ -116,12 +122,20 @@ export default {
       },
       set(team) {
         const conversationId = this.currentChat.id;
+        const previousTeam = this.currentChat.meta.team;
         const teamId = team ? team.id : 0;
         this.$store.dispatch('setCurrentChatTeam', { team, conversationId });
         this.$store
           .dispatch('assignTeam', { conversationId, teamId })
           .then(() => {
             useAlert(this.$t('CONVERSATION.CHANGE_TEAM'));
+          })
+          .catch(() => {
+            this.$store.dispatch('setCurrentChatTeam', {
+              team: previousTeam,
+              conversationId,
+            });
+            useAlert(this.$t('CONVERSATION.CHANGE_TEAM_FAILED'));
           });
       },
     },
@@ -156,6 +170,13 @@ export default {
                 conversationId,
               })
             );
+          })
+          .catch(() => {
+            this.$store.dispatch('setCurrentChatPriority', {
+              priority: oldValue,
+              conversationId,
+            });
+            useAlert(this.$t('CONVERSATION.PRIORITY.CHANGE_PRIORITY.FAILED'));
           });
       },
     },

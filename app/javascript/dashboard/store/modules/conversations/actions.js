@@ -311,20 +311,16 @@ const actions = {
     { dispatch },
     { conversationId, agentId, assigneeType }
   ) => {
-    try {
-      const response = await ConversationApi.assignAgent({
-        conversationId,
-        agentId,
-        assigneeType,
-      });
-      dispatch('setCurrentChatAssignee', {
-        conversationId,
-        assignee: response.data,
-        assigneeType,
-      });
-    } catch (error) {
-      // Handle error
-    }
+    const response = await ConversationApi.assignAgent({
+      conversationId,
+      agentId,
+      assigneeType,
+    });
+    dispatch('setCurrentChatAssignee', {
+      conversationId,
+      assignee: response.data,
+      assigneeType,
+    });
   },
 
   setCurrentChatAssignee(
@@ -335,15 +331,11 @@ const actions = {
   },
 
   assignTeam: async ({ dispatch }, { conversationId, teamId }) => {
-    try {
-      const response = await ConversationApi.assignTeam({
-        conversationId,
-        teamId,
-      });
-      dispatch('setCurrentChatTeam', { team: response.data, conversationId });
-    } catch (error) {
-      // Handle error
-    }
+    const response = await ConversationApi.assignTeam({
+      conversationId,
+      teamId,
+    });
+    dispatch('setCurrentChatTeam', { team: response.data, conversationId });
   },
 
   setCurrentChatTeam({ commit }, { team, conversationId }) {
@@ -354,39 +346,35 @@ const actions = {
     { commit },
     { conversationId, status, snoozedUntil = null, customAttributes = null }
   ) => {
-    try {
-      // Update custom attributes first if provided
-      if (customAttributes) {
-        await ConversationApi.updateCustomAttributes({
-          conversationId,
-          customAttributes,
-        });
-        commit(types.UPDATE_CONVERSATION_CUSTOM_ATTRIBUTES, {
-          conversationId,
-          customAttributes,
-        });
-      }
-
-      const {
-        data: {
-          payload: {
-            current_status: updatedStatus,
-            snoozed_until: updatedSnoozedUntil,
-          } = {},
-        } = {},
-      } = await ConversationApi.toggleStatus({
+    // Update custom attributes first if provided
+    if (customAttributes) {
+      await ConversationApi.updateCustomAttributes({
         conversationId,
-        status,
-        snoozedUntil,
+        customAttributes,
       });
-      commit(types.CHANGE_CONVERSATION_STATUS, {
+      commit(types.UPDATE_CONVERSATION_CUSTOM_ATTRIBUTES, {
         conversationId,
-        status: updatedStatus,
-        snoozedUntil: updatedSnoozedUntil,
+        customAttributes,
       });
-    } catch (error) {
-      // Handle error
     }
+
+    const {
+      data: {
+        payload: {
+          current_status: updatedStatus,
+          snoozed_until: updatedSnoozedUntil,
+        } = {},
+      } = {},
+    } = await ConversationApi.toggleStatus({
+      conversationId,
+      status,
+      snoozedUntil,
+    });
+    commit(types.CHANGE_CONVERSATION_STATUS, {
+      conversationId,
+      status: updatedStatus,
+      snoozedUntil: updatedSnoozedUntil,
+    });
   },
 
   createPendingMessageAndSend: async ({ dispatch }, data) => {
@@ -581,21 +569,13 @@ const actions = {
   },
 
   muteConversation: async ({ commit }, conversationId) => {
-    try {
-      await ConversationApi.mute(conversationId);
-      commit(types.MUTE_CONVERSATION);
-    } catch (error) {
-      //
-    }
+    await ConversationApi.mute(conversationId);
+    commit(types.MUTE_CONVERSATION);
   },
 
   unmuteConversation: async ({ commit }, conversationId) => {
-    try {
-      await ConversationApi.unmute(conversationId);
-      commit(types.UNMUTE_CONVERSATION);
-    } catch (error) {
-      //
-    }
+    await ConversationApi.unmute(conversationId);
+    commit(types.UNMUTE_CONVERSATION);
   },
 
   sendEmailTranscript: async (_, { conversationId, email }) => {
@@ -659,19 +639,15 @@ const actions = {
   },
 
   assignPriority: async ({ dispatch }, { conversationId, priority }) => {
-    try {
-      await ConversationApi.togglePriority({
-        conversationId,
-        priority,
-      });
+    await ConversationApi.togglePriority({
+      conversationId,
+      priority,
+    });
 
-      dispatch('setCurrentChatPriority', {
-        priority,
-        conversationId,
-      });
-    } catch (error) {
-      // Handle error
-    }
+    dispatch('setCurrentChatPriority', {
+      priority,
+      conversationId,
+    });
   },
 
   setCurrentChatPriority({ commit }, { priority, conversationId }) {

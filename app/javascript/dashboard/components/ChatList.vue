@@ -765,11 +765,13 @@ function redirectToConversationList() {
 }
 
 async function assignPriority(priority, conversationId = null) {
+  const previousPriority = getConversationById.value(conversationId)?.priority;
   store.dispatch('setCurrentChatPriority', {
     priority,
     conversationId,
   });
-  store.dispatch('assignPriority', { conversationId, priority }).then(() => {
+  try {
+    await store.dispatch('assignPriority', { conversationId, priority });
     useTrack(CONVERSATION_EVENTS.CHANGE_PRIORITY, {
       newValue: priority,
       from: 'Context menu',
@@ -780,7 +782,13 @@ async function assignPriority(priority, conversationId = null) {
         conversationId,
       })
     );
-  });
+  } catch (error) {
+    store.dispatch('setCurrentChatPriority', {
+      priority: previousPriority,
+      conversationId,
+    });
+    useAlert(t('CONVERSATION.PRIORITY.CHANGE_PRIORITY.FAILED'));
+  }
 }
 
 async function markAsUnread(conversationId) {
@@ -836,9 +844,14 @@ function toggleConversationStatus(
     payload.customAttributes = customAttributes;
   }
 
-  store.dispatch('toggleStatus', payload).then(() => {
-    useAlert(t('CONVERSATION.CHANGE_STATUS'));
-  });
+  store
+    .dispatch('toggleStatus', payload)
+    .then(() => {
+      useAlert(t('CONVERSATION.CHANGE_STATUS'));
+    })
+    .catch(() => {
+      useAlert(t('CONVERSATION.CHANGE_STATUS_FAILED'));
+    });
 }
 
 function handleResolveConversation(conversationId, status, snoozedUntil) {

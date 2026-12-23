@@ -1,6 +1,7 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
+import { useAlert } from 'dashboard/composables';
 import { useRoute } from 'vue-router';
 import { emitter } from 'shared/helpers/mitt';
 import { useConversationLabels } from 'dashboard/composables/useConversationLabels';
@@ -172,24 +173,30 @@ export function useConversationHotKeys() {
   });
 
   const onChangeAssignee = action => {
-    store.dispatch('assignAgent', {
-      conversationId: currentChat.value.id,
-      agentId: action.agentInfo.id,
-    });
+    store
+      .dispatch('assignAgent', {
+        conversationId: currentChat.value.id,
+        agentId: action.agentInfo.id,
+      })
+      .catch(() => useAlert(t('CONVERSATION.CHANGE_AGENT_FAILED')));
   };
 
   const onChangePriority = action => {
-    store.dispatch('assignPriority', {
-      conversationId: currentChat.value.id,
-      priority: action.priority.key,
-    });
+    store
+      .dispatch('assignPriority', {
+        conversationId: currentChat.value.id,
+        priority: action.priority.key,
+      })
+      .catch(() => useAlert(t('CONVERSATION.PRIORITY.CHANGE_PRIORITY.FAILED')));
   };
 
   const onChangeTeam = action => {
-    store.dispatch('assignTeam', {
-      conversationId: currentChat.value.id,
-      teamId: action.teamInfo.id,
-    });
+    store
+      .dispatch('assignTeam', {
+        conversationId: currentChat.value.id,
+        teamId: action.teamInfo.id,
+      })
+      .catch(() => useAlert(t('CONVERSATION.CHANGE_TEAM_FAILED')));
   };
 
   const statusActions = computed(() => {
