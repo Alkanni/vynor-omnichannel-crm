@@ -74,10 +74,10 @@
         "code-map.md",
         "access.md"
       ],
-      "review_note": "Reviewed (#340) Conversations::MessageSummary/MessageSummaryQuery/MessageSummaryLoader, Conversation#message_summary, Message#conversation_push_event_data, the conversation partial and the finder/FilterService preloads. The list payload (latest message, latest non-activity message, unread count capped at 10, meta.ai_agent) is unchanged; only how it is loaded changed (one statement per page). Added the list-loading note to code-map.md change impact hotspots; domains/flows/diagrams need no change. Reviewed source includes uncommitted changes.",
-      "reviewed_commit": "d6c0d06ff2dfbb76d11257909db5feb6dc2d921e",
+      "review_note": "Reviewed #370 (uncommitted at review time): Widget and Public Inbox API messages#update no longer rescue StandardError; RecordInvalid now reaches RequestExceptionHandler (422 with validation messages) and other errors the standard 500 handling, so exception messages are not returned to anonymous visitors. The Public rescue never ran as written (@contact is unset there). Message flows, access rules and contracts for successful updates are unchanged.",
+      "reviewed_commit": "17739304d7a228c3e620d618f129d09474596a0a",
       "source_count": 1083,
-      "source_sha256": "07444693e2c341dd359b5210cd1277d02104b83cce2208411fe72a4d1553ebd4"
+      "source_sha256": "7d5e174d7ce6879478c457ad9f6faa3f75766ca508a43adee6f3a5ed39259d64"
     },
     "runtime": {
       "documents": [
