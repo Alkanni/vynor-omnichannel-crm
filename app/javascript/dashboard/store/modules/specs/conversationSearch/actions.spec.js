@@ -97,7 +97,10 @@ describe('#actions', () => {
 
       await actions.contactSearch({ commit }, { q: 'test', page: 1 });
       expect(commit.mock.calls).toEqual([
-        [types.CONTACT_SEARCH_SET_UI_FLAG, { isFetching: true }],
+        [
+          types.CONTACT_SEARCH_SET_UI_FLAG,
+          { isFetching: true, hasError: false },
+        ],
         [types.CONTACT_SEARCH_SET, [{ id: 1 }]],
         [types.CONTACT_SEARCH_SET_UI_FLAG, { hasMore: false }],
         [types.CONTACT_SEARCH_SET_UI_FLAG, { isFetching: false }],
@@ -108,7 +111,11 @@ describe('#actions', () => {
       axios.get.mockRejectedValue({});
       await actions.contactSearch({ commit }, { q: 'test' });
       expect(commit.mock.calls).toEqual([
-        [types.CONTACT_SEARCH_SET_UI_FLAG, { isFetching: true }],
+        [
+          types.CONTACT_SEARCH_SET_UI_FLAG,
+          { isFetching: true, hasError: false },
+        ],
+        [types.CONTACT_SEARCH_SET_UI_FLAG, { hasError: true }],
         [types.CONTACT_SEARCH_SET_UI_FLAG, { isFetching: false }],
       ]);
     });
@@ -122,7 +129,10 @@ describe('#actions', () => {
 
       await actions.conversationSearch({ commit }, { q: 'test', page: 1 });
       expect(commit.mock.calls).toEqual([
-        [types.CONVERSATION_SEARCH_SET_UI_FLAG, { isFetching: true }],
+        [
+          types.CONVERSATION_SEARCH_SET_UI_FLAG,
+          { isFetching: true, hasError: false },
+        ],
         [types.CONVERSATION_SEARCH_SET, [{ id: 1 }]],
         [types.CONVERSATION_SEARCH_SET_UI_FLAG, { hasMore: false }],
         [types.CONVERSATION_SEARCH_SET_UI_FLAG, { isFetching: false }],
@@ -133,7 +143,11 @@ describe('#actions', () => {
       axios.get.mockRejectedValue({});
       await actions.conversationSearch({ commit }, { q: 'test' });
       expect(commit.mock.calls).toEqual([
-        [types.CONVERSATION_SEARCH_SET_UI_FLAG, { isFetching: true }],
+        [
+          types.CONVERSATION_SEARCH_SET_UI_FLAG,
+          { isFetching: true, hasError: false },
+        ],
+        [types.CONVERSATION_SEARCH_SET_UI_FLAG, { hasError: true }],
         [types.CONVERSATION_SEARCH_SET_UI_FLAG, { isFetching: false }],
       ]);
     });
@@ -147,7 +161,10 @@ describe('#actions', () => {
 
       await actions.messageSearch({ commit }, { q: 'test', page: 1 });
       expect(commit.mock.calls).toEqual([
-        [types.MESSAGE_SEARCH_SET_UI_FLAG, { isFetching: true }],
+        [
+          types.MESSAGE_SEARCH_SET_UI_FLAG,
+          { isFetching: true, hasError: false },
+        ],
         [types.MESSAGE_SEARCH_SET, [{ id: 1 }]],
         [types.MESSAGE_SEARCH_SET_UI_FLAG, { hasMore: false }],
         [types.MESSAGE_SEARCH_SET_UI_FLAG, { isFetching: false }],
@@ -171,7 +188,11 @@ describe('#actions', () => {
       axios.get.mockRejectedValue({});
       await actions.messageSearch({ commit }, { q: 'test' });
       expect(commit.mock.calls).toEqual([
-        [types.MESSAGE_SEARCH_SET_UI_FLAG, { isFetching: true }],
+        [
+          types.MESSAGE_SEARCH_SET_UI_FLAG,
+          { isFetching: true, hasError: false },
+        ],
+        [types.MESSAGE_SEARCH_SET_UI_FLAG, { hasError: true }],
         [types.MESSAGE_SEARCH_SET_UI_FLAG, { isFetching: false }],
       ]);
     });
@@ -201,7 +222,10 @@ describe('#actions', () => {
 
       await actions.articleSearch({ commit }, { q: 'test', page: 1 });
       expect(commit.mock.calls).toEqual([
-        [types.ARTICLE_SEARCH_SET_UI_FLAG, { isFetching: true }],
+        [
+          types.ARTICLE_SEARCH_SET_UI_FLAG,
+          { isFetching: true, hasError: false },
+        ],
         [types.ARTICLE_SEARCH_SET, [{ id: 1 }]],
         [types.ARTICLE_SEARCH_SET_UI_FLAG, { hasMore: false }],
         [types.ARTICLE_SEARCH_SET_UI_FLAG, { isFetching: false }],
@@ -218,7 +242,10 @@ describe('#actions', () => {
         { q: 'test', page: 1, since: 1700000000, until: 1732000000 }
       );
       expect(commit.mock.calls).toEqual([
-        [types.ARTICLE_SEARCH_SET_UI_FLAG, { isFetching: true }],
+        [
+          types.ARTICLE_SEARCH_SET_UI_FLAG,
+          { isFetching: true, hasError: false },
+        ],
         [types.ARTICLE_SEARCH_SET, [{ id: 1 }]],
         [types.ARTICLE_SEARCH_SET_UI_FLAG, { hasMore: false }],
         [types.ARTICLE_SEARCH_SET_UI_FLAG, { isFetching: false }],
@@ -229,7 +256,11 @@ describe('#actions', () => {
       axios.get.mockRejectedValue({});
       await actions.articleSearch({ commit }, { q: 'test' });
       expect(commit.mock.calls).toEqual([
-        [types.ARTICLE_SEARCH_SET_UI_FLAG, { isFetching: true }],
+        [
+          types.ARTICLE_SEARCH_SET_UI_FLAG,
+          { isFetching: true, hasError: false },
+        ],
+        [types.ARTICLE_SEARCH_SET_UI_FLAG, { hasError: true }],
         [types.ARTICLE_SEARCH_SET_UI_FLAG, { isFetching: false }],
       ]);
     });

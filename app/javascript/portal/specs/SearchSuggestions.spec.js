@@ -41,4 +41,35 @@ describe('SearchSuggestions', () => {
       '/hc/user-guide/articles/1677141565-chatwoot-glossary'
     );
   });
+
+  it('shows the error text instead of "no results" when the search failed', () => {
+    const wrapper = mount(SearchSuggestions, {
+      props: {
+        items: [],
+        isLoading: false,
+        hasError: true,
+        emptyPlaceholder: 'No results found.',
+        errorPlaceholder: 'Could not load search results.',
+      },
+      global: { directives: { dompurifyHtml: {} } },
+    });
+
+    expect(wrapper.text()).toContain('Could not load search results.');
+    expect(wrapper.text()).not.toContain('No results found.');
+  });
+
+  it('still says nothing was found after a successful empty search', () => {
+    const wrapper = mount(SearchSuggestions, {
+      props: {
+        items: [],
+        isLoading: false,
+        emptyPlaceholder: 'No results found.',
+        errorPlaceholder: 'Could not load search results.',
+      },
+      global: { directives: { dompurifyHtml: {} } },
+    });
+
+    expect(wrapper.text()).toContain('No results found.');
+    expect(wrapper.text()).not.toContain('Could not load search results.');
+  });
 });

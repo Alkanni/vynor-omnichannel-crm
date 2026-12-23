@@ -22,7 +22,13 @@ const props = defineProps({
     type: Boolean,
     default: true,
   },
+  hasError: {
+    type: Boolean,
+    default: false,
+  },
 });
+
+defineEmits(['retry']);
 
 const accountId = useMapGetter('getCurrentAccountId');
 
@@ -41,6 +47,8 @@ const conversationsWithSubject = computed(() => {
     :query="query"
     :show-title="showTitle"
     :is-fetching="isFetching"
+    :has-error="hasError"
+    @retry="$emit('retry')"
   >
     <ul v-if="conversations.length" class="space-y-3 list-none">
       <li

@@ -13,7 +13,15 @@ export default {
       type: Boolean,
       default: false,
     },
+    hasError: {
+      type: Boolean,
+      default: false,
+    },
     emptyPlaceholder: {
+      type: String,
+      default: '',
+    },
+    errorPlaceholder: {
       type: String,
       default: '',
     },
@@ -57,7 +65,10 @@ export default {
 
   computed: {
     showEmptyResults() {
-      return !this.items.length && !this.isLoading;
+      return !this.items.length && !this.isLoading && !this.hasError;
+    },
+    showError() {
+      return this.hasError && !this.isLoading;
     },
     shouldShowResults() {
       return this.items.length && !this.isLoading;
@@ -116,6 +127,9 @@ export default {
       </li>
     </ul>
 
+    <div v-if="showError" class="px-3 py-6 text-sm text-n-ruby-11 text-center">
+      {{ errorPlaceholder }}
+    </div>
     <div
       v-if="showEmptyResults"
       class="px-3 py-6 text-sm text-n-slate-11 text-center"

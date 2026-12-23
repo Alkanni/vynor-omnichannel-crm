@@ -21,10 +21,10 @@ export const initialState = {
   uiFlags: {
     isFetching: false,
     isSearchCompleted: false,
-    contact: { isFetching: false },
-    conversation: { isFetching: false },
-    message: { isFetching: false },
-    article: { isFetching: false },
+    contact: { isFetching: false, hasError: false },
+    conversation: { isFetching: false, hasError: false },
+    message: { isFetching: false, hasError: false },
+    article: { isFetching: false, hasError: false },
   },
 };
 
@@ -96,7 +96,10 @@ export const actions = {
   },
   async contactSearch({ commit }, payload) {
     const { page = 1, ...searchParams } = payload;
-    commit(types.CONTACT_SEARCH_SET_UI_FLAG, { isFetching: true });
+    commit(types.CONTACT_SEARCH_SET_UI_FLAG, {
+      isFetching: true,
+      hasError: false,
+    });
     try {
       const { data } = await SearchAPI.contacts({ ...searchParams, page });
       commit(types.CONTACT_SEARCH_SET, data.payload.contacts);
@@ -107,7 +110,8 @@ export const actions = {
       });
       return true;
     } catch (error) {
-      // Failure is reported so callers can roll back their page counter
+      // The section shows the failure with a retry; callers roll back their page counter.
+      commit(types.CONTACT_SEARCH_SET_UI_FLAG, { hasError: true });
       return false;
     } finally {
       commit(types.CONTACT_SEARCH_SET_UI_FLAG, { isFetching: false });
@@ -115,7 +119,10 @@ export const actions = {
   },
   async conversationSearch({ commit }, payload) {
     const { page = 1, ...searchParams } = payload;
-    commit(types.CONVERSATION_SEARCH_SET_UI_FLAG, { isFetching: true });
+    commit(types.CONVERSATION_SEARCH_SET_UI_FLAG, {
+      isFetching: true,
+      hasError: false,
+    });
     try {
       const { data } = await SearchAPI.conversations({ ...searchParams, page });
       commit(types.CONVERSATION_SEARCH_SET, data.payload.conversations);
@@ -124,7 +131,8 @@ export const actions = {
       });
       return true;
     } catch (error) {
-      // Failure is reported so callers can roll back their page counter
+      // The section shows the failure with a retry; callers roll back their page counter.
+      commit(types.CONVERSATION_SEARCH_SET_UI_FLAG, { hasError: true });
       return false;
     } finally {
       commit(types.CONVERSATION_SEARCH_SET_UI_FLAG, { isFetching: false });
@@ -132,7 +140,10 @@ export const actions = {
   },
   async messageSearch({ commit }, payload) {
     const { page = 1, ...searchParams } = payload;
-    commit(types.MESSAGE_SEARCH_SET_UI_FLAG, { isFetching: true });
+    commit(types.MESSAGE_SEARCH_SET_UI_FLAG, {
+      isFetching: true,
+      hasError: false,
+    });
     try {
       const { data } = await SearchAPI.messages({ ...searchParams, page });
       commit(types.MESSAGE_SEARCH_SET, data.payload.messages);
@@ -141,7 +152,8 @@ export const actions = {
       });
       return true;
     } catch (error) {
-      // Failure is reported so callers can roll back their page counter
+      // The section shows the failure with a retry; callers roll back their page counter.
+      commit(types.MESSAGE_SEARCH_SET_UI_FLAG, { hasError: true });
       return false;
     } finally {
       commit(types.MESSAGE_SEARCH_SET_UI_FLAG, { isFetching: false });
@@ -149,7 +161,10 @@ export const actions = {
   },
   async articleSearch({ commit }, payload) {
     const { page = 1, ...searchParams } = payload;
-    commit(types.ARTICLE_SEARCH_SET_UI_FLAG, { isFetching: true });
+    commit(types.ARTICLE_SEARCH_SET_UI_FLAG, {
+      isFetching: true,
+      hasError: false,
+    });
     try {
       const { data } = await SearchAPI.articles({ ...searchParams, page });
       commit(types.ARTICLE_SEARCH_SET, data.payload.articles);
@@ -158,7 +173,8 @@ export const actions = {
       });
       return true;
     } catch (error) {
-      // Failure is reported so callers can roll back their page counter
+      // The section shows the failure with a retry; callers roll back their page counter.
+      commit(types.ARTICLE_SEARCH_SET_UI_FLAG, { hasError: true });
       return false;
     } finally {
       commit(types.ARTICLE_SEARCH_SET_UI_FLAG, { isFetching: false });

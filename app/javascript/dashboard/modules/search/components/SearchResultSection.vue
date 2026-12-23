@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 
 import Icon from 'dashboard/components-next/icon/Icon.vue';
+import NextButton from 'dashboard/components-next/button/Button.vue';
 
 const props = defineProps({
   title: {
@@ -24,7 +25,13 @@ const props = defineProps({
     type: Boolean,
     default: true,
   },
+  hasError: {
+    type: Boolean,
+    default: false,
+  },
 });
+
+defineEmits(['retry']);
 
 const titleCase = computed(() => props.title.toLowerCase());
 </script>
@@ -43,7 +50,23 @@ const titleCase = computed(() => props.title.toLowerCase());
       :message="empty ? $t('SEARCH.SEARCHING_DATA') : $t('SEARCH.LOADING_DATA')"
     />
     <div
-      v-if="empty && !isFetching"
+      v-if="hasError && !isFetching"
+      class="flex flex-col items-center justify-center gap-3 px-4 py-6 rounded-xl bg-n-ruby-2"
+    >
+      <p class="m-0 text-center text-n-ruby-11">
+        {{ $t('SEARCH.ERROR_STATE', { item: titleCase, query }) }}
+      </p>
+      <NextButton
+        :label="$t('SEARCH.RETRY')"
+        icon="i-lucide-refresh-cw"
+        ruby
+        sm
+        faded
+        @click="$emit('retry')"
+      />
+    </div>
+    <div
+      v-else-if="empty && !isFetching"
       class="flex items-start justify-center px-4 py-6 rounded-xl bg-n-slate-2 dark:bg-n-solid-1"
     >
       <Icon

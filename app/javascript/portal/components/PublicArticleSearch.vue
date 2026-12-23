@@ -25,6 +25,7 @@ export default {
     return {
       searchTerm: '',
       isLoading: false,
+      hasError: false,
       showSearchBox: false,
       searchResults: [],
     };
@@ -125,6 +126,7 @@ export default {
 
       try {
         this.isLoading = true;
+        this.hasError = false;
         this.searchResults = [];
         const { data } = await ArticlesAPI.searchArticles(
           this.portalSlug,
@@ -133,7 +135,7 @@ export default {
         );
         this.searchResults = data.payload;
       } catch (error) {
-        // Show something wrong message
+        this.hasError = true;
       } finally {
         this.isLoading = false;
       }
@@ -180,8 +182,10 @@ export default {
       <SearchSuggestions
         :items="searchResults"
         :is-loading="isLoading"
+        :has-error="hasError"
         :search-term="normalizedSearchTerm"
         :empty-placeholder="searchTranslations.emptyPlaceholder"
+        :error-placeholder="searchTranslations.errorPlaceholder"
         :results-title="searchTranslations.resultsTitle"
         :loading-placeholder="searchTranslations.loadingPlaceholder"
       />

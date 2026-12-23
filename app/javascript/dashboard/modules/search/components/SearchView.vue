@@ -26,6 +26,13 @@ import SearchResultMessagesList from './SearchResultMessagesList.vue';
 import SearchResultContactsList from './SearchResultContactsList.vue';
 import SearchResultArticlesList from './SearchResultArticlesList.vue';
 
+const SEARCH_ACTIONS = {
+  contacts: 'conversationSearch/contactSearch',
+  conversations: 'conversationSearch/conversationSearch',
+  messages: 'conversationSearch/messageSearch',
+  articles: 'conversationSearch/articleSearch',
+};
+
 const router = useRouter();
 const route = useRoute();
 const store = useStore();
@@ -177,6 +184,28 @@ const totalSearchResultsCount = computed(() => {
     .reduce((sum, count) => sum + count, 0);
 });
 
+const hasErrorByTab = computed(() => ({
+  contacts: uiFlags.value.contact.hasError,
+  conversations: uiFlags.value.conversation.hasError,
+  messages: uiFlags.value.message.hasError,
+  articles: uiFlags.value.article.hasError,
+}));
+
+// Only the result types this user can see count towards the search outcome.
+const resultTabKeys = computed(() =>
+  tabs.value.filter(tab => tab.key !== 'all').map(tab => tab.key)
+);
+
+const hasSearchError = computed(() =>
+  resultTabKeys.value.some(key => hasErrorByTab.value[key])
+);
+
+const allSearchesFailed = computed(
+  () =>
+    resultTabKeys.value.length > 0 &&
+    resultTabKeys.value.every(key => hasErrorByTab.value[key])
+);
+
 const activeTabIndex = computed(() => {
   const index = tabs.value.findIndex(tab => tab.key === selectedTab.value);
   return index >= 0 ? index : 0;
@@ -202,9 +231,21 @@ const showEmptySearchResults = computed(
     query.value
 );
 
+// Searches that failed outright replace the "no results" state.
+const showSearchFailed = computed(
+  () =>
+    allSearchesFailed.value &&
+    uiFlags.value.isSearchCompleted &&
+    isSelectedTabAll.value &&
+    !isFetchingAny.value &&
+    query.value
+);
+
 const showResultsSection = computed(
   () =>
-    (uiFlags.value.isSearchCompleted && totalSearchResultsCount.value !== 0) ||
+    (uiFlags.value.isSearchCompleted &&
+      (totalSearchResultsCount.value !== 0 ||
+        (hasSearchError.value && !allSearchesFailed.value))) ||
     isFetchingAny.value ||
     (!isSelectedTabAll.value && query.value && !isFetchingAny.value)
 );
@@ -316,17 +357,9 @@ const onBack = () => {
   clearSearchResult();
 };
 
-const loadMore = async () => {
-  const SEARCH_ACTIONS = {
-    contacts: 'conversationSearch/contactSearch',
-    conversations: 'conversationSearch/conversationSearch',
-    messages: 'conversationSearch/messageSearch',
-    articles: 'conversationSearch/articleSearch',
-  };
+const loadMore = async (tab = selectedTab.value) => {
+  if (uiFlags.value.isFetching || tab === 'all') return;
 
-  if (uiFlags.value.isFetching || selectedTab.value === 'all') return;
-
-  const tab = selectedTab.value;
   pages.value[tab] += 1;
 
   const payload = buildSearchPayload(
@@ -338,6 +371,22 @@ const loadMore = async () => {
   // Roll back on failure so a retry fetches the same page instead of
   // skipping past the one that never loaded
   if (!success) pages.value[tab] -= 1;
+};
+
+const recordsByTab = computed(() => ({
+  contacts: mappedContacts.value,
+  conversations: mappedConversations.value,
+  messages: mappedMessages.value,
+  articles: mappedArticles.value,
+}));
+
+// A section with records failed on "load more"; an empty one failed on its first page.
+const retrySearch = tab => {
+  if (recordsByTab.value[tab].length) return loadMore(tab);
+  return store.dispatch(
+    SEARCH_ACTIONS[tab],
+    buildSearchPayload({ q: query.value, page: 1 })
+  );
 };
 
 const onTabChange = tab => {
@@ -413,10 +462,12 @@ onUnmounted(() => {
               <SearchResultContactsList
                 v-if="filterContacts"
                 :is-fetching="uiFlags.contact.isFetching"
+                :has-error="uiFlags.contact.hasError"
                 :contacts="contacts"
                 :query="query"
                 :show-title="isSelectedTabAll"
                 class="mt-0.5"
+                @retry="retrySearch('contacts')"
               />
               <NextButton
                 v-if="showViewMore.contacts"
@@ -436,10 +487,12 @@ onUnmounted(() => {
               <SearchResultMessagesList
                 v-if="filterMessages"
                 :is-fetching="uiFlags.message.isFetching"
+                :has-error="uiFlags.message.hasError"
                 :messages="messages"
                 :query="query"
                 :show-title="isSelectedTabAll"
                 :class="searchResultSectionClass"
+                @retry="retrySearch('messages')"
               />
               <NextButton
                 v-if="showViewMore.messages"
@@ -459,10 +512,12 @@ onUnmounted(() => {
               <SearchResultConversationsList
                 v-if="filterConversations"
                 :is-fetching="uiFlags.conversation.isFetching"
+                :has-error="uiFlags.conversation.hasError"
                 :conversations="conversations"
                 :query="query"
                 :show-title="isSelectedTabAll"
                 :class="searchResultSectionClass"
+                @retry="retrySearch('conversations')"
               />
               <NextButton
                 v-if="showViewMore.conversations"
@@ -484,10 +539,12 @@ onUnmounted(() => {
               <SearchResultArticlesList
                 v-if="filterArticles"
                 :is-fetching="uiFlags.article.isFetching"
+                :has-error="uiFlags.article.hasError"
                 :articles="articles"
                 :query="query"
                 :show-title="isSelectedTabAll"
                 :class="searchResultSectionClass"
+                @retry="retrySearch('articles')"
               />
               <NextButton
                 v-if="showViewMore.articles"
@@ -508,9 +565,25 @@ onUnmounted(() => {
                 slate
                 sm
                 faded
-                @click="loadMore"
+                @click="loadMore()"
               />
             </div>
+          </div>
+          <div
+            v-else-if="showSearchFailed"
+            class="flex flex-col items-center justify-center gap-3 px-4 py-6 mt-8 rounded-md"
+          >
+            <p class="m-0 text-center text-n-ruby-11">
+              {{ t('SEARCH.ERROR_STATE_FULL', { query }) }}
+            </p>
+            <NextButton
+              :label="t('SEARCH.RETRY')"
+              icon="i-lucide-refresh-cw"
+              ruby
+              sm
+              faded
+              @click="onSearch(query)"
+            />
           </div>
           <div
             v-else-if="showEmptySearchResults"

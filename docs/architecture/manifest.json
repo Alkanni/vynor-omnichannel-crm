@@ -51,10 +51,10 @@
         "access.md",
         "runtime.md"
       ],
-      "review_note": "Reviewed #389: csat store resets metrics (RESET_CSAT_RESPONSE_METRICS) or rows on a failed request and sets hasMetricsError / hasResponsesError (cleared when a request starts); CsatMetrics and CsatTable show a load error with Try again (emit retry); CsatResponses retries each part separately, awaits downloadCSATReports and uses the existing CSAT_REPORTS.DOWNLOAD_FAILED key. runtime.md gains the CSAT report (#389) paragraph; access.md and domains.md stay valid (no route, permission or domain change).",
-      "reviewed_commit": "6dce4ea0d5ac134645e0b3243e918b0f8df1508b",
+      "review_note": "Reviewed #389 after merging main bd9e9fd45e (#388 search failures): csat store resets metrics (RESET_CSAT_RESPONSE_METRICS) or rows on a failed request and sets hasMetricsError / hasResponsesError (cleared when a request starts); CsatMetrics and CsatTable show a load error with Try again; CsatResponses retries each part separately, awaits downloadCSATReports and uses the existing CSAT_REPORTS.DOWNLOAD_FAILED key. runtime.md keeps the #388 paragraph and adds CSAT report (#389); access.md and domains.md stay valid.",
+      "reviewed_commit": "1663825777899de371680f7c4ea36483a5e5c21e",
       "source_count": 4633,
-      "source_sha256": "9f785c66360a1a5c384db53209acec2045a6d0cdd18dd0f0bd2133912693a6d1"
+      "source_sha256": "ea236fda74b3e4991b0264ee2dcd831eb5eb2725b370a7c8b9b5929d62a5eac9"
     },
     "identity": {
       "documents": [
@@ -74,10 +74,10 @@
         "code-map.md",
         "access.md"
       ],
-      "review_note": "Reviewed #364: api/v1/models/_note.json.jbuilder now renders resource.account_id and resource.contact_id (previously null) for note index/show/create/update; NotesController#update uses update!. domains.md Contacts row, flows.md, code-map.md and access.md stay valid.",
-      "reviewed_commit": "b42d46fd359218dc6a0f094a02d3795c24f49ede",
+      "review_note": "Reviewed #388: app/views/layouts/_portal_scripts.html.erb passes errorPlaceholder in portalConfig.searchTranslations for the public portal search. No change to messaging domains, flows, code map or access; the help center portal search endpoint and its controller are unchanged.",
+      "reviewed_commit": "78ce88e85caf1b0c3e787c7896073abd52233c02",
       "source_count": 1083,
-      "source_sha256": "e63d5ae9e4a97b3b30c8f63932bdec26a071f8fce0c4adb9f19474d258a698f4"
+      "source_sha256": "f7202930cd42ecd920884bbeca489fda247685c7fe1837f3ad098fa49ca99ff4"
     },
     "runtime": {
       "documents": [
@@ -85,10 +85,10 @@
         "runtime.md",
         "maintenance.md"
       ],
-      "review_note": "Reviewed #369 (uncommitted at review time): Brakeman in security-scan now fails on warnings not listed with a note in the new config/brakeman.ignore (25 triaged false positives), backend-tests set test-only Active Record encryption keys so MFA and encrypted-credential specs run, the never-run run_mfa_spec.yml is removed, and security_audit.yml gains a pnpm-audit job (prod deps, high) with accepted GHSAs in package.json pnpm.auditConfig. runtime.md CE workflow paragraph updated accordingly; processes, queues and deployment are unchanged.",
-      "reviewed_commit": "c807d69c1ac684caa27bdb8034523bd69c6f81ac",
+      "review_note": "Reviewed #388: config/locales/en.yml adds public_portal.search.error_placeholder (plain text without an apostrophe because the portal layout embeds it in a single-quoted JS string through ERB). No runtime, deployment or maintenance behaviour changes; README.md and maintenance.md stay valid, runtime.md documents the portal search error text.",
+      "reviewed_commit": "78ce88e85caf1b0c3e787c7896073abd52233c02",
       "source_count": 423,
-      "source_sha256": "d5aed83fcd9d58a124819a1d1f54367e2c92933bb5fa76f07dd25a6319effda4"
+      "source_sha256": "0050b9c1cd75f27f1991e98252baf0793e1102f724019ab962ae4fd53ed01c5d"
     }
   },
   "version": 1
