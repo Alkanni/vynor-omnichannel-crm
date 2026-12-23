@@ -51,10 +51,10 @@
         "access.md",
         "runtime.md"
       ],
-      "review_note": "Reviewed #372 (uncommitted at review time): MessageFormatter resolves image URLs against the page and skips sizing for unparseable ones instead of throwing, and applies cw_image_width/cw_image_height only as a bounded <digits>px value (or height auto) through the new sanitizeData.sanitizePixelValue; port of upstream 6b6de56f92. Rendering flow, components and access rules are unchanged, so domains.md, access.md and runtime.md stay valid.",
-      "reviewed_commit": "ec025af33d775b75fba4c116e2f610d1d81cec5c",
+      "review_note": "Reviewed #358: CollaboratorsPage.vue now clears the member list per fetch, keeps only the latest inboxMembers/get result via useAbortableRequest, alerts on GET failure and disables Update until the open inbox list loads; one en.json string added. Store, API and inbox_members controller contract unchanged; access.md policy statements and domains.md stay valid. Added the inbox members note to runtime.md frontend composition. Source reviewed at the committed fix (aeb995fa31).",
+      "reviewed_commit": "aeb995fa31e355c88c7ee03b1bb0d4fc538baec6",
       "source_count": 4633,
-      "source_sha256": "87e3bd28a3d04fd0ecfabe8fc2ed45d69a7a5ac18078221bf25c83536b98639b"
+      "source_sha256": "1af92a98f77f0b1408d7e7a6269edc577b3553e984b674b6b4bd72446578c48c"
     },
     "identity": {
       "documents": [
