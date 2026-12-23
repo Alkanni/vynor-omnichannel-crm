@@ -263,11 +263,6 @@
   value: 'IDR'
   description: 'The currency of every AI Agent product price, as a three-letter ISO 4217 code such as IDR or USD. AI Agents read prices with it, and the product list shows it. A product keeps the currency it was indexed with until it is saved again. Leave blank for IDR.'
   locked: false
-- name: CAPTAIN_FIRECRAWL_API_KEY
-  display_title: 'FireCrawl API Key (optional)'
-  description: 'The FireCrawl API key for the Captain AI service'
-  locked: false
-  type: secret
 - name: CAPTAIN_CLOUD_PLAN_LIMITS
   display_title: 'Captain Cloud Plan Limits'
   description: 'The limits for the Captain AI service for different plans'
