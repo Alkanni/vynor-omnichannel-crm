@@ -51,10 +51,10 @@
         "access.md",
         "runtime.md"
       ],
-      "review_note": "Reviewed #389 after merging main bd9e9fd45e (#388 search failures): csat store resets metrics (RESET_CSAT_RESPONSE_METRICS) or rows on a failed request and sets hasMetricsError / hasResponsesError (cleared when a request starts); CsatMetrics and CsatTable show a load error with Try again; CsatResponses retries each part separately, awaits downloadCSATReports and uses the existing CSAT_REPORTS.DOWNLOAD_FAILED key. runtime.md keeps the #388 paragraph and adds CSAT report (#389); access.md and domains.md stay valid.",
-      "reviewed_commit": "1663825777899de371680f7c4ea36483a5e5c21e",
+      "review_note": "Reviewed #392: removed the never-dispatched conversations action getInboxCaptainAssistantById, ConversationApi.getInboxAssistant and the SET_INBOX_CAPTAIN_ASSISTANT mutation; copilotAssistant state and its getter stay (CopilotContainer reads them; they were never set before either). The cloud-only portals sslStatus call is unchanged (runs only when isOnChatwootCloud). domains.md, access.md and runtime.md stay valid.",
+      "reviewed_commit": "db126b3c089b3ec89c3b435b9cd0a12b9e3e4fb8",
       "source_count": 4633,
-      "source_sha256": "ea236fda74b3e4991b0264ee2dcd831eb5eb2725b370a7c8b9b5929d62a5eac9"
+      "source_sha256": "29e3c738363216bf940f14da21169d989e52a47c91e75f43ec38fe7ca7f0a71c"
     },
     "identity": {
       "documents": [
@@ -62,10 +62,10 @@
         "access.md",
         "flows.md"
       ],
-      "review_note": "Reviewed #364: Api::V1::Accounts::Contacts::NotesController#update now uses update! so a blank content edit returns 422 via RequestExceptionHandler; contact authorization (Contacts::BaseController) unchanged. access.md and domains.md stay valid.",
-      "reviewed_commit": "b42d46fd359218dc6a0f094a02d3795c24f49ede",
+      "review_note": "Reviewed #392: Api::V1::Accounts::PortalsController#archive (update(archive: true) on a column named archived, no PortalPolicy rule, no caller) removed; portal routes no longer expose archive or ssl_status. Archiving remains through PUT portals/:id with archived under the existing update policy. domains.md, access.md and flows.md stay valid.",
+      "reviewed_commit": "db126b3c089b3ec89c3b435b9cd0a12b9e3e4fb8",
       "source_count": 404,
-      "source_sha256": "e8bae7ef498d095ba78e3838dc7762a063c065c14709dd0d545d61c909e47436"
+      "source_sha256": "fac7e033ff5d9242828a14de26e4812579fdadd29fa302ccedf51bec4eb8e2e5"
     },
     "messaging": {
       "documents": [
@@ -85,10 +85,10 @@
         "runtime.md",
         "maintenance.md"
       ],
-      "review_note": "Reviewed #388: config/locales/en.yml adds public_portal.search.error_placeholder (plain text without an apostrophe because the portal layout embeds it in a single-quoted JS string through ERB). No runtime, deployment or maintenance behaviour changes; README.md and maintenance.md stay valid, runtime.md documents the portal search error text.",
-      "reviewed_commit": "78ce88e85caf1b0c3e787c7896073abd52233c02",
+      "review_note": "Reviewed #392: config/routes.rb now declares only actions the controllers define (23 routes removed: conversations inbox_assistant, assignment policy inbox create/destroy, integration hook show, portal ssl_status and archive, public inbox index/create/update/destroy, and new/edit routes); spec/routing/api_routes_spec.rb guards it. README.md, runtime.md and maintenance.md stay valid.",
+      "reviewed_commit": "db126b3c089b3ec89c3b435b9cd0a12b9e3e4fb8",
       "source_count": 423,
-      "source_sha256": "0050b9c1cd75f27f1991e98252baf0793e1102f724019ab962ae4fd53ed01c5d"
+      "source_sha256": "830351bad05a4cfe25955d60fe39d3665755d5cdca64a16968cb78d063e6013e"
     }
   },
   "version": 1
