@@ -85,10 +85,10 @@
         "runtime.md",
         "maintenance.md"
       ],
-      "review_note": "Reviewed #368 (uncommitted at review time): package.json bumps axios ^1.23.0, dompurify 3.5.2, js-cookie ^3.0.8, markdown-it ^14.3.3, semver 7.8.6 and vite 6.4.6 (devDependency and override); pnpm-lock.yaml refreshes transitive packages within existing ranges, including one copy each of the ProseMirror stack (model 1.26.0, view 1.45.0, transform 1.13.1, state 1.4.4) so the editor loads a single prosemirror-model. No process, dependency role, workflow or deployment change, so runtime.md and diagrams stay valid.",
-      "reviewed_commit": "1b9886618a5a0136a67fe8b0cf7746c926bcda6d",
+      "review_note": "Reviewed #368 merged with main a60df29c35 (#356 gem updates already reviewed there): package.json bumps axios ^1.23.0, dompurify 3.5.2, js-cookie ^3.0.8, markdown-it ^14.3.3, semver 7.8.6 and vite 6.4.6 (devDependency and override); pnpm-lock.yaml refreshes transitive packages within existing ranges, including one copy each of the ProseMirror stack. No process, dependency role, workflow or deployment change, so runtime.md and diagrams stay valid.",
+      "reviewed_commit": "9941920125f78e77b630cbf69aedee66c91221e2",
       "source_count": 423,
-      "source_sha256": "56be71c23f9d1be1c110d17db03d7f2706cfe54d914326ae311fa1133ec763e4"
+      "source_sha256": "27da8f7de496946c591eb30bc68159975d43c8460ce00aed4fde74b0ae4bdbe7"
     }
   },
   "version": 1

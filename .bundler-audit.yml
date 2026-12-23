@@ -16,3 +16,9 @@ ignore:
   # reassess if the supported Ruby runtime changes.
   - CVE-2026-67987
   - CVE-2026-67989
+  # ruby-jwt skips the Not Before check when `nbf` is present but not numeric; the fix is jwt 3.3.1.
+  # Every verified JWT.decode checks an HS256 token this app signed itself, so `nbf` cannot be set without
+  # the secret, and the unverified decodes of Google id_tokens do not check `nbf` at all.
+  # jwt 3 is blocked by googleauth, signet, twilio-ruby and web-push (jwt < 3.0).
+  # Remove when jwt >= 3.3.1 is adopted.
+  - GHSA-gp6v-qjfx-hrxc
