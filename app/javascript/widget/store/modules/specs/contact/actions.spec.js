@@ -101,6 +101,22 @@ describe('#actions', () => {
       });
     });
 
+    it('never posts the request headers of an error without a response', async () => {
+      API.patch.mockRejectedValue({
+        message: 'Network Error',
+        config: { headers: { 'X-Auth-Token': 'secret-widget-token' } },
+      });
+      await actions.setCustomAttributes({}, { plan: 'pro' });
+      expect(sendMessage).toHaveBeenCalledWith({
+        event: 'error',
+        errorType: 'SET_CUSTOM_ATTRIBUTES_ERROR',
+        data: { message: 'Network Error' },
+      });
+      expect(JSON.stringify(sendMessage.mock.calls)).not.toContain(
+        'secret-widget-token'
+      );
+    });
+
     it('tells the host page when deleting one is rejected', async () => {
       API.post.mockRejectedValue({ response: { data: { error: 'invalid' } } });
       await actions.deleteCustomAttribute({}, 'plan');

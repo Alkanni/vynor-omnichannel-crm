@@ -11,8 +11,10 @@ const state = {
 };
 
 const SET_CURRENT_USER = 'SET_CURRENT_USER';
+// Posted to the host page, so it carries only the server's error body or the message, never the axios error with
+// its request headers (the widget auth token).
 export const parseErrorData = error =>
-  error && error.response && error.response.data ? error.response.data : error;
+  error?.response?.data ?? { message: error?.message };
 export const updateWidgetAuthToken = widgetAuthToken => {
   if (widgetAuthToken) {
     setHeader(widgetAuthToken);
