@@ -51,10 +51,10 @@
         "access.md",
         "runtime.md"
       ],
-      "review_note": "Reviewed #387: conversations store flags historyLoadFailed (setActiveChat) and messageSyncFailed (syncActiveConversationMessages), kept by preserveConversationMessageState for the open conversation; setConversationLastMessageId keeps the marker of a failed sync; markMessagesRead rejects and background callers ignore it; MessagesView shows a NextBanner with Reload and alerts on a failed scroll load (retry after scrolling away); ChatList context menu read/unread alerts; widget fetchOldConversations rethrows only for paging back (ConversationWrap alerts), widget sync marker kept until a sync succeeds. runtime.md gains the Conversation history (#387) paragraph; access.md and domains.md stay valid (no route, permission or domain change).",
-      "reviewed_commit": "ed3fc8175400ba4dcab8cee065be400cf8a437d4",
+      "review_note": "Reviewed #389: csat store resets metrics (RESET_CSAT_RESPONSE_METRICS) or rows on a failed request and sets hasMetricsError / hasResponsesError (cleared when a request starts); CsatMetrics and CsatTable show a load error with Try again (emit retry); CsatResponses retries each part separately, awaits downloadCSATReports and uses the existing CSAT_REPORTS.DOWNLOAD_FAILED key. runtime.md gains the CSAT report (#389) paragraph; access.md and domains.md stay valid (no route, permission or domain change).",
+      "reviewed_commit": "6dce4ea0d5ac134645e0b3243e918b0f8df1508b",
       "source_count": 4633,
-      "source_sha256": "00acc67fa39a2b4dce68a9bf4d6f4a6292a73aef58cea07223509f8fcb867a71"
+      "source_sha256": "9f785c66360a1a5c384db53209acec2045a6d0cdd18dd0f0bd2133912693a6d1"
     },
     "identity": {
       "documents": [
