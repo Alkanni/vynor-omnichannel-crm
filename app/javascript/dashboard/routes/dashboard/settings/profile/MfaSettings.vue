@@ -17,6 +17,9 @@ const router = useRouter();
 const route = useRoute();
 
 // State
+// The enable and disable controls stay hidden until the status is known.
+const isStatusLoaded = ref(false);
+const hasStatusError = ref(false);
 const mfaEnabled = ref(false);
 const backupCodesGenerated = ref(false);
 const showSetup = ref(false);
@@ -47,8 +50,9 @@ onMounted(async () => {
     const response = await mfaAPI.get();
     mfaEnabled.value = response.data.enabled;
     backupCodesGenerated.value = response.data.backup_codes_generated;
+    isStatusLoaded.value = true;
   } catch (error) {
-    // Handle error silently
+    hasStatusError.value = true;
   }
 });
 
@@ -143,7 +147,10 @@ const regenerateBackupCodes = async ({ otpCode }) => {
       :back-button-label="$t('PROFILE_SETTINGS.TITLE')"
     />
 
-    <div class="grid gap-4 w-full mt-4">
+    <p v-if="hasStatusError" class="mt-4 text-body-main text-n-ruby-11">
+      {{ $t('MFA_SETTINGS.STATUS_LOAD_ERROR') }}
+    </p>
+    <div v-if="isStatusLoaded" class="grid gap-4 w-full mt-4">
       <!-- MFA Status Card -->
       <MfaStatusCard
         :mfa-enabled="mfaEnabled"

@@ -7,6 +7,7 @@
     "STATUS_DESCRIPTION": "Manage your two-factor authentication settings and backup recovery codes",
     "ENABLED": "Enabled",
     "DISABLED": "Disabled",
+    "STATUS_LOAD_ERROR": "Couldn't load the two-factor authentication status. Refresh the page to try again.",
     "STATUS_ENABLED": "Two-factor authentication is active",
     "STATUS_ENABLED_DESC": "Your account is protected with an additional layer of security",
     "ENABLE_BUTTON": "Enable Two-Factor Authentication",

@@ -173,6 +173,52 @@ describe('#actions', () => {
     });
   });
 
+  describe('#saveUISettings', () => {
+    it('stores the settings the server returns', async () => {
+      axios.put.mockResolvedValue({
+        data: { id: 1, ui_settings: { editor_message_key: 'enter' } },
+      });
+      await actions.saveUISettings(
+        { commit },
+        { uiSettings: { editor_message_key: 'enter' } }
+      );
+      expect(commit.mock.calls).toEqual([
+        [
+          types.SET_CURRENT_USER,
+          { id: 1, ui_settings: { editor_message_key: 'enter' } },
+        ],
+      ]);
+    });
+
+    it('rethrows without changing the settings if API is error', async () => {
+      axios.put.mockRejectedValue(new Error('Forbidden'));
+      await expect(
+        actions.saveUISettings(
+          { commit },
+          { uiSettings: { editor_message_key: 'enter' } }
+        )
+      ).rejects.toThrow('Forbidden');
+      expect(commit).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('#deleteAvatar', () => {
+    it('rethrows without changing the user if API is error', async () => {
+      axios.delete.mockRejectedValue(new Error('Forbidden'));
+      await expect(actions.deleteAvatar({ commit })).rejects.toThrow(
+        'Forbidden'
+      );
+      expect(commit).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('#resendConfirmation', () => {
+    it('rethrows if API is error', async () => {
+      axios.post.mockRejectedValue(new Error('Forbidden'));
+      await expect(actions.resendConfirmation()).rejects.toThrow('Forbidden');
+    });
+  });
+
   describe('#setUser', () => {
     it('sends correct actions if user is logged in', async () => {
       Cookies.get.mockImplementation(() => true);

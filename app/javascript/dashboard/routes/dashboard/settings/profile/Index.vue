@@ -47,15 +47,15 @@ export default {
     BaseSettingsHeader,
   },
   setup() {
-    const { isEditorHotKeyEnabled, updateUISettings } = useUISettings();
+    const { uiSettings, isEditorHotKeyEnabled } = useUISettings();
     const { currentFontSize, updateFontSize } = useFontSize();
     const { replaceInstallationName } = useBranding();
 
     return {
       currentFontSize,
       updateFontSize,
+      uiSettings,
       isEditorHotKeyEnabled,
-      updateUISettings,
       replaceInstallationName,
     };
   },
@@ -200,12 +200,15 @@ export default {
         useAlert(this.$t('PROFILE_SETTINGS.AVATAR_DELETE_FAILED'));
       }
     },
-    toggleHotKey(key) {
-      this.hotKeys = this.hotKeys.map(hotKey =>
-        hotKey.key === key ? { ...hotKey, active: !hotKey.active } : hotKey
-      );
-      this.updateUISettings({ editor_message_key: key });
-      useAlert(this.$t('PROFILE_SETTINGS.FORM.SEND_MESSAGE.UPDATE_SUCCESS'));
+    async toggleHotKey(key) {
+      try {
+        await this.$store.dispatch('saveUISettings', {
+          uiSettings: { ...this.uiSettings, editor_message_key: key },
+        });
+        useAlert(this.$t('PROFILE_SETTINGS.FORM.SEND_MESSAGE.UPDATE_SUCCESS'));
+      } catch (error) {
+        useAlert(this.$t('PROFILE_SETTINGS.FORM.SEND_MESSAGE.UPDATE_ERROR'));
+      }
     },
     async onCopyToken(value) {
       if (!this.apiAndWebhooksEnabled) return;

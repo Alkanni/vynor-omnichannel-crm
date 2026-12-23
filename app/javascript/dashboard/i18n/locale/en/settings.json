@@ -24,6 +24,7 @@
         "TITLE": "Hotkey to send messages",
         "NOTE": "You can select a hotkey (either Enter or Cmd/Ctrl+Enter) based on your preference of writing.",
         "UPDATE_SUCCESS": "Your settings have been updated successfully",
+        "UPDATE_ERROR": "Couldn't update the hotkey. Please try again.",
         "CARD": {
           "ENTER_KEY": {
             "HEADING": "Enter (↵)",
@@ -262,6 +263,7 @@
     "EMAIL_VERIFICATION_PENDING": "It seems that you haven't verified your email address yet. Please check your inbox for the verification email.",
     "RESEND_VERIFICATION_MAIL": "Resend verification email",
     "EMAIL_VERIFICATION_SENT": "Verification email has been sent. Please check your inbox.",
+    "EMAIL_VERIFICATION_SEND_FAILED": "Couldn't send the verification email. Please try again.",
     "ACCOUNT_SUSPENDED": {
       "TITLE": "Account Suspended",
       "MESSAGE": "Your account has been suspended due to activity that may violate our policies. If you believe this is a mistake, please contact our support team.",
