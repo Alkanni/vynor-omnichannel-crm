@@ -2,7 +2,8 @@ name: Security audit
 permissions:
   contents: read
 # security-scan in "Run Chatwoot CE spec" fails only on advisories that a
-# change adds, so this daily full audit of main reports newly published ones.
+# change adds, so this daily full audit of main reports newly published ones,
+# for the Ruby gems and for the production JavaScript dependencies.
 # GitHub emails a failed scheduled run to the account that last changed the
 # schedule.
 on:
@@ -21,3 +22,15 @@ jobs:
       - uses: ./.github/actions/bundle-install
       - name: Run bundle-audit
         run: bundle exec bundle-audit check --update
+
+  pnpm-audit:
+    runs-on: ubuntu-latest
+    container: node:24-bookworm
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      # Reads pnpm-lock.yaml, so no install is needed. Fails on high or
+      # critical advisories in the production dependencies, except those
+      # listed with a reason in pnpm.auditConfig.ignoreGhsas
+      - name: Run pnpm audit
+        run: pnpm audit --prod --audit-level high

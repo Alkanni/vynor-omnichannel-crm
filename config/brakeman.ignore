@@ -1,0 +1,612 @@
+{
+  "ignored_warnings": [
+    {
+      "warning_type": "Mass Assignment",
+      "warning_code": 70,
+      "fingerprint": "08c4d5f8b16f49d05dda6660c154c237c866f652bccc845655483d901ecf1109",
+      "check_name": "MassAssignment",
+      "message": "Specify exact keys allowed for mass assignment instead of using `permit!` which allows any keys",
+      "file": "app/controllers/api/v1/integrations/webhooks_controller.rb",
+      "line": 46,
+      "link": "https://brakemanscanner.org/docs/warning_types/mass_assignment/",
+      "code": "params.permit!",
+      "render_path": null,
+      "location": {
+        "type": "method",
+        "class": "Api::V1::Integrations::WebhooksController",
+        "method": "permitted_params"
+      },
+      "user_input": null,
+      "confidence": "Medium",
+      "cwe_id": [
+        915
+      ],
+      "note": "Triaged #369: Slack event payload (signature checked when SLACK_SIGNING_SECRET is set) passed to Integrations::Slack::IncomingMessageBuilder; it is never mass-assigned to a model."
+    },
+    {
+      "warning_type": "Dangerous Send",
+      "warning_code": 23,
+      "fingerprint": "0a50e6b71fa05f9f5189685275dd21c654f5407ad175d455a54387a3b09b0dcd",
+      "check_name": "Send",
+      "message": "User controlled method execution",
+      "file": "app/builders/v2/reports/outgoing_messages_count_builder.rb",
+      "line": 11,
+      "link": "https://brakemanscanner.org/docs/warning_types/dangerous_send/",
+      "code": "send(\"build_by_#{params[:group_by]}\")",
+      "render_path": null,
+      "location": {
+        "type": "method",
+        "class": "V2::Reports::OutgoingMessagesCountBuilder",
+        "method": "build"
+      },
+      "user_input": "params[:group_by]",
+      "confidence": "High",
+      "cwe_id": [
+        77
+      ],
+      "note": "Triaged #369: the reports controller returns 422 unless group_by is in OUTGOING_MESSAGES_ALLOWED_GROUP_BY, so send only reaches build_by_agent/team/inbox/label."
+    },
+    {
+      "warning_type": "Mass Assignment",
+      "warning_code": 105,
+      "fingerprint": "100cacacacfde599fce7ff4d0f54548eef0c975aefab161be511d3e67ad141bb",
+      "check_name": "PermitAttributes",
+      "message": "Potentially dangerous key allowed for mass assignment",
+      "file": "app/controllers/api/v1/profiles_controller.rb",
+      "line": 57,
+      "link": "https://brakemanscanner.org/docs/warning_types/mass_assignment/",
+      "code": "params.require(:profile).permit(:account_id, :auto_offline)",
+      "render_path": null,
+      "location": {
+        "type": "method",
+        "class": "Api::V1::ProfilesController",
+        "method": "auto_offline_params"
+      },
+      "user_input": ":account_id",
+      "confidence": "High",
+      "cwe_id": [
+        915
+      ],
+      "note": "Triaged #369: account_id only selects among the current user's own account_users (find_by! on @user.account_users)."
+    },
+    {
+      "warning_type": "Mass Assignment",
+      "warning_code": 105,
+      "fingerprint": "122a2e7746e1ec0bf13747119139653e92a7565377442badb7e00d2b2dd43ffb",
+      "check_name": "PermitAttributes",
+      "message": "Potentially dangerous key allowed for mass assignment",
+      "file": "app/controllers/platform/api/v1/agent_bots_controller.rb",
+      "line": 49,
+      "link": "https://brakemanscanner.org/docs/warning_types/mass_assignment/",
+      "code": "params.permit(:name, :description, :account_id, :outgoing_url, :avatar, :avatar_url)",
+      "render_path": null,
+      "location": {
+        "type": "method",
+        "class": "Platform::Api::V1::AgentBotsController",
+        "method": "agent_bot_params"
+      },
+      "user_input": ":account_id",
+      "confidence": "High",
+      "cwe_id": [
+        915
+      ],
+      "note": "Triaged #369: validate_account_permissible rejects an account_id the platform app has no permissible for."
+    },
+    {
+      "warning_type": "SQL Injection",
+      "warning_code": 0,
+      "fingerprint": "1df1cc718e59f37523c36a65b49728bd3ec08e16c343a4b6cc9219a779ed9f1f",
+      "check_name": "SQL",
+      "message": "Possible SQL injection",
+      "file": "app/services/ai_agents/conversation_session.rb",
+      "line": 240,
+      "link": "https://brakemanscanner.org/docs/warning_types/sql_injection/",
+      "code": "conversation.messages.activity.where(\"messages.additional_attributes ->> '#{marker}' IS NOT NULL\")",
+      "render_path": null,
+      "location": {
+        "type": "method",
+        "class": "AiAgents::ConversationSession",
+        "method": "noted_since_customer_wrote?"
+      },
+      "user_input": "marker",
+      "confidence": "Weak",
+      "cwe_id": [
+        89
+      ],
+      "note": "Triaged #369: marker is the BOOKING_REJECTED_MARKER constant, the only caller."
+    },
+    {
+      "warning_type": "Mass Assignment",
+      "warning_code": 70,
+      "fingerprint": "31cd89f0af2f54aed328de79d7658691d3434075d9192880f0c7d5ac06f58b83",
+      "check_name": "MassAssignment",
+      "message": "Specify exact keys allowed for mass assignment instead of using `permit!` which allows any keys",
+      "file": "app/controllers/api/v1/accounts/contacts_controller.rb",
+      "line": 47,
+      "link": "https://brakemanscanner.org/docs/warning_types/mass_assignment/",
+      "code": "params.permit!",
+      "render_path": null,
+      "location": {
+        "type": "method",
+        "class": "Api::V1::Accounts::ContactsController",
+        "method": "export"
+      },
+      "user_input": null,
+      "confidence": "Medium",
+      "cwe_id": [
+        915
+      ],
+      "note": "Triaged #369: filter payload goes to Contacts::FilterService, which allows only configured or custom attribute keys, allowlisted operators and bound values."
+    },
+    {
+      "warning_type": "Mass Assignment",
+      "warning_code": 70,
+      "fingerprint": "56cb812afedebed977625f95d4692eb12c4a51a8bacdb88ae3406861f0065246",
+      "check_name": "MassAssignment",
+      "message": "Specify exact keys allowed for mass assignment instead of using `permit!` which allows any keys",
+      "file": "app/controllers/api/v1/accounts/conversations_controller.rb",
+      "line": 52,
+      "link": "https://brakemanscanner.org/docs/warning_types/mass_assignment/",
+      "code": "params.permit!",
+      "render_path": null,
+      "location": {
+        "type": "method",
+        "class": "Api::V1::Accounts::ConversationsController",
+        "method": "filter"
+      },
+      "user_input": null,
+      "confidence": "Medium",
+      "cwe_id": [
+        915
+      ],
+      "note": "Triaged #369: filter payload goes to Conversations::FilterService, which allows only configured or custom attribute keys, allowlisted operators and bound values."
+    },
+    {
+      "warning_type": "Mass Assignment",
+      "warning_code": 105,
+      "fingerprint": "5e29170dd31c62cec7bc0bb08acba4b3603bcdaaab303c753de73daf9deb21ce",
+      "check_name": "PermitAttributes",
+      "message": "Potentially dangerous key allowed for mass assignment",
+      "file": "app/controllers/api/v1/accounts/agents_controller.rb",
+      "line": 71,
+      "link": "https://brakemanscanner.org/docs/warning_types/mass_assignment/",
+      "code": "params.require(:agent).permit(:email, :name, :role, :availability, :auto_offline)",
+      "render_path": null,
+      "location": {
+        "type": "method",
+        "class": "Api::V1::Accounts::AgentsController",
+        "method": "new_agent_params"
+      },
+      "user_input": ":role",
+      "confidence": "Medium",
+      "cwe_id": [
+        915
+      ],
+      "note": "Triaged #369: UserPolicy allows creating and updating agents (including role) only for account administrators."
+    },
+    {
+      "warning_type": "SQL Injection",
+      "warning_code": 0,
+      "fingerprint": "62a1b9d4495f9da7d30dfb803521e7cc2214c1cc123cbd6f2ab8fdd864f02cdf",
+      "check_name": "SQL",
+      "message": "Possible SQL injection",
+      "file": "app/models/ai_agent/product_option.rb",
+      "line": 43,
+      "link": "https://brakemanscanner.org/docs/warning_types/sql_injection/",
+      "code": "ai_agent.products.where(\"#{kind}_id\" => id)",
+      "render_path": null,
+      "location": {
+        "type": "method",
+        "class": "AiAgent::ProductOption",
+        "method": "products"
+      },
+      "user_input": "kind",
+      "confidence": "Weak",
+      "cwe_id": [
+        89
+      ],
+      "note": "Triaged #369: kind is validated to be one of ProductOption::KINDS, so the column is brand_id, category_id or price_unit_id."
+    },
+    {
+      "warning_type": "SQL Injection",
+      "warning_code": 0,
+      "fingerprint": "7cb5295d627359537a6b90d75457dd14130d6b76089e55455a1a7c09a3128cb0",
+      "check_name": "SQL",
+      "message": "Possible SQL injection",
+      "file": "app/services/search_service.rb",
+      "line": 188,
+      "link": "https://brakemanscanner.org/docs/warning_types/sql_injection/",
+      "code": "query.where(\"#{column_name} >= ?\", cap_since_time(params[:since])).where(\"#{column_name} <= ?\", cap_until_time(params[:until]))",
+      "render_path": null,
+      "location": {
+        "type": "method",
+        "class": "SearchService",
+        "method": "apply_time_filter"
+      },
+      "user_input": "column_name",
+      "confidence": "Weak",
+      "cwe_id": [
+        89
+      ],
+      "note": "Triaged #369: column_name is a literal from each caller (conversations.last_activity_at, messages.created_at, last_activity_at, updated_at); the time values are bound."
+    },
+    {
+      "warning_type": "SQL Injection",
+      "warning_code": 0,
+      "fingerprint": "7e5421ba9dff57b493a2323e6872f5480c9b0bb45ad3d2b6f3f69366135f2fe3",
+      "check_name": "SQL",
+      "message": "Possible SQL injection",
+      "file": "app/models/booking.rb",
+      "line": 116,
+      "link": "https://brakemanscanner.org/docs/warning_types/sql_injection/",
+      "code": "Arel.sql(\"CASE WHEN bookings.status IS NULL THEN 0 WHEN bookings.status = #{statuses[:confirmed]} THEN 1 WHEN bookings.status = #{statuses[:rescheduled]} THEN 2 ELSE 3 END #{direction}\")",
+      "render_path": null,
+      "location": {
+        "type": "method",
+        "class": "Booking",
+        "method": "Booking.sort_order"
+      },
+      "user_input": "statuses[:confirmed]",
+      "confidence": "Medium",
+      "cwe_id": [
+        89
+      ],
+      "note": "Triaged #369: interpolates integer enum values and direction, which sorted() sets to the literal ASC or DESC."
+    },
+    {
+      "warning_type": "Mass Assignment",
+      "warning_code": 105,
+      "fingerprint": "85b0df69b0fd03069385ebe461b840dec6a6cc12a94a9499a6208302c2a64143",
+      "check_name": "PermitAttributes",
+      "message": "Potentially dangerous key allowed for mass assignment",
+      "file": "app/controllers/api/v1/profiles_controller.rb",
+      "line": 53,
+      "link": "https://brakemanscanner.org/docs/warning_types/mass_assignment/",
+      "code": "params.require(:profile).permit(:account_id, :availability)",
+      "render_path": null,
+      "location": {
+        "type": "method",
+        "class": "Api::V1::ProfilesController",
+        "method": "availability_params"
+      },
+      "user_input": ":account_id",
+      "confidence": "High",
+      "cwe_id": [
+        915
+      ],
+      "note": "Triaged #369: account_id only selects among the current user's own account_users (find_by! on @user.account_users)."
+    },
+    {
+      "warning_type": "Mass Assignment",
+      "warning_code": 105,
+      "fingerprint": "87d543b7baf2c168de4c0ca8e8314192bce0ce4f84c454efa0e9d7ac7139c9da",
+      "check_name": "PermitAttributes",
+      "message": "Potentially dangerous key allowed for mass assignment",
+      "file": "app/controllers/api/v1/profiles_controller.rb",
+      "line": 61,
+      "link": "https://brakemanscanner.org/docs/warning_types/mass_assignment/",
+      "code": "params.require(:profile).permit(:account_id)",
+      "render_path": null,
+      "location": {
+        "type": "method",
+        "class": "Api::V1::ProfilesController",
+        "method": "active_account_params"
+      },
+      "user_input": ":account_id",
+      "confidence": "High",
+      "cwe_id": [
+        915
+      ],
+      "note": "Triaged #369: account_id only selects among the current user's own account_users (find_by! on @user.account_users)."
+    },
+    {
+      "warning_type": "Dangerous Send",
+      "warning_code": 23,
+      "fingerprint": "a0634959436be9cc4c5f4ab69cb9d43110adf195f117b6ccb8493c5f06ce0de8",
+      "check_name": "Send",
+      "message": "User controlled method execution",
+      "file": "app/controllers/api/v1/accounts/bookings_controller.rb",
+      "line": 25,
+      "link": "https://brakemanscanner.org/docs/warning_types/dangerous_send/",
+      "code": "policy_scope(Current.account.bookings).includes(:contact, :conversation, :ai_agent, :reviewed_by).where(:status => Array(params[:status]).compact_blank).public_send(params[:review])",
+      "render_path": null,
+      "location": {
+        "type": "method",
+        "class": "Api::V1::Accounts::BookingsController",
+        "method": "index"
+      },
+      "user_input": "params[:review]",
+      "confidence": "High",
+      "cwe_id": [
+        77
+      ],
+      "note": "Triaged #369: validate_review renders 422 unless review is in Booking::REVIEW_FILTERS, so public_send only calls those scopes."
+    },
+    {
+      "warning_type": "SQL Injection",
+      "warning_code": 0,
+      "fingerprint": "bb9434d2eae95f5f221dd053770a06b3a6cd0ed69fa0e53ea4e02773c7f62331",
+      "check_name": "SQL",
+      "message": "Possible SQL injection",
+      "file": "app/services/filter_service.rb",
+      "line": 198,
+      "link": "https://brakemanscanner.org/docs/warning_types/sql_injection/",
+      "code": "base_relation.where((\"\" + \" #{build_condition_query(model_filters, query_hash, current_index).strip}\"), { \"value_#{current_index}\" => filter_values(query_hash) }.with_indifferent_access)",
+      "render_path": null,
+      "location": {
+        "type": "method",
+        "class": "FilterService",
+        "method": "query_builder"
+      },
+      "user_input": "build_condition_query(model_filters, query_hash, current_index)",
+      "confidence": "Weak",
+      "cwe_id": [
+        89
+      ],
+      "note": "Triaged #369: Filters::FilterHelper builds each condition from allowlisted attribute keys and operators, AND/OR only, with bound values."
+    },
+    {
+      "warning_type": "Mass Assignment",
+      "warning_code": 70,
+      "fingerprint": "c2c1af85ea8750360d02d054d2c7b78a886d7c16391cb75897467ec51985b8ce",
+      "check_name": "MassAssignment",
+      "message": "Specify exact keys allowed for mass assignment instead of using `permit!` which allows any keys",
+      "file": "app/controllers/api/v1/accounts/contacts_controller.rb",
+      "line": 63,
+      "link": "https://brakemanscanner.org/docs/warning_types/mass_assignment/",
+      "code": "params.permit!",
+      "render_path": null,
+      "location": {
+        "type": "method",
+        "class": "Api::V1::Accounts::ContactsController",
+        "method": "filter"
+      },
+      "user_input": null,
+      "confidence": "Medium",
+      "cwe_id": [
+        915
+      ],
+      "note": "Triaged #369: filter payload goes to Contacts::FilterService, which allows only configured or custom attribute keys, allowlisted operators and bound values."
+    },
+    {
+      "warning_type": "Mass Assignment",
+      "warning_code": 70,
+      "fingerprint": "ca626aac7670fe9ffc0b27d07c93ec2b212a9af27f31526a13aabc8fdb37bd92",
+      "check_name": "MassAssignment",
+      "message": "Specify exact keys allowed for mass assignment instead of using `permit!` which allows any keys",
+      "file": "app/builders/conversation_builder.rb",
+      "line": 22,
+      "link": "https://brakemanscanner.org/docs/warning_types/mass_assignment/",
+      "code": "params[:custom_attributes].permit!",
+      "render_path": null,
+      "location": {
+        "type": "method",
+        "class": "ConversationBuilder",
+        "method": "conversation_params"
+      },
+      "user_input": null,
+      "confidence": "Medium",
+      "cwe_id": [
+        915
+      ],
+      "note": "Triaged #369: custom_attributes is a free-form JSONB column by design; no other attribute is assigned from it."
+    },
+    {
+      "warning_type": "SQL Injection",
+      "warning_code": 0,
+      "fingerprint": "d4a0a1657aa69c28f2c3fda57411de967925b21704685e3076d2f95da5c79df3",
+      "check_name": "SQL",
+      "message": "Possible SQL injection",
+      "file": "app/models/booking.rb",
+      "line": 118,
+      "link": "https://brakemanscanner.org/docs/warning_types/sql_injection/",
+      "code": "Arel.sql(\"LOWER(bookings.customer_name) #{direction}\")",
+      "render_path": null,
+      "location": {
+        "type": "method",
+        "class": "Booking",
+        "method": "Booking.sort_order"
+      },
+      "user_input": "direction",
+      "confidence": "Medium",
+      "cwe_id": [
+        89
+      ],
+      "note": "Triaged #369: direction is the literal ASC or DESC set by sorted(); sort is checked against Booking::SORTS."
+    },
+    {
+      "warning_type": "Mass Assignment",
+      "warning_code": 105,
+      "fingerprint": "d9de1107420edd671f6b4d10c7c1b1b1404f57e9ea4919d45de6f1f2ba29c799",
+      "check_name": "PermitAttributes",
+      "message": "Potentially dangerous key allowed for mass assignment",
+      "file": "app/controllers/platform/api/v1/account_users_controller.rb",
+      "line": 27,
+      "link": "https://brakemanscanner.org/docs/warning_types/mass_assignment/",
+      "code": "params.permit(:user_id, :role)",
+      "render_path": null,
+      "location": {
+        "type": "method",
+        "class": "Platform::Api::V1::AccountUsersController",
+        "method": "account_user_params"
+      },
+      "user_input": ":role",
+      "confidence": "Medium",
+      "cwe_id": [
+        915
+      ],
+      "note": "Triaged #369: Platform API; the account is checked by validate_platform_app_permissible and platform apps are created by super admins."
+    },
+    {
+      "warning_type": "Dangerous Send",
+      "warning_code": 23,
+      "fingerprint": "db48feb0c8df7ac23364c4d30ca44c5d8caad02afa2f8ce2e76c73d9af3d5895",
+      "check_name": "Send",
+      "message": "User controlled method execution",
+      "file": "app/builders/v2/report_builder.rb",
+      "line": 19,
+      "link": "https://brakemanscanner.org/docs/warning_types/dangerous_send/",
+      "code": "send(params[:metric])",
+      "render_path": null,
+      "location": {
+        "type": "method",
+        "class": "V2::ReportBuilder",
+        "method": "timeseries"
+      },
+      "user_input": "params[:metric]",
+      "confidence": "High",
+      "cwe_id": [
+        77
+      ],
+      "note": "Triaged #369: timeseries calls send(params[:metric]) only when metric_valid? finds it in the metric allowlist."
+    },
+    {
+      "warning_type": "Cross-Site Scripting",
+      "warning_code": 2,
+      "fingerprint": "e1d68ec08a29416cddf59775776663a13f9fe41ebe26f2a68f0a3d3adac2ce92",
+      "check_name": "CrossSiteScripting",
+      "message": "Unescaped model attribute",
+      "file": "app/views/layouts/_portal_scripts.html.erb",
+      "line": 101,
+      "link": "https://brakemanscanner.org/docs/warning_types/cross_site_scripting",
+      "code": "Portal.find_by(:custom_domain => request.host).channel_web_widget.web_widget_script",
+      "render_path": [
+        {
+          "type": "controller",
+          "class": "DashboardController",
+          "method": "render_hc_if_custom_domain",
+          "line": 72,
+          "file": "app/controllers/dashboard_controller.rb",
+          "rendered": {
+            "name": "layouts/portal",
+            "file": "app/views/layouts/portal.html.erb"
+          }
+        },
+        {
+          "type": "template",
+          "name": "layouts/portal",
+          "line": 15,
+          "file": "app/views/layouts/portal.html.erb",
+          "rendered": {
+            "name": "layouts/_portal_scripts",
+            "file": "app/views/layouts/_portal_scripts.html.erb"
+          }
+        }
+      ],
+      "location": {
+        "type": "template",
+        "template": "layouts/_portal_scripts"
+      },
+      "user_input": null,
+      "confidence": "Medium",
+      "cwe_id": [
+        79
+      ],
+      "note": "Triaged #369: web_widget_script only interpolates FRONTEND_URL and the inbox's generated website_token."
+    },
+    {
+      "warning_type": "SQL Injection",
+      "warning_code": 0,
+      "fingerprint": "f6d4347109014e6ad57b24969071a88b22c930c1e7532ae1f3abd34022fcf777",
+      "check_name": "SQL",
+      "message": "Possible SQL injection",
+      "file": "app/services/search_service.rb",
+      "line": 187,
+      "link": "https://brakemanscanner.org/docs/warning_types/sql_injection/",
+      "code": "query.where(\"#{column_name} >= ?\", cap_since_time(params[:since]))",
+      "render_path": null,
+      "location": {
+        "type": "method",
+        "class": "SearchService",
+        "method": "apply_time_filter"
+      },
+      "user_input": "column_name",
+      "confidence": "Weak",
+      "cwe_id": [
+        89
+      ],
+      "note": "Triaged #369: column_name is a literal from each caller (conversations.last_activity_at, messages.created_at, last_activity_at, updated_at); the time values are bound."
+    },
+    {
+      "warning_type": "Cross-Site Scripting",
+      "warning_code": 2,
+      "fingerprint": "f8618208ada2ec7934f47be147fa418299172ee7376a5991160f92b211bf43b4",
+      "check_name": "CrossSiteScripting",
+      "message": "Unescaped model attribute",
+      "file": "app/views/super_admin/settings/show.html.erb",
+      "line": 52,
+      "link": "https://brakemanscanner.org/docs/warning_types/cross_site_scripting",
+      "code": "SuperAdmin::FeaturesHelper.plan_details",
+      "render_path": [
+        {
+          "type": "controller",
+          "class": "SuperAdmin::SettingsController",
+          "method": "show",
+          "line": 7,
+          "file": "app/controllers/super_admin/settings_controller.rb",
+          "rendered": {
+            "name": "super_admin/settings/show",
+            "file": "app/views/super_admin/settings/show.html.erb"
+          }
+        }
+      ],
+      "location": {
+        "type": "template",
+        "template": "super_admin/settings/show"
+      },
+      "user_input": "SuperAdmin::FeaturesHelper.plan_details",
+      "confidence": "Weak",
+      "cwe_id": [
+        79
+      ],
+      "note": "Triaged #369: plan_details is static HTML from SuperAdmin::FeaturesHelper, not user input."
+    },
+    {
+      "warning_type": "Mass Assignment",
+      "warning_code": 70,
+      "fingerprint": "f8e15b22647d123238b56872e2b32b6cdb1dbf8f0a4dc794af222dd81f1b8233",
+      "check_name": "MassAssignment",
+      "message": "Specify exact keys allowed for mass assignment instead of using `permit!` which allows any keys",
+      "file": "app/builders/conversation_builder.rb",
+      "line": 21,
+      "link": "https://brakemanscanner.org/docs/warning_types/mass_assignment/",
+      "code": "params[:additional_attributes].permit!",
+      "render_path": null,
+      "location": {
+        "type": "method",
+        "class": "ConversationBuilder",
+        "method": "conversation_params"
+      },
+      "user_input": null,
+      "confidence": "Medium",
+      "cwe_id": [
+        915
+      ],
+      "note": "Triaged #369: additional_attributes is a free-form JSONB column by design; no other attribute is assigned from it."
+    },
+    {
+      "warning_type": "SQL Injection",
+      "warning_code": 0,
+      "fingerprint": "fe2d44bd9c678a6620d2ff31fd5a2fb84157fc6f2592cd0b212454da9ca8a192",
+      "check_name": "SQL",
+      "message": "Possible SQL injection",
+      "file": "app/models/booking.rb",
+      "line": 113,
+      "link": "https://brakemanscanner.org/docs/warning_types/sql_injection/",
+      "code": "Arel.sql(\"CASE WHEN bookings.status IS DISTINCT FROM #{statuses[:cancelled]} AND bookings.reviewed_version IS DISTINCT FROM bookings.version THEN 0 ELSE 1 END\")",
+      "render_path": null,
+      "location": {
+        "type": "method",
+        "class": "Booking",
+        "method": "Booking.sort_order"
+      },
+      "user_input": "statuses[:cancelled]",
+      "confidence": "Medium",
+      "cwe_id": [
+        89
+      ],
+      "note": "Triaged #369: the SQL only interpolates the integer enum value statuses[:cancelled]; sort is checked against Booking::SORTS."
+    }
+  ],
+  "brakeman_version": "8.0.5"
+}
