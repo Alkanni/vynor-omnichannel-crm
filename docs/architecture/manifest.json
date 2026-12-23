@@ -51,10 +51,10 @@
         "access.md",
         "runtime.md"
       ],
-      "review_note": "Reviewed #362 after merging main (#361 notifications): auth.js deleteAvatar and resendConfirmation reject on API errors; saveUISettings commits UI settings only after the API saves them while updateUISettings stays fire-and-forget; NotificationPreferences, PendingEmailVerificationBanner, profile Index hotkey and MfaSettings report failures. runtime.md keeps the #361 notifications note and adds the UI settings note; access.md and domains.md stay valid. Source reviewed at the merge of origin/main into 41e3b02feb.",
-      "reviewed_commit": "f548a8cf8e8392f8a0428dce354670de8b65e0ff",
+      "review_note": "Reviewed #364: ContactLabels.vue shows CONTACT_PANEL.LABELS.CONTACT.ERROR when contactLabels/update rejects; the store keeps the saved labels. No store or API contract change; runtime.md, access.md and domains.md stay valid.",
+      "reviewed_commit": "b42d46fd359218dc6a0f094a02d3795c24f49ede",
       "source_count": 4633,
-      "source_sha256": "fb03604798a0c99db27ebed034870c2621915a1a8b79fcd5ad157509987d0e5a"
+      "source_sha256": "7c3ef675ad4777e0d72b9c474be6ce4bf91defa243b20597c680299884743a0f"
     },
     "identity": {
       "documents": [
@@ -62,10 +62,10 @@
         "access.md",
         "flows.md"
       ],
-      "review_note": "Reviewed #360: SuperAdmin::AccountsController#seed now redirects without enqueuing Internal::SeedAccountJob unless Seeders::AccountSeeder.allowed? (boolean cast of ENABLE_ACCOUNT_SEEDING, default true outside production); the seed button partial uses the same check. Super-admin authentication and routes unchanged; access.md super admin rows and domains.md stay valid (they do not describe seeding).",
-      "reviewed_commit": "8223d0b8c52153f9966a0dd7effefce8601170d1",
+      "review_note": "Reviewed #364: Api::V1::Accounts::Contacts::NotesController#update now uses update! so a blank content edit returns 422 via RequestExceptionHandler; contact authorization (Contacts::BaseController) unchanged. access.md and domains.md stay valid.",
+      "reviewed_commit": "b42d46fd359218dc6a0f094a02d3795c24f49ede",
       "source_count": 404,
-      "source_sha256": "0e93840902126b03c7431f3e4f182b0e103ce15384d781b4f9370b0ec33092a7"
+      "source_sha256": "e8bae7ef498d095ba78e3838dc7762a063c065c14709dd0d545d61c909e47436"
     },
     "messaging": {
       "documents": [
@@ -74,10 +74,10 @@
         "code-map.md",
         "access.md"
       ],
-      "review_note": "Reviewed #360: lib/seeders account, inbox and report seeders now share Seeders::AccountSeeder.allowed?; db:seed:reports_data no longer sets ENABLE_ACCOUNT_SEEDING itself; data:cleanup_test_data and search:setup_test_data exit in production. These developer tools are not product flows; flows.md, code-map.md, domains.md and access.md do not map them and remain valid.",
-      "reviewed_commit": "8223d0b8c52153f9966a0dd7effefce8601170d1",
+      "review_note": "Reviewed #364: api/v1/models/_note.json.jbuilder now renders resource.account_id and resource.contact_id (previously null) for note index/show/create/update; NotesController#update uses update!. domains.md Contacts row, flows.md, code-map.md and access.md stay valid.",
+      "reviewed_commit": "b42d46fd359218dc6a0f094a02d3795c24f49ede",
       "source_count": 1083,
-      "source_sha256": "a6a57cf62ddf0103893ae3bd653630b22ff4f7eb1d5bbc3af15357d47df038dc"
+      "source_sha256": "e63d5ae9e4a97b3b30c8f63932bdec26a071f8fce0c4adb9f19474d258a698f4"
     },
     "runtime": {
       "documents": [
