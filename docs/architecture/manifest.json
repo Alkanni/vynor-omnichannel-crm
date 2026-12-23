@@ -51,10 +51,10 @@
         "access.md",
         "runtime.md"
       ],
-      "review_note": "Reviewed #395 on main 8f3c494ff4: inbox.routes passes keepAlive: false to the settings Wrapper for settings_inbox_show, so the previous inbox Settings page unmounts instead of staying cached and following the route (its CollaboratorsPage watcher refetched the new inbox's members). Other inbox settings routes keep caching. runtime.md Inbox members paragraph notes it; access.md and domains.md stay valid.",
-      "reviewed_commit": "d3eba8ae6203b755181fdaa900b6ea3e8121fd15",
+      "review_note": "Reviewed #395 after merging main 1b1643b893 (#394 notification counts): inbox.routes passes keepAlive: false to the settings Wrapper for settings_inbox_show, so the previous inbox Settings page unmounts instead of staying cached and following the route (its CollaboratorsPage watcher refetched the new inbox's members). Other inbox settings routes keep caching. runtime.md keeps the #394 Notifications update and the #395 note in Inbox members; access.md and domains.md stay valid.",
+      "reviewed_commit": "4289ec267ae71ac3579c26704b008e119440c76f",
       "source_count": 4623,
-      "source_sha256": "d9a2dd6573bebfdfe04f497a5bc03228463044619ec554e3cbc58ef96e3bf038"
+      "source_sha256": "f19c36dcdc94a80dcf08701171cd0d0ae48d50aa9894f71d28dc18bde1d56e8d"
     },
     "identity": {
       "documents": [

@@ -62,12 +62,14 @@ describe('#actions', () => {
   });
 
   describe('#read', () => {
-    it('sends correct actions if API is success', async () => {
+    const state = {
+      meta: { count: 3, unreadCount: 2 },
+      records: { 1: { id: 1, read_at: null }, 2: { id: 2, read_at: 1 } },
+    };
+
+    it('lowers the unread count from the store when an unread notification is read', async () => {
       axios.post.mockResolvedValue({});
-      await actions.read(
-        { commit },
-        { id: 1, unreadCount: 2, primaryActorId: 1 }
-      );
+      await actions.read({ commit, state }, { id: 1, primaryActorId: 1 });
       expect(commit.mock.calls).toEqual([
         [types.SET_NOTIFICATIONS_UI_FLAG, { isUpdating: true }],
         [types.SET_NOTIFICATIONS_UNREAD_COUNT, 1],
@@ -75,10 +77,19 @@ describe('#actions', () => {
         [types.SET_NOTIFICATIONS_UI_FLAG, { isUpdating: false }],
       ]);
     });
+    it('keeps the unread count when a read notification is opened again', async () => {
+      axios.post.mockResolvedValue({});
+      await actions.read({ commit, state }, { id: 2, primaryActorId: 2 });
+      expect(commit.mock.calls).toEqual([
+        [types.SET_NOTIFICATIONS_UI_FLAG, { isUpdating: true }],
+        [types.READ_NOTIFICATION, { id: 2, read_at: expect.any(Date) }],
+        [types.SET_NOTIFICATIONS_UI_FLAG, { isUpdating: false }],
+      ]);
+    });
     it('rethrows without changing the store if API is error', async () => {
       axios.post.mockRejectedValue(new Error('Forbidden'));
       await expect(
-        actions.read({ commit }, { id: 1, unreadCount: 2, primaryActorId: 1 })
+        actions.read({ commit, state }, { id: 1, primaryActorId: 1 })
       ).rejects.toThrow('Forbidden');
       expect(commit.mock.calls).toEqual([
         [types.SET_NOTIFICATIONS_UI_FLAG, { isUpdating: true }],
@@ -111,35 +122,33 @@ describe('#actions', () => {
 
   describe('#delete', () => {
     const state = {
+      meta: { count: 2, unreadCount: 1 },
       records: { 1: { id: 1, read_at: null }, 2: { id: 2, read_at: 1 } },
     };
 
-    it('lowers the unread count by one when an unread notification is deleted', async () => {
+    it('lowers the total and the unread count by one when an unread notification is deleted', async () => {
       axios.delete.mockResolvedValue({});
-      await actions.delete(
-        { commit, state },
-        { notification: { id: 1 }, count: 2, unreadCount: 1 }
-      );
+      await actions.delete({ commit, state }, { notification: { id: 1 } });
 
       expect(commit.mock.calls).toEqual([
         [types.SET_NOTIFICATIONS_UI_FLAG, { isDeleting: true }],
         [
           types.DELETE_NOTIFICATION,
-          { notification: { id: 1 }, count: 2, unread_count: 0 },
+          { notification: { id: 1 }, count: 1, unread_count: 0 },
         ],
         [types.SET_NOTIFICATIONS_UI_FLAG, { isDeleting: false }],
       ]);
     });
-    it('keeps the unread count when a read notification is deleted', async () => {
+    it('lowers only the total when a read notification is deleted', async () => {
       axios.delete.mockResolvedValue({});
       await actions.delete(
         { commit, state },
-        { notification: { id: 2, readAt: 1 }, count: 2, unreadCount: 1 }
+        { notification: { id: 2, readAt: 1 } }
       );
 
       expect(commit.mock.calls[1]).toEqual([
         types.DELETE_NOTIFICATION,
-        { notification: { id: 2, readAt: 1 }, count: 2, unread_count: 1 },
+        { notification: { id: 2, readAt: 1 }, count: 1, unread_count: 1 },
       ]);
     });
     it('keeps the unread badge count right through the real store', async () => {
@@ -164,28 +173,50 @@ describe('#actions', () => {
       });
       const meta = () => store.getters['notifications/getMeta'];
 
-      await store.dispatch('notifications/delete', {
-        notification: { id: 2 },
-        count: meta().count,
-        unreadCount: meta().unreadCount,
+      await store.dispatch('notifications/delete', { notification: { id: 2 } });
+      expect(meta()).toMatchObject({ count: 1, unreadCount: 1 });
+
+      await store.dispatch('notifications/delete', { notification: { id: 1 } });
+      expect(meta()).toMatchObject({ count: 0, unreadCount: 0 });
+      expect(store.getters['notifications/getNotificationById'](1)).toEqual({});
+    });
+    it('keeps the badge right when InboxView opens notifications through the real store', async () => {
+      axios.post.mockResolvedValue({});
+      const store = createStore({
+        modules: {
+          notifications: {
+            namespaced: true,
+            state: {
+              meta: { count: 3, unreadCount: 2 },
+              records: {
+                1: {
+                  id: 1,
+                  read_at: null,
+                  primary_actor: { meta: { unreadCount: 9 } },
+                },
+                2: { id: 2, read_at: 1 },
+              },
+              uiFlags: {},
+            },
+            getters,
+            actions,
+            mutations,
+          },
+        },
       });
+      const meta = () => store.getters['notifications/getMeta'];
+
+      // The conversation's own unread count (9) no longer reaches the notification badge.
+      await store.dispatch('notifications/read', { id: 1, primaryActorId: 1 });
       expect(meta().unreadCount).toBe(1);
 
-      await store.dispatch('notifications/delete', {
-        notification: { id: 1 },
-        count: meta().count,
-        unreadCount: meta().unreadCount,
-      });
-      expect(meta().unreadCount).toBe(0);
-      expect(store.getters['notifications/getNotificationById'](1)).toEqual({});
+      await store.dispatch('notifications/read', { id: 2, primaryActorId: 2 });
+      expect(meta().unreadCount).toBe(1);
     });
     it('rethrows without changing the store if API is error', async () => {
       axios.delete.mockRejectedValue(new Error('Forbidden'));
       await expect(
-        actions.delete(
-          { commit, state },
-          { notification: { id: 1 }, count: 2, unreadCount: 1 }
-        )
+        actions.delete({ commit, state }, { notification: { id: 1 } })
       ).rejects.toThrow('Forbidden');
       expect(commit.mock.calls).toEqual([
         [types.SET_NOTIFICATIONS_UI_FLAG, { isDeleting: true }],
