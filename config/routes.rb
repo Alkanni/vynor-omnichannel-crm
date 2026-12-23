@@ -201,7 +201,6 @@ Rails.application.routes.draw do
               post :custom_attributes
               post :destroy_custom_attributes
               get :attachments
-              get :inbox_assistant
             end
           end
 
@@ -231,7 +230,7 @@ Rails.application.routes.draw do
               resources :conversations, only: [:index]
               resources :contact_inboxes, only: [:create]
               resources :labels, only: [:create, :index]
-              resources :notes
+              resources :notes, except: [:new, :edit]
               get :attachments, to: 'attachments#index'
             end
           end
@@ -296,7 +295,7 @@ Rails.application.routes.draw do
           end
           resource :notification_settings, only: [:show, :update]
 
-          resources :teams do
+          resources :teams, except: [:new, :edit] do
             resources :team_members, only: [:index, :create] do
               collection do
                 delete :destroy
@@ -306,8 +305,8 @@ Rails.application.routes.draw do
           end
 
           # Assignment V2 Routes
-          resources :assignment_policies do
-            resources :inboxes, only: [:index, :create, :destroy], module: :assignment_policies
+          resources :assignment_policies, except: [:new, :edit] do
+            resources :inboxes, only: [:index], module: :assignment_policies
           end
 
           resources :inboxes, only: [] do
@@ -349,7 +348,7 @@ Rails.application.routes.draw do
           resources :webhooks, only: [:index, :create, :update, :destroy]
           namespace :integrations do
             resources :apps, only: [:index, :show]
-            resources :hooks, only: [:show, :create, :update, :destroy] do
+            resources :hooks, only: [:create, :update, :destroy] do
               member do
                 post :process_event
               end
@@ -389,14 +388,12 @@ Rails.application.routes.draw do
               end
             end
           end
-          resources :portals do
+          resources :portals, except: [:new, :edit] do
             member do
-              patch :archive
               delete :logo
               post :send_instructions
-              get :ssl_status
             end
-            resources :categories do
+            resources :categories, except: [:new, :edit] do
               post :reorder, on: :collection
             end
             namespace :articles do
@@ -407,7 +404,7 @@ Rails.application.routes.draw do
                 delete :delete_articles
               end
             end
-            resources :articles do
+            resources :articles, except: [:new] do
               post :reorder, on: :collection
             end
           end
@@ -551,7 +548,7 @@ Rails.application.routes.draw do
   namespace :public, defaults: { format: 'json' } do
     namespace :api do
       namespace :v1 do
-        resources :inboxes do
+        resources :inboxes, only: [:show] do
           scope module: :inboxes do
             resources :contacts, only: [:create, :show, :update] do
               resources :conversations, only: [:index, :create, :show] do
