@@ -1,6 +1,8 @@
 <script setup>
 import { computed, watch, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
+import { useI18n } from 'vue-i18n';
+import { useAlert } from 'dashboard/composables';
 import { useMapGetter, useStore } from 'dashboard/composables/store';
 
 import LabelItem from 'dashboard/components-next/label/LabelItem.vue';
@@ -15,6 +17,7 @@ const props = defineProps({
 
 const store = useStore();
 const route = useRoute();
+const { t } = useI18n();
 
 const showDropdown = ref(false);
 
@@ -82,7 +85,8 @@ const handleLabelAction = async ({ value }) => {
 
     showDropdown.value = false;
   } catch (error) {
-    // error
+    // The store keeps the saved labels, so the list already shows them again.
+    useAlert(t('CONTACT_PANEL.LABELS.CONTACT.ERROR'));
   }
 };
 
