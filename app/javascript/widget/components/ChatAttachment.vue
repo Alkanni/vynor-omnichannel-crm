@@ -111,7 +111,9 @@ export default {
           });
         }
       } catch (error) {
-        // Error
+        emitter.emit(BUS_EVENTS.SHOW_ALERT, {
+          message: this.$t('FILE_UPLOAD_ERROR'),
+        });
       }
       this.isUploading = false;
     },
@@ -134,7 +136,9 @@ export default {
           });
         }
       } catch (error) {
-        // Error
+        emitter.emit(BUS_EVENTS.SHOW_ALERT, {
+          message: this.$t('FILE_UPLOAD_ERROR'),
+        });
       }
       this.isUploading = false;
     },

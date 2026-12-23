@@ -51,10 +51,10 @@
         "access.md",
         "runtime.md"
       ],
-      "review_note": "Reviewed #365 after merging main (#364 contact notes and labels): store/modules/aiAgents.js overrides show to rethrow the axios error (shared storeFactory showRecord unchanged); AiAgentDetailPage shows NOT_FOUND only for a 404 and LOAD_FAILED with a retry otherwise, alerts on a failed refresh; AiAgentGeneralPage alerts when getModels fails and keeps the current model. runtime.md AI agent detail sentence updated; access.md and domains.md stay valid. Source reviewed at the merge of origin/main into 7b50ee63a1.",
-      "reviewed_commit": "7b50ee63a120fc1e44a0c996d4617cb751e9ae64",
+      "review_note": "Reviewed #363: widget conversation/createConversation, contacts/update and message/update now reject on API errors; PreChatForm, EmailInput, AgentMessageBubble and the shared CustomerSatisfaction (which also restores the unsaved rating) show a banner alert; SDK set/delete of contact and conversation custom attributes and labels post an error event with distinct errorType values; parseErrorData posts only the server error body or message (no axios config or auth header); ChatAttachment and IntegrationCard alert on failures. Pending pre-conversation attributes and labels unchanged; no backend change. Added the widget failures note to runtime.md; access.md and domains.md stay valid. Source reviewed at the rebased commits (0832eaccca).",
+      "reviewed_commit": "0832eacccaff54cef5302eca338d4e089750f95b",
       "source_count": 4633,
-      "source_sha256": "fcf94d4a5899939435e83cea2d9dd1720176ef4da673e872e1ae781bc23bd76e"
+      "source_sha256": "b1d1a332bb90ea75404b81551aa76968ccdae5a46bbf569989431b8e983bd905"
     },
     "identity": {
       "documents": [

@@ -32,9 +32,10 @@ describe('#actions', () => {
         },
       }));
       await actions.createConversation(
-        { commit },
+        { commit, dispatch },
         { contact: {}, message: 'This is a test message' }
       );
+      windowSpy.mockRestore();
       expect(commit.mock.calls).toEqual([
         ['setConversationUIFlag', { isCreating: true }],
         [
@@ -43,7 +44,32 @@ describe('#actions', () => {
         ],
         ['setConversationUIFlag', { isCreating: false }],
       ]);
+      expect(dispatch).toHaveBeenCalledWith(
+        'conversationAttributes/getAttributes',
+        {},
+        { root: true }
+      );
+    });
+
+    it('rethrows so the pre-chat form can report a rejected conversation', async () => {
+      API.post.mockRejectedValue(new Error('Too many requests'));
+      const windowSpy = vi.spyOn(window, 'window', 'get');
+      windowSpy.mockImplementation(() => ({
+        WOOT_WIDGET: { $root: { $i18n: { locale: 'en' } } },
+        location: { search: '' },
+      }));
+
+      await expect(
+        actions.createConversation(
+          { commit, dispatch },
+          { contact: {}, message: 'Hi' }
+        )
+      ).rejects.toThrow('Too many requests');
       windowSpy.mockRestore();
+      expect(commit.mock.calls).toEqual([
+        ['setConversationUIFlag', { isCreating: true }],
+        ['setConversationUIFlag', { isCreating: false }],
+      ]);
     });
   });
 
@@ -234,6 +260,27 @@ describe('#actions', () => {
         expect.anything()
       );
     });
+
+    it('tells the host page when the API rejects the attributes', async () => {
+      const postMessage = vi.spyOn(window.parent, 'postMessage');
+      API.post.mockRejectedValue({ response: { data: { error: 'invalid' } } });
+      const rootGetters = {
+        'conversationAttributes/getConversationParams': { id: 123 },
+      };
+      await actions.setCustomAttributes(
+        { commit, rootGetters },
+        { plan: 'enterprise' }
+      );
+      expect(postMessage).toHaveBeenCalledWith(
+        `chatwoot-widget:${JSON.stringify({
+          event: 'error',
+          errorType: 'SET_CONVERSATION_CUSTOM_ATTRIBUTES_ERROR',
+          data: { error: 'invalid' },
+        })}`,
+        '*'
+      );
+      postMessage.mockRestore();
+    });
   });
 
   describe('#deleteCustomAttribute', () => {
@@ -255,6 +302,20 @@ describe('#actions', () => {
         'removePendingCustomAttribute',
         expect.anything()
       );
+    });
+
+    it('tells the host page when the API rejects the deletion', async () => {
+      const postMessage = vi.spyOn(window.parent, 'postMessage');
+      API.post.mockRejectedValue({ response: { data: { error: 'invalid' } } });
+      const rootGetters = {
+        'conversationAttributes/getConversationParams': { id: 123 },
+      };
+      await actions.deleteCustomAttribute({ commit, rootGetters }, 'plan');
+      expect(postMessage).toHaveBeenCalledWith(
+        expect.stringContaining('DELETE_CONVERSATION_CUSTOM_ATTRIBUTE_ERROR'),
+        '*'
+      );
+      postMessage.mockRestore();
     });
   });
 

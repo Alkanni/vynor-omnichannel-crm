@@ -80,5 +80,51 @@ describe('#actions', () => {
       expect(commit.mock.calls).toEqual([]);
       expect(dispatch.mock.calls).toEqual([['get']]);
     });
+
+    it('rethrows so the pre-chat form can report a rejected update', async () => {
+      API.patch.mockRejectedValue(new Error('Unprocessable'));
+      await expect(
+        actions.update({ commit, dispatch }, { user: { name: 'Adu' } })
+      ).rejects.toThrow('Unprocessable');
+      expect(dispatch).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('custom attributes set through the SDK', () => {
+    it('tells the host page when setting them is rejected', async () => {
+      API.patch.mockRejectedValue({ response: { data: { error: 'invalid' } } });
+      await actions.setCustomAttributes({}, { plan: 'pro' });
+      expect(sendMessage).toHaveBeenCalledWith({
+        event: 'error',
+        errorType: 'SET_CUSTOM_ATTRIBUTES_ERROR',
+        data: { error: 'invalid' },
+      });
+    });
+
+    it('never posts the request headers of an error without a response', async () => {
+      API.patch.mockRejectedValue({
+        message: 'Network Error',
+        config: { headers: { 'X-Auth-Token': 'secret-widget-token' } },
+      });
+      await actions.setCustomAttributes({}, { plan: 'pro' });
+      expect(sendMessage).toHaveBeenCalledWith({
+        event: 'error',
+        errorType: 'SET_CUSTOM_ATTRIBUTES_ERROR',
+        data: { message: 'Network Error' },
+      });
+      expect(JSON.stringify(sendMessage.mock.calls)).not.toContain(
+        'secret-widget-token'
+      );
+    });
+
+    it('tells the host page when deleting one is rejected', async () => {
+      API.post.mockRejectedValue({ response: { data: { error: 'invalid' } } });
+      await actions.deleteCustomAttribute({}, 'plan');
+      expect(sendMessage).toHaveBeenCalledWith({
+        event: 'error',
+        errorType: 'DELETE_CUSTOM_ATTRIBUTE_ERROR',
+        data: { error: 'invalid' },
+      });
+    });
   });
 });

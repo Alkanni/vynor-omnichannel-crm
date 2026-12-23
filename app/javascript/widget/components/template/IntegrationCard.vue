@@ -4,6 +4,8 @@ import FluentIcon from 'shared/components/FluentIcon/Index.vue';
 import { buildDyteURL } from 'shared/helpers/IntegrationHelper';
 import { getContrastingTextColor } from '@chatwoot/utils';
 import { mapGetters } from 'vuex';
+import { BUS_EVENTS } from 'shared/constants/busEvents';
+import { emitter } from 'shared/helpers/mitt';
 
 export default {
   components: {
@@ -37,7 +39,9 @@ export default {
         const { data: { token } = {} } = response;
         this.dyteAuthToken = token;
       } catch (error) {
-        // Ignore Error for now
+        emitter.emit(BUS_EVENTS.SHOW_ALERT, {
+          message: this.$t('INTEGRATIONS.DYTE.JOIN_ERROR'),
+        });
       } finally {
         this.isLoading = false;
       }
