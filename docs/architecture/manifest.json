@@ -51,10 +51,10 @@
         "access.md",
         "runtime.md"
       ],
-      "review_note": "Reviewed #392 after merging main a42bb78b0a (#391): removed the never-dispatched conversations action getInboxCaptainAssistantById, ConversationApi.getInboxAssistant and the SET_INBOX_CAPTAIN_ASSISTANT mutation; copilotAssistant state and getter stay (CopilotContainer reads them). The cloud-only portals sslStatus call is unchanged. domains.md, access.md and runtime.md stay valid.",
-      "reviewed_commit": "3c1b65a1217e17835deba725d6c71e7157b4d721",
+      "review_note": "Reviewed #395 on main 8f3c494ff4: inbox.routes passes keepAlive: false to the settings Wrapper for settings_inbox_show, so the previous inbox Settings page unmounts instead of staying cached and following the route (its CollaboratorsPage watcher refetched the new inbox's members). Other inbox settings routes keep caching. runtime.md Inbox members paragraph notes it; access.md and domains.md stay valid.",
+      "reviewed_commit": "d3eba8ae6203b755181fdaa900b6ea3e8121fd15",
       "source_count": 4623,
-      "source_sha256": "da204549a3b452f963a91004ddbde51044b382d7d53a0a3f214de0d1f851c7e0"
+      "source_sha256": "d9a2dd6573bebfdfe04f497a5bc03228463044619ec554e3cbc58ef96e3bf038"
     },
     "identity": {
       "documents": [
