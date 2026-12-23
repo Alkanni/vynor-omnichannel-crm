@@ -49,7 +49,9 @@ export const actions = {
       Object.keys(pendingCustomAttributes).length > 0 ||
       pendingLabels.length > 0;
 
-    commit('pushMessageToConversation', message);
+    // A retried message arrives as failed: mark it in progress again so the
+    // response or the realtime event replaces it instead of adding a copy.
+    commit('pushMessageToConversation', { ...message, status: 'in_progress' });
     commit('updateMessageMeta', { id, meta: { ...meta, error: '' } });
     try {
       const { data } = await sendMessageAPI(content, replyTo, {
