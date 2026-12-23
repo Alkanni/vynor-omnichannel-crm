@@ -3,6 +3,7 @@ import {
   flushPromises,
   shallowMount,
 } from '@vue/test-utils';
+import { useAlert } from 'dashboard/composables';
 import AiAgentDetailPage from '../AiAgentDetailPage.vue';
 
 const { route, dispatch } = await vi.hoisted(async () => {
@@ -29,6 +30,7 @@ vi.mock('dashboard/composables/store', async () => {
   };
 });
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: key => key }) }));
+vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
 
 const shows = () =>
   dispatch.mock.calls.filter(([action]) => action === 'aiAgents/show');
@@ -39,6 +41,7 @@ describe('AiAgentDetailPage', () => {
 
   beforeEach(() => {
     dispatch.mockClear();
+    useAlert.mockClear();
     route.name = 'ai_agents_general';
     route.params = { accountId: '1', agentId: '5' };
   });
@@ -78,6 +81,44 @@ describe('AiAgentDetailPage', () => {
 
     expect(shows()).toHaveLength(2);
     expect(wrapper.text()).not.toContain('AI_AGENTS.DETAIL.NOT_FOUND');
+    expect(useAlert).toHaveBeenCalledWith('AI_AGENTS.DETAIL.REFRESH_FAILED');
+  });
+
+  it('says the agent does not exist when the server answers 404', async () => {
+    dispatch.mockRejectedValueOnce({ response: { status: 404 } });
+    const wrapper = shallowMount(AiAgentDetailPage);
+    await flushPromises();
+
+    expect(wrapper.text()).toContain('AI_AGENTS.DETAIL.NOT_FOUND');
+    expect(wrapper.text()).not.toContain('AI_AGENTS.DETAIL.LOAD_FAILED');
+  });
+
+  it('offers a retry instead of "not found" when the load fails for another reason', async () => {
+    dispatch.mockRejectedValueOnce({ response: { status: 500 } });
+    const wrapper = shallowMount(AiAgentDetailPage, {
+      global: {
+        stubs: {
+          Button: {
+            props: ['label'],
+            emits: ['click'],
+            template: '<button @click="$emit(\'click\')">{{ label }}</button>',
+          },
+        },
+      },
+    });
+    await flushPromises();
+
+    expect(wrapper.text()).toContain('AI_AGENTS.DETAIL.LOAD_FAILED');
+    expect(wrapper.text()).not.toContain('AI_AGENTS.DETAIL.NOT_FOUND');
+
+    const retry = wrapper
+      .findAll('button')
+      .find(button => button.text() === 'AI_AGENTS.DETAIL.RETRY');
+    await retry.trigger('click');
+    await flushPromises();
+
+    expect(shows()).toHaveLength(2);
+    expect(wrapper.text()).not.toContain('AI_AGENTS.DETAIL.LOAD_FAILED');
   });
 
   it('loads another agent once when the user switches to it', async () => {

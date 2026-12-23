@@ -443,7 +443,7 @@ onMounted(() => {
     .then(({ data }) => {
       availableModels.value = data.models;
     })
-    .catch(() => {});
+    .catch(() => useAlert(t('AI_AGENTS.GENERAL.AI_MODEL.LOAD_FAILED')));
 });
 onBeforeUnmount(() => {
   window.removeEventListener('beforeunload', askBeforeUnload);
