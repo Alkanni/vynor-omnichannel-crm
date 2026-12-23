@@ -1,4 +1,6 @@
+import { flushPromises } from '@vue/test-utils';
 import { useConversationHotKeys } from '../useConversationHotKeys';
+import { useAlert } from 'dashboard/composables';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
@@ -20,13 +22,14 @@ vi.mock('vue-router');
 vi.mock('dashboard/composables/useConversationLabels');
 vi.mock('dashboard/composables/useCaptain');
 vi.mock('dashboard/composables/useAgentsList');
+vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
 
 describe('useConversationHotKeys', () => {
   let store;
 
   beforeEach(() => {
     store = {
-      dispatch: vi.fn(),
+      dispatch: vi.fn().mockResolvedValue(),
       getters: {
         getSelectedChat: mockCurrentChat,
         'draftMessages/getReplyEditorMode': REPLY_EDITOR_MODES.REPLY,
@@ -104,6 +107,31 @@ describe('useConversationHotKeys', () => {
       }
     }
   });
+
+  it.each([
+    ['assign_an_agent', 'CONVERSATION.CHANGE_AGENT_FAILED'],
+    ['assign_priority', 'CONVERSATION.PRIORITY.CHANGE_PRIORITY.FAILED'],
+    ['assign_a_team', 'CONVERSATION.CHANGE_TEAM_FAILED'],
+  ])(
+    'shows an error when the %s request is rejected',
+    async (parent, message) => {
+      useAgentsList.mockReturnValue({
+        agentsList: { value: mockAssignableAgents },
+        assignableAgents: { value: mockAssignableAgents },
+      });
+      store.dispatch.mockRejectedValue(new Error('Forbidden'));
+      const { conversationHotKeys } = useConversationHotKeys();
+      const option = conversationHotKeys.value.find(
+        action => action.parent === parent
+      );
+
+      option.handler(option);
+      await flushPromises();
+
+      expect(store.dispatch).toHaveBeenCalledTimes(1);
+      expect(useAlert).toHaveBeenCalledWith(message);
+    }
+  );
 
   it('should return snooze actions when in snooze context', () => {
     store.getters.getContextMenuChatId = 1;

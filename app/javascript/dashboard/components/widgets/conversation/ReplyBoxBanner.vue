@@ -25,23 +25,7 @@ const { t } = useI18n();
 const currentChat = useMapGetter('getSelectedChat');
 const currentUser = useMapGetter('getCurrentUser');
 
-const assignedAgent = computed({
-  get() {
-    return currentChat.value?.meta?.assignee;
-  },
-  set(agent) {
-    const agentId = agent ? agent.id : null;
-    store.dispatch('setCurrentChatAssignee', {
-      conversationId: currentChat.value?.id,
-      assignee: agent,
-      assigneeType: agent ? 'User' : null,
-    });
-    store.dispatch('assignAgent', {
-      conversationId: currentChat.value?.id,
-      agentId,
-    });
-  },
-});
+const assignedAgent = computed(() => currentChat.value?.meta?.assignee);
 
 const hasMessage = computed(() => props.message !== '');
 const isUserTyping = computed(() => hasMessage.value && !props.isOnPrivateNote);
@@ -76,9 +60,27 @@ const botAssigneeName = computed(() => {
   return t('CONVERSATION.BOT_HANDOFF_FALLBACK_ASSIGNEE');
 });
 
+// Shows the current user as assignee at once and restores the previous one if the server rejects it.
 const selfAssignConversation = async () => {
   const { avatar_url, ...rest } = currentUser.value || {};
-  assignedAgent.value = { ...rest, thumbnail: avatar_url };
+  const conversationId = currentChat.value?.id;
+  const { assignee, assignee_type: assigneeType } =
+    currentChat.value?.meta || {};
+  store.dispatch('setCurrentChatAssignee', {
+    conversationId,
+    assignee: { ...rest, thumbnail: avatar_url },
+    assigneeType: 'User',
+  });
+  try {
+    await store.dispatch('assignAgent', { conversationId, agentId: rest.id });
+  } catch (error) {
+    store.dispatch('setCurrentChatAssignee', {
+      conversationId,
+      assignee,
+      assigneeType,
+    });
+    throw error;
+  }
 };
 
 const needsAssignmentToCurrentUser = computed(() => {
