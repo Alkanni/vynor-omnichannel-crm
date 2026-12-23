@@ -51,10 +51,10 @@
         "access.md",
         "runtime.md"
       ],
-      "review_note": "Reviewed widget conversation sendMessageWithData (retry from UserMessage.vue), pushMessageToConversation and findUndeliveredMessage, plus the ActionCable message.created path (addOrUpdateMessage). #351 only resets a retried message to in_progress before the request, so the HTTP response or realtime event replaces it. No route, API contract, store shape, event or delivery-surface change; domains.md, access.md, runtime.md and flows.md make no claim about widget retry state, so prose and diagrams stay valid. Reviewed source includes the uncommitted #351 change.",
-      "reviewed_commit": "91d4eecd69f5dbbe41695593848ea84e648b59e9",
+      "review_note": "Reviewed #372 (uncommitted at review time): MessageFormatter resolves image URLs against the page and skips sizing for unparseable ones instead of throwing, and applies cw_image_width/cw_image_height only as a bounded <digits>px value (or height auto) through the new sanitizeData.sanitizePixelValue; port of upstream 6b6de56f92. Rendering flow, components and access rules are unchanged, so domains.md, access.md and runtime.md stay valid.",
+      "reviewed_commit": "ec025af33d775b75fba4c116e2f610d1d81cec5c",
       "source_count": 4633,
-      "source_sha256": "6c133bfede0b81be2a279c1c73536d81bce0b171bf86f6709b366cbbccff3996"
+      "source_sha256": "87e3bd28a3d04fd0ecfabe8fc2ed45d69a7a5ac18078221bf25c83536b98639b"
     },
     "identity": {
       "documents": [
