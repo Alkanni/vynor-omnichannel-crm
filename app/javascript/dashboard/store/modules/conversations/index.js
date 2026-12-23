@@ -38,6 +38,8 @@ const preserveConversationMessageState = (
   allMessagesLoaded: existingConversation.allMessagesLoaded,
   messages: existingConversation.messages,
   dataFetched: existingConversation.dataFetched,
+  historyLoadFailed: existingConversation.historyLoadFailed,
+  messageSyncFailed: existingConversation.messageSyncFailed,
 });
 
 // mutations
@@ -133,6 +135,20 @@ export const mutations = {
     const chat = getConversationById(_state)(conversationId);
     if (chat) {
       chat.dataFetched = true;
+    }
+  },
+
+  [types.SET_CHAT_HISTORY_LOAD_FAILED](_state, { id, failed }) {
+    const chat = getConversationById(_state)(id);
+    if (chat) {
+      chat.historyLoadFailed = failed;
+    }
+  },
+
+  [types.SET_CHAT_MESSAGE_SYNC_FAILED](_state, { id, failed }) {
+    const chat = getConversationById(_state)(id);
+    if (chat) {
+      chat.messageSyncFailed = failed;
     }
   },
 

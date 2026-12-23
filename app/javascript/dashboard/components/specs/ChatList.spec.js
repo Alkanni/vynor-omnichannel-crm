@@ -4,6 +4,7 @@ import {
   shallowMount,
 } from '@vue/test-utils';
 import ChatList from '../ChatList.vue';
+import { useAlert } from 'dashboard/composables';
 
 const { getters, dispatch } = await vi.hoisted(async () => {
   const { reactive } = await import('vue');
@@ -229,5 +230,39 @@ describe('ChatList', () => {
     expect(dispatched('customViews/setActiveConversationFolder')).toEqual([
       null,
     ]);
+  });
+  describe('context menu read state', () => {
+    // The card context menu reaches these handlers through provide/inject.
+    const contextMenuHandler = (wrapper, name) => wrapper.vm.$.provides[name];
+
+    it.each([
+      ['markAsRead', 'markMessagesRead', 'MARK_AS_READ_FAILED'],
+      ['markAsUnread', 'markMessagesUnread', 'MARK_AS_UNREAD_FAILED'],
+    ])('says so when %s is rejected', async (handler, action, alertKey) => {
+      const wrapper = mountList();
+      await flushPromises();
+      dispatch.mockImplementation(name =>
+        name === action ? Promise.reject(new Error('422')) : Promise.resolve()
+      );
+
+      await contextMenuHandler(wrapper, handler)(7);
+
+      expect(dispatched(action)).toEqual([{ id: 7 }]);
+      expect(useAlert).toHaveBeenCalledWith(
+        `CONVERSATION.CARD_CONTEXT_MENU.${alertKey}`
+      );
+    });
+
+    it.each(['markAsRead', 'markAsUnread'])(
+      'shows no error when %s succeeds',
+      async handler => {
+        const wrapper = mountList();
+        await flushPromises();
+
+        await contextMenuHandler(wrapper, handler)(7);
+
+        expect(useAlert).not.toHaveBeenCalled();
+      }
+    );
   });
 });

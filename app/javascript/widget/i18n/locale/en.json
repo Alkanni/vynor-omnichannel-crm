@@ -99,6 +99,7 @@
   },
   "FILE_SIZE_LIMIT": "File exceeds the {MAXIMUM_FILE_UPLOAD_SIZE} attachment limit",
   "FILE_UPLOAD_ERROR": "Couldn't upload the file. Please try again.",
+  "LOAD_EARLIER_MESSAGES_ERROR": "Couldn't load earlier messages. Scroll up again to retry.",
   "CHAT_FORM": {
     "INVALID": {
       "FIELD": "Invalid field"

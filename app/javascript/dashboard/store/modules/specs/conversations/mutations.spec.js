@@ -615,6 +615,40 @@ describe('#mutations', () => {
     });
   });
 
+  describe.each([
+    [types.SET_CHAT_HISTORY_LOAD_FAILED, 'historyLoadFailed'],
+    [types.SET_CHAT_MESSAGE_SYNC_FAILED, 'messageSyncFailed'],
+  ])('#%s', (mutation, flag) => {
+    it(`sets and clears ${flag} on the conversation by ID`, () => {
+      const state = { allConversations: [{ id: 1 }, { id: 2 }] };
+      mutations[mutation](state, { id: 1, failed: true });
+      expect(state.allConversations[0][flag]).toBe(true);
+      expect(state.allConversations[1][flag]).toBeUndefined();
+
+      mutations[mutation](state, { id: 1, failed: false });
+      expect(state.allConversations[0][flag]).toBe(false);
+    });
+
+    it(`keeps ${flag} on the selected conversation when a refresh replaces it`, () => {
+      const state = {
+        allConversations: [{ id: 1, messages: [{ id: 'm1' }] }],
+        selectedChatId: 1,
+      };
+      mutations[mutation](state, { id: 1, failed: true });
+      mutations[types.SET_ALL_CONVERSATION](state, [
+        { id: 1, name: 'refreshed', messages: [] },
+      ]);
+      expect(state.allConversations[0].name).toBe('refreshed');
+      expect(state.allConversations[0][flag]).toBe(true);
+
+      mutations[types.REPLACE_CONVERSATION_LIST](state, [
+        { id: 1, name: 'replaced', messages: [] },
+      ]);
+      expect(state.allConversations[0].name).toBe('replaced');
+      expect(state.allConversations[0][flag]).toBe(true);
+    });
+  });
+
   describe('#SET_ALL_MESSAGES_LOADED', () => {
     it('should set allMessagesLoaded to true on the conversation by ID', () => {
       const state = {

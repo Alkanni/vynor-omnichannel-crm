@@ -230,6 +230,16 @@ describe('#actions', () => {
       });
       expect(commit.mock.calls).toEqual([]);
     });
+    it('keeps the local read mark without throwing when the API fails', async () => {
+      API.post.mockRejectedValue(new Error('Network'));
+      await expect(
+        actions.setUserLastSeen({
+          commit,
+          getters: { getConversationSize: 2 },
+        })
+      ).resolves.toBeUndefined();
+      expect(commit.mock.calls[0][0]).toEqual('setMetaUserLastSeenAt');
+    });
   });
 
   describe('#setCustomAttributes', () => {
@@ -364,6 +374,31 @@ describe('#actions', () => {
         ['setConversationListLoading', false],
       ]);
     });
+
+    it('keeps a failed first load in the background', async () => {
+      API.get.mockRejectedValue(new Error('Network'));
+
+      await expect(
+        actions.fetchOldConversations({ commit }, {})
+      ).resolves.toBeUndefined();
+      expect(commit.mock.calls).toEqual([
+        ['setConversationListLoading', true],
+        ['setConversationListLoading', false],
+      ]);
+    });
+
+    it('rejects a failed load of earlier messages without marking all loaded', async () => {
+      const error = new Error('Network');
+      API.get.mockRejectedValue(error);
+
+      await expect(
+        actions.fetchOldConversations({ commit }, { before: 40 })
+      ).rejects.toBe(error);
+      expect(commit.mock.calls).toEqual([
+        ['setConversationListLoading', true],
+        ['setConversationListLoading', false],
+      ]);
+    });
   });
 
   describe('#syncLatestMessages', () => {
@@ -412,6 +447,7 @@ describe('#actions', () => {
       });
       await actions.syncLatestMessages({ state, commit }, {});
       expect(commit.mock.calls).toEqual([
+        ['clearLastMessageId'],
         ['conversation/setMetaUserLastSeenAt', 1466424490, { root: true }],
         [
           'setMissingMessagesInConversation',
@@ -495,6 +531,7 @@ describe('#actions', () => {
       await actions.syncLatestMessages({ state, commit }, {});
 
       expect(commit.mock.calls).toEqual([
+        ['clearLastMessageId'],
         ['conversation/setMetaUserLastSeenAt', 14664223490, { root: true }],
         [
           'setMissingMessagesInConversation',
@@ -567,6 +604,16 @@ describe('#actions', () => {
       });
       await actions.syncLatestMessages({ state, commit }, {});
 
+      expect(commit.mock.calls).toEqual([['clearLastMessageId']]);
+    });
+
+    it('keeps the sync marker without throwing when the request fails', async () => {
+      const state = { conversations: {}, lastMessageId: 463 };
+      API.get.mockRejectedValue(new Error('Network'));
+
+      await expect(
+        actions.syncLatestMessages({ state, commit }, {})
+      ).resolves.toBeUndefined();
       expect(commit.mock.calls).toEqual([]);
     });
   });

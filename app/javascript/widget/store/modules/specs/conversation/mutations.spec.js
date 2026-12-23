@@ -318,4 +318,31 @@ describe('#mutations', () => {
       });
     });
   });
+  describe('#setLastMessageId', () => {
+    it('marks the last message before a disconnect', () => {
+      const state = {
+        conversations: { 1: { id: 1 }, 2: { id: 2 } },
+        lastMessageId: null,
+      };
+      mutations.setLastMessageId(state);
+      expect(state.lastMessageId).toBe(2);
+    });
+
+    it('keeps the marker of a sync that has not succeeded yet', () => {
+      const state = {
+        conversations: { 1: { id: 1 }, 2: { id: 2 } },
+        lastMessageId: 1,
+      };
+      mutations.setLastMessageId(state);
+      expect(state.lastMessageId).toBe(1);
+    });
+  });
+
+  describe('#clearLastMessageId', () => {
+    it('clears the marker after a sync', () => {
+      const state = { lastMessageId: 2 };
+      mutations.clearLastMessageId(state);
+      expect(state.lastMessageId).toBeNull();
+    });
+  });
 });

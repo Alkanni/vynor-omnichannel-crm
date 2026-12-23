@@ -4,18 +4,13 @@ import mutationTypes from '../../../mutation-types';
 
 export default {
   markMessagesRead: async ({ commit }, data) => {
-    try {
-      const {
-        data: { id, agent_last_seen_at: lastSeen },
-      } = await ConversationApi.markMessageRead(data);
-      setTimeout(
-        () =>
-          commit(mutationTypes.UPDATE_MESSAGE_UNREAD_COUNT, { id, lastSeen }),
-        4000
-      );
-    } catch (error) {
-      // Handle error
-    }
+    const {
+      data: { id, agent_last_seen_at: lastSeen },
+    } = await ConversationApi.markMessageRead(data);
+    setTimeout(
+      () => commit(mutationTypes.UPDATE_MESSAGE_UNREAD_COUNT, { id, lastSeen }),
+      4000
+    );
   },
 
   markMessagesUnread: async ({ commit }, { id }) => {

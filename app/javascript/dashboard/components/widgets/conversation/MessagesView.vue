@@ -5,6 +5,7 @@ import { useElementSize } from '@vueuse/core';
 import { useLabelSuggestions } from 'dashboard/composables/useLabelSuggestions';
 import { useSnakeCase } from 'dashboard/composables/useTransformKeys';
 import { useContactConversationNavigation } from 'dashboard/composables/useContactConversationNavigation';
+import { useAlert } from 'dashboard/composables';
 
 // components
 import ReplyBox from './ReplyBox.vue';
@@ -12,6 +13,7 @@ import MessageList from 'next/message/MessageList.vue';
 import ConversationLabelSuggestion from './conversation/LabelSuggestion.vue';
 import ContactConversationLink from './ContactConversationLink.vue';
 import Banner from 'dashboard/components/ui/Banner.vue';
+import NextBanner from 'dashboard/components-next/banner/Banner.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import ResizableEditorWrapper from './ResizableEditorWrapper.vue';
 import ReferralBubble from 'dashboard/components-next/Conversation/ReferralBubble.vue';
@@ -47,6 +49,7 @@ export default {
     MessageList,
     ReplyBox,
     Banner,
+    NextBanner,
     ConversationLabelSuggestion,
     ContactConversationLink,
     Spinner,
@@ -91,6 +94,8 @@ export default {
   data() {
     return {
       isLoadingPrevious: true,
+      // Set when loading earlier messages fails; cleared once the agent scrolls away from the top.
+      hasPreviousMessagesFailed: false,
       heightBeforeLoad: null,
       conversationPanel: null,
       hasUserScrolled: false,
@@ -168,8 +173,15 @@ export default {
     },
     shouldShowSpinner() {
       return (
-        (this.currentChat && this.currentChat.dataFetched === undefined) ||
+        (this.currentChat &&
+          this.currentChat.dataFetched === undefined &&
+          !this.currentChat.historyLoadFailed) ||
         (!this.listLoadingStatus && this.isLoadingPrevious)
+      );
+    },
+    hasMessageLoadFailure() {
+      return (
+        this.currentChat.historyLoadFailed || this.currentChat.messageSyncFailed
       );
     },
     // Check there is a instagram inbox exists with the same instagram_id
@@ -276,6 +288,7 @@ export default {
       this.fetchAllAttachmentsFromCurrentChat();
       this.fetchSuggestions();
       this.messageSentSinceOpened = false;
+      this.hasPreviousMessagesFailed = false;
       this.resetReplyEditorHeight();
     },
   },
@@ -419,6 +432,7 @@ export default {
       if (
         scrollTop < 100 &&
         !this.isLoadingPrevious &&
+        !this.hasPreviousMessagesFailed &&
         shouldLoadMoreMessages
       ) {
         this.isLoadingPrevious = true;
@@ -433,7 +447,8 @@ export default {
             this.scrollTopBeforeLoad + heightDifference;
           this.setScrollParams();
         } catch (error) {
-          // Ignore Error
+          this.hasPreviousMessagesFailed = true;
+          useAlert(this.$t('CONVERSATION.LOAD_PREVIOUS_MESSAGES_FAILED'));
         } finally {
           this.isLoadingPrevious = false;
         }
@@ -449,11 +464,27 @@ export default {
         this.hasUserScrolled = true;
       }
       emitter.emit(BUS_EVENTS.ON_MESSAGE_LIST_SCROLL);
+      if (e.target.scrollTop >= 100) {
+        this.hasPreviousMessagesFailed = false;
+      }
       this.fetchPreviousMessages(e.target.scrollTop);
     },
 
     makeMessagesRead() {
-      this.$store.dispatch('markMessagesRead', { id: this.currentChat.id });
+      // A failed read receipt is retried the next time the agent reads the conversation.
+      this.$store
+        .dispatch('markMessagesRead', { id: this.currentChat.id })
+        .catch(() => {});
+    },
+    async reloadMessages() {
+      if (this.currentChat.messageSyncFailed) {
+        await this.$store.dispatch('syncActiveConversationMessages', {
+          conversationId: this.currentChat.id,
+        });
+      }
+      if (this.currentChat.historyLoadFailed) {
+        await this.$store.dispatch('setActiveChat', { data: this.currentChat });
+      }
     },
     async handleMessageRetry(message) {
       if (!message) return;
@@ -498,6 +529,15 @@ export default {
         class="mx-2 mt-2 overflow-hidden rounded-lg"
         :banner-message="$t('CONVERSATION.OLD_INSTAGRAM_INBOX_REPLY_BANNER')"
       />
+      <NextBanner
+        v-if="hasMessageLoadFailure"
+        color="ruby"
+        class="mx-2 mt-2"
+        :action-label="$t('CONVERSATION.HISTORY_RELOAD')"
+        @action="reloadMessages"
+      >
+        {{ $t('CONVERSATION.HISTORY_LOAD_FAILED') }}
+      </NextBanner>
     </div>
     <MessageList
       ref="conversationPanelRef"

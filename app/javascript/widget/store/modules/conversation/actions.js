@@ -142,6 +142,8 @@ export const actions = {
       commit('setConversationListLoading', false);
     } catch (error) {
       commit('setConversationListLoading', false);
+      // Only paging back is a visitor action; the first load runs in the background.
+      if (before) throw error;
     }
   },
 
@@ -152,6 +154,7 @@ export const actions = {
       const {
         data: { payload, meta },
       } = await getMessagesAPI({ after: lastMessageId });
+      commit('clearLastMessageId');
 
       const { contact_last_seen_at: lastSeen } = meta;
       const formattedMessages = getNonDeletedMessages({ messages: payload });
@@ -171,7 +174,7 @@ export const actions = {
       commit('conversation/setMetaUserLastSeenAt', lastSeen, { root: true });
       commit('setMissingMessagesInConversation', updatedConversation);
     } catch (error) {
-      // IgnoreError
+      // Background sync stays silent; the kept marker makes the next reconnect fetch the same gap.
     }
   },
 
