@@ -85,10 +85,10 @@
         "runtime.md",
         "maintenance.md"
       ],
-      "review_note": "Reviewed scripts/perf/navbench (#341): a developer-only bench stack (compose + Caddy mirroring deploy/vynor process settings on 127.0.0.1), deterministic seed, browser console harness, its headless Chromium runner over the DevTools Protocol (run.mjs, no new dependency), and Rails log summary. The application never loads it, CI does not run it, and no runtime, deployment, or workflow behaviour changes; runtime.md Hosting and observability points to it. README.md and maintenance.md need no change. Reviewed with uncommitted changes.",
-      "reviewed_commit": "f5864d942e9e1e8e3eaabf90a3277b7a7cfb4911",
+      "review_note": "Reviewed #368 (uncommitted at review time): package.json bumps axios ^1.23.0, dompurify 3.5.2, js-cookie ^3.0.8, markdown-it ^14.3.3, semver 7.8.6 and vite 6.4.6 (devDependency and override); pnpm-lock.yaml refreshes transitive packages within existing ranges, including one copy each of the ProseMirror stack (model 1.26.0, view 1.45.0, transform 1.13.1, state 1.4.4) so the editor loads a single prosemirror-model. No process, dependency role, workflow or deployment change, so runtime.md and diagrams stay valid.",
+      "reviewed_commit": "1b9886618a5a0136a67fe8b0cf7746c926bcda6d",
       "source_count": 423,
-      "source_sha256": "991e538ace658f07824ed910793382dc7cd5e0f71c6cd227f4d688b0ae781110"
+      "source_sha256": "56be71c23f9d1be1c110d17db03d7f2706cfe54d914326ae311fa1133ec763e4"
     }
   },
   "version": 1
