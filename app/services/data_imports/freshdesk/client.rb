@@ -79,13 +79,13 @@ class DataImports::Freshdesk::Client
   def get_page(path, query: {})
     response = request(path, query: query)
     Page.new(
-      data: parsed_body(response),
+      data: success_body(response),
       next_page: next_page(response.headers['link'], current_page: query[:page] || query['page'])
     )
   end
 
   def get(path, query: {})
-    parsed_body(request(path, query: query))
+    success_body(request(path, query: query))
   end
 
   def request(path, query: {})
@@ -124,8 +124,24 @@ class DataImports::Freshdesk::Client
     end
   end
 
+  # A 2xx page that cannot be read must fail the import instead of reading as the last, empty page.
+  def success_body(response)
+    return {} if response.code == 204
+
+    body = response.parsed_response
+    return body if body.is_a?(Array) || body.is_a?(Hash)
+
+    raise unreadable_response_error(response)
+  rescue JSON::ParserError
+    raise unreadable_response_error(response)
+  end
+
+  def unreadable_response_error(response)
+    Error.new("Freshdesk API returned an unreadable response with status #{response.code}", status: response.code)
+  end
+
   def parsed_body(response)
-    response.parsed_response.presence || (response.code == 204 ? {} : [])
+    response.parsed_response.presence || {}
   rescue JSON::ParserError
     {}
   end
@@ -138,16 +154,20 @@ class DataImports::Freshdesk::Client
     first_error_message.presence || description.presence || "Freshdesk API request failed with status #{response.code}"
   end
 
+  # A next link that cannot be followed must fail the import instead of ending it as complete.
   def next_page(link_header, current_page:)
     next_link = link_header.to_s.split(',').find { |link| link.include?('rel="next"') }
     return if next_link.blank?
 
     url = next_link[/<([^>]+)>/, 1]
-    return if url.blank?
-
-    parse_next_page(url, current_page)
+    page = parse_next_page(url, current_page) if url.present?
+    page || raise(invalid_next_link_error(next_link))
   rescue ArgumentError, URI::InvalidURIError
-    nil
+    raise invalid_next_link_error(next_link)
+  end
+
+  def invalid_next_link_error(next_link)
+    Error.new("Freshdesk API returned a next page link that cannot be followed: #{next_link.strip}")
   end
 
   def parse_next_page(url, current_page)

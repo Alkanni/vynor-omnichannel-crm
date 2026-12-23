@@ -50,12 +50,53 @@ RSpec.describe DataImports::Freshdesk::Client do
 
       expect(client.send(:next_page, '</api/v2/tickets?page=3>; rel="next"', current_page: 2)).to eq(3)
       expect(client.send(:next_page, '<https://acme.freshdesk.com/api/v2/tickets?page=4>; rel="next"', current_page: 3)).to eq(4)
-      expect(client.send(:next_page, '<https://other.freshdesk.com/api/v2/tickets?page=4>; rel="next"', current_page: 3)).to be_nil
-      expect(client.send(:next_page, '</api/v2/tickets?page=abc>; rel="next"', current_page: 2)).to be_nil
-      expect(client.send(:next_page, '</api/v2/tickets?page=0>; rel="next"', current_page: 2)).to be_nil
-      expect(client.send(:next_page, '</api/v2/tickets?page=2>; rel="next"', current_page: 2)).to be_nil
-      expect(client.send(:next_page, '</api/v2/tickets?page=1>; rel="next"', current_page: 2)).to be_nil
-      expect(client.send(:next_page, '<%%%>; rel="next"', current_page: 2)).to be_nil
+      expect(client.send(:next_page, '</api/v2/tickets?page=3>; rel="prev"', current_page: 4)).to be_nil
+      expect(client.send(:next_page, nil, current_page: 4)).to be_nil
+    end
+
+    [
+      '<https://other.freshdesk.com/api/v2/tickets?page=4>; rel="next"',
+      '</api/v2/tickets?page=abc>; rel="next"',
+      '</api/v2/tickets?page=0>; rel="next"',
+      '</api/v2/tickets?page=2>; rel="next"',
+      '</api/v2/tickets?page=1>; rel="next"',
+      '<%%%>; rel="next"',
+      'rel="next"'
+    ].each do |link|
+      it "raises a retryable client error for the next link #{link}" do
+        client = described_class.new(domain: 'acme', api_key: 'secret')
+
+        expect { client.send(:next_page, link, current_page: 2) }.to raise_error do |error|
+          expect(error.class.name).to eq('DataImports::Freshdesk::Client::Error')
+          expect(error.message).to start_with('Freshdesk API returned a next page link that cannot be followed')
+        end
+      end
+    end
+  end
+
+  describe 'response bodies' do
+    let(:client) { described_class.new(domain: 'acme', api_key: 'secret') }
+
+    it 'reads an empty list and a 204 without a body', :aggregate_failures do
+      stub_request(:get, 'https://acme.freshdesk.com/api/v2/contacts?page=1&per_page=100')
+        .to_return(status: 200, body: '[]', headers: { 'Content-Type' => 'application/json' })
+      stub_request(:get, 'https://acme.freshdesk.com/api/v2/contacts/7').to_return(status: 204, body: '')
+
+      expect(client.list_contacts.data).to eq([])
+      expect(client.retrieve_contact(7)).to eq({})
+    end
+
+    ['[{"id": 1', '', '"text"'].each do |body|
+      it "raises a retryable client error for a 2xx body of #{body.inspect}", :aggregate_failures do
+        stub_request(:get, 'https://acme.freshdesk.com/api/v2/contacts?page=1&per_page=100')
+          .to_return(status: 200, body: body, headers: { 'Content-Type' => 'application/json' })
+
+        expect { client.list_contacts }.to raise_error do |error|
+          expect(error.class.name).to eq('DataImports::Freshdesk::Client::Error')
+          expect(error.status).to eq(200)
+          expect(error.message).to eq('Freshdesk API returned an unreadable response with status 200')
+        end
+      end
     end
   end
 

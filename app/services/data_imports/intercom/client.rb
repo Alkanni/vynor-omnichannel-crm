@@ -79,9 +79,9 @@ class DataImports::Intercom::Client
   end
 
   def parse_response(response)
-    body = parsed_body(response)
-    return body if response.success?
+    return success_body(response) if response.success?
 
+    body = parsed_body(response)
     message = error_message(body, response)
     case response.code
     when 401, 403
@@ -91,6 +91,20 @@ class DataImports::Intercom::Client
     else
       raise Error.new(message, status: response.code, body: body)
     end
+  end
+
+  # A 2xx page that cannot be read must fail the import instead of reading as the last, empty page.
+  def success_body(response)
+    body = response.parsed_response
+    return body if body.is_a?(Hash)
+
+    raise unreadable_response_error(response)
+  rescue JSON::ParserError
+    raise unreadable_response_error(response)
+  end
+
+  def unreadable_response_error(response)
+    Error.new("Intercom API returned an unreadable response with status #{response.code}", status: response.code)
   end
 
   def parsed_body(response)
