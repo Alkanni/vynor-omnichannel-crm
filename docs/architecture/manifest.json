@@ -51,10 +51,10 @@
         "access.md",
         "runtime.md"
       ],
-      "review_note": "Reviewed #392 after merging main a42bb78b0a (#391): removed the never-dispatched conversations action getInboxCaptainAssistantById, ConversationApi.getInboxAssistant and the SET_INBOX_CAPTAIN_ASSISTANT mutation; copilotAssistant state and getter stay (CopilotContainer reads them). The cloud-only portals sslStatus call is unchanged. domains.md, access.md and runtime.md stay valid.",
-      "reviewed_commit": "3c1b65a1217e17835deba725d6c71e7157b4d721",
+      "review_note": "Reviewed #394 on main 8f3c494ff4: notifications store actions delete and read derive counts from state (delete: meta.count - 1 and unread - 1 only for an unread stored record; read: unread - 1 only for an unread stored record); InboxList, InboxView and InboxItemHeader stop passing counts (InboxView used the conversation's unread message count). runtime.md Notifications paragraph updated; access.md and domains.md stay valid.",
+      "reviewed_commit": "058b2c9c0dbafe6c91b9a19ed49fd9c2592422f6",
       "source_count": 4623,
-      "source_sha256": "da204549a3b452f963a91004ddbde51044b382d7d53a0a3f214de0d1f851c7e0"
+      "source_sha256": "83ebd61fb704cc80d35739339e97545cbbf033b5fae2a3b9f297c5571c1884da"
     },
     "identity": {
       "documents": [
