@@ -51,10 +51,10 @@
         "access.md",
         "runtime.md"
       ],
-      "review_note": "Reviewed #389 after merging main bd9e9fd45e (#388 search failures): csat store resets metrics (RESET_CSAT_RESPONSE_METRICS) or rows on a failed request and sets hasMetricsError / hasResponsesError (cleared when a request starts); CsatMetrics and CsatTable show a load error with Try again; CsatResponses retries each part separately, awaits downloadCSATReports and uses the existing CSAT_REPORTS.DOWNLOAD_FAILED key. runtime.md keeps the #388 paragraph and adds CSAT report (#389); access.md and domains.md stay valid.",
-      "reviewed_commit": "1663825777899de371680f7c4ea36483a5e5c21e",
-      "source_count": 4633,
-      "source_sha256": "ea236fda74b3e4991b0264ee2dcd831eb5eb2725b370a7c8b9b5929d62a5eac9"
+      "review_note": "Reviewed #391 after rebasing onto main 7d60b1b128 (#389): removed the unreferenced components-next/year-in-review folder (banner, modal, share modal, slides), api/yearInReview.js and the en yearInReview strings; no route, store, permission or runtime composition referenced them. domains.md, access.md and runtime.md stay valid.",
+      "reviewed_commit": "df7ca8bd85c5918916d68eaa8a143daa6352e489",
+      "source_count": 4623,
+      "source_sha256": "bd13fe30ab08bd5fce8c9108712f841c9ff2a2b504247aec47e92cab880e0f90"
     },
     "identity": {
       "documents": [
@@ -62,10 +62,10 @@
         "access.md",
         "flows.md"
       ],
-      "review_note": "Reviewed #364: Api::V1::Accounts::Contacts::NotesController#update now uses update! so a blank content edit returns 422 via RequestExceptionHandler; contact authorization (Contacts::BaseController) unchanged. access.md and domains.md stay valid.",
-      "reviewed_commit": "b42d46fd359218dc6a0f094a02d3795c24f49ede",
-      "source_count": 404,
-      "source_sha256": "e8bae7ef498d095ba78e3838dc7762a063c065c14709dd0d545d61c909e47436"
+      "review_note": "Reviewed #391: removed Api::V2::Accounts::YearInReviewsController (GET /api/v2/accounts/:account_id/year_in_review), whose only caller was the removed dead dashboard component. No authentication or authorization path changes; domains.md, access.md and flows.md stay valid.",
+      "reviewed_commit": "df7ca8bd85c5918916d68eaa8a143daa6352e489",
+      "source_count": 403,
+      "source_sha256": "0c8cd304aa11b113cd588321ff6bb17653b4f1ba1dddf2030c721d034cfe05a1"
     },
     "messaging": {
       "documents": [
@@ -74,10 +74,10 @@
         "code-map.md",
         "access.md"
       ],
-      "review_note": "Reviewed #388: app/views/layouts/_portal_scripts.html.erb passes errorPlaceholder in portalConfig.searchTranslations for the public portal search. No change to messaging domains, flows, code map or access; the help center portal search endpoint and its controller are unchanged.",
-      "reviewed_commit": "78ce88e85caf1b0c3e787c7896073abd52233c02",
-      "source_count": 1083,
-      "source_sha256": "f7202930cd42ecd920884bbeca489fda247685c7fe1837f3ad098fa49ca99ff4"
+      "review_note": "Reviewed #391: removed YearInReviewBuilder and its spec together with the year_in_review endpoint (no other caller). No messaging domain, flow, code-map or access change.",
+      "reviewed_commit": "df7ca8bd85c5918916d68eaa8a143daa6352e489",
+      "source_count": 1082,
+      "source_sha256": "663f11f633a698383719b42382fc2e2bce5ea00de86b708fe8e820a6db38eee1"
     },
     "runtime": {
       "documents": [
@@ -85,10 +85,10 @@
         "runtime.md",
         "maintenance.md"
       ],
-      "review_note": "Reviewed #388: config/locales/en.yml adds public_portal.search.error_placeholder (plain text without an apostrophe because the portal layout embeds it in a single-quoted JS string through ERB). No runtime, deployment or maintenance behaviour changes; README.md and maintenance.md stay valid, runtime.md documents the portal search error text.",
-      "reviewed_commit": "78ce88e85caf1b0c3e787c7896073abd52233c02",
+      "review_note": "Reviewed #391: package.json/pnpm-lock.yaml drop html2canvas, opus-recorder, video.js, videojs-record, videojs-wavesurfer and html-to-image (34 lock packages, no imports); Gemfile/Gemfile.lock drop firecrawl-sdk (no callers since enterprise removal); installation_config.yml drops CAPTAIN_FIRECRAWL_API_KEY; routes.rb drops the year_in_review resource. ConfigLoader does not delete existing rows. README.md, runtime.md and maintenance.md stay valid.",
+      "reviewed_commit": "df7ca8bd85c5918916d68eaa8a143daa6352e489",
       "source_count": 423,
-      "source_sha256": "0050b9c1cd75f27f1991e98252baf0793e1102f724019ab962ae4fd53ed01c5d"
+      "source_sha256": "3588cd30d20077a92e1a1541e668d5923a7d9dc7296819053498af7be4476561"
     }
   },
   "version": 1

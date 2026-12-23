@@ -5,15 +5,6 @@ Ruby entries are lexical class/module and method declarations (including private
 
 | Source | Declarations / navigation |
 |---|---|
-| [app/javascript/dashboard/i18n/locale/cs/macros.json](../../../app/javascript/dashboard/i18n/locale/cs/macros.json) | File inventory; see source |
-| [app/javascript/dashboard/i18n/locale/cs/mfa.json](../../../app/javascript/dashboard/i18n/locale/cs/mfa.json) | File inventory; see source |
-| [app/javascript/dashboard/i18n/locale/cs/onboarding.json](../../../app/javascript/dashboard/i18n/locale/cs/onboarding.json) | File inventory; see source |
-| [app/javascript/dashboard/i18n/locale/cs/report.json](../../../app/javascript/dashboard/i18n/locale/cs/report.json) | File inventory; see source |
-| [app/javascript/dashboard/i18n/locale/cs/resetPassword.json](../../../app/javascript/dashboard/i18n/locale/cs/resetPassword.json) | File inventory; see source |
-| [app/javascript/dashboard/i18n/locale/cs/search.json](../../../app/javascript/dashboard/i18n/locale/cs/search.json) | File inventory; see source |
-| [app/javascript/dashboard/i18n/locale/cs/sessionLimit.json](../../../app/javascript/dashboard/i18n/locale/cs/sessionLimit.json) | File inventory; see source |
-| [app/javascript/dashboard/i18n/locale/cs/setNewPassword.json](../../../app/javascript/dashboard/i18n/locale/cs/setNewPassword.json) | File inventory; see source |
-| [app/javascript/dashboard/i18n/locale/cs/settings.json](../../../app/javascript/dashboard/i18n/locale/cs/settings.json) | File inventory; see source |
 | [app/javascript/dashboard/i18n/locale/cs/signup.json](../../../app/javascript/dashboard/i18n/locale/cs/signup.json) | File inventory; see source |
 | [app/javascript/dashboard/i18n/locale/cs/sla.json](../../../app/javascript/dashboard/i18n/locale/cs/sla.json) | File inventory; see source |
 | [app/javascript/dashboard/i18n/locale/cs/snooze.json](../../../app/javascript/dashboard/i18n/locale/cs/snooze.json) | File inventory; see source |
@@ -215,7 +206,6 @@ Ruby entries are lexical class/module and method declarations (including private
 | [app/javascript/dashboard/i18n/locale/en/webhooks.json](../../../app/javascript/dashboard/i18n/locale/en/webhooks.json) | File inventory; see source |
 | [app/javascript/dashboard/i18n/locale/en/whatsappTemplateMgmt.json](../../../app/javascript/dashboard/i18n/locale/en/whatsappTemplateMgmt.json) | File inventory; see source |
 | [app/javascript/dashboard/i18n/locale/en/whatsappTemplates.json](../../../app/javascript/dashboard/i18n/locale/en/whatsappTemplates.json) | File inventory; see source |
-| [app/javascript/dashboard/i18n/locale/en/yearInReview.json](../../../app/javascript/dashboard/i18n/locale/en/yearInReview.json) | File inventory; see source |
 | [app/javascript/dashboard/i18n/locale/es/advancedFilters.json](../../../app/javascript/dashboard/i18n/locale/es/advancedFilters.json) | File inventory; see source |
 | [app/javascript/dashboard/i18n/locale/es/agentBots.json](../../../app/javascript/dashboard/i18n/locale/es/agentBots.json) | File inventory; see source |
 | [app/javascript/dashboard/i18n/locale/es/agentMgmt.json](../../../app/javascript/dashboard/i18n/locale/es/agentMgmt.json) | File inventory; see source |
@@ -405,3 +395,13 @@ Ruby entries are lexical class/module and method declarations (including private
 | [app/javascript/dashboard/i18n/locale/fi/snooze.json](../../../app/javascript/dashboard/i18n/locale/fi/snooze.json) | File inventory; see source |
 | [app/javascript/dashboard/i18n/locale/fi/teamsSettings.json](../../../app/javascript/dashboard/i18n/locale/fi/teamsSettings.json) | File inventory; see source |
 | [app/javascript/dashboard/i18n/locale/fi/webhooks.json](../../../app/javascript/dashboard/i18n/locale/fi/webhooks.json) | File inventory; see source |
+| [app/javascript/dashboard/i18n/locale/fi/whatsappTemplateMgmt.json](../../../app/javascript/dashboard/i18n/locale/fi/whatsappTemplateMgmt.json) | File inventory; see source |
+| [app/javascript/dashboard/i18n/locale/fi/whatsappTemplates.json](../../../app/javascript/dashboard/i18n/locale/fi/whatsappTemplates.json) | File inventory; see source |
+| [app/javascript/dashboard/i18n/locale/fi/yearInReview.json](../../../app/javascript/dashboard/i18n/locale/fi/yearInReview.json) | File inventory; see source |
+| [app/javascript/dashboard/i18n/locale/fr/advancedFilters.json](../../../app/javascript/dashboard/i18n/locale/fr/advancedFilters.json) | File inventory; see source |
+| [app/javascript/dashboard/i18n/locale/fr/agentBots.json](../../../app/javascript/dashboard/i18n/locale/fr/agentBots.json) | File inventory; see source |
+| [app/javascript/dashboard/i18n/locale/fr/agentMgmt.json](../../../app/javascript/dashboard/i18n/locale/fr/agentMgmt.json) | File inventory; see source |
+| [app/javascript/dashboard/i18n/locale/fr/attributesMgmt.json](../../../app/javascript/dashboard/i18n/locale/fr/attributesMgmt.json) | File inventory; see source |
+| [app/javascript/dashboard/i18n/locale/fr/auditLogs.json](../../../app/javascript/dashboard/i18n/locale/fr/auditLogs.json) | File inventory; see source |
+| [app/javascript/dashboard/i18n/locale/fr/automation.json](../../../app/javascript/dashboard/i18n/locale/fr/automation.json) | File inventory; see source |
+| [app/javascript/dashboard/i18n/locale/fr/bulkActions.json](../../../app/javascript/dashboard/i18n/locale/fr/bulkActions.json) | File inventory; see source |

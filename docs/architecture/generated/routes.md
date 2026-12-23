@@ -476,157 +476,156 @@ Static Rails route DSL inventory; nesting is preserved. This is not expanded `ra
  508:               get :outgoing_messages_count
  509:             end
  510:           end
- 511:           resource :year_in_review, only: [:show]
- 512:           resources :live_reports, only: [] do
- 513:             collection do
- 514:               get :conversation_metrics
- 515:               get :grouped_conversation_metrics
- 516:             end
- 517:           end
- 518:         end
- 519:       end
- 520:     end
- 521:   end
- 525:   namespace :platform, defaults: { format: 'json' } do
- 526:     namespace :api do
- 527:       namespace :v1 do
- 528:         resources :users, only: [:create, :show, :update, :destroy] do
- 529:           member do
- 530:             get :login
- 531:             post :token
- 532:           end
- 533:         end
- 534:         resources :agent_bots, only: [:index, :create, :show, :update, :destroy] do
- 535:           delete :avatar, on: :member
- 536:         end
- 537:         resources :accounts, only: [:index, :create, :show, :update, :destroy] do
- 538:           resources :account_users, only: [:index, :create] do
- 539:             collection do
- 540:               delete :destroy
- 541:             end
- 542:           end
- 543:           resources :email_channel_migrations, only: [:create]
- 544:         end
- 545:       end
- 546:     end
- 547:   end
- 551:   namespace :public, defaults: { format: 'json' } do
- 552:     namespace :api do
- 553:       namespace :v1 do
- 554:         resources :inboxes do
- 555:           scope module: :inboxes do
- 556:             resources :contacts, only: [:create, :show, :update] do
- 557:               resources :conversations, only: [:index, :create, :show] do
- 558:                 member do
- 559:                   post :toggle_status
- 560:                   post :toggle_typing
- 561:                   post :update_last_seen
- 562:                 end
- 564:                 resources :messages, only: [:index, :create, :update]
- 565:               end
- 566:             end
- 567:           end
- 568:         end
- 570:         resources :csat_survey, only: [:show, :update]
- 571:       end
- 572:     end
- 573:   end
- 575:   get 'hc/:slug', to: 'public/api/v1/portals#show'
- 576:   get 'hc/:slug/sitemap.xml', to: 'public/api/v1/portals#sitemap'
- 577:   get 'hc/:slug/:locale', to: 'public/api/v1/portals#show', as: :public_portal_locale
- 578:   get 'hc/:slug/:locale/search', to: 'public/api/v1/portals/search#index', as: :portal_search
- 579:   get 'hc/:slug/:locale/articles', to: 'public/api/v1/portals/articles#index'
- 580:   get 'hc/:slug/:locale/categories', to: 'public/api/v1/portals/categories#index'
- 581:   get 'hc/:slug/:locale/categories/:category_slug', to: 'public/api/v1/portals/categories#show', as: :public_portal_category
- 582:   get 'hc/:slug/:locale/categories/:category_slug/articles', to: 'public/api/v1/portals/articles#index'
- 583:   get 'hc/:slug/articles/:article_slug.png', to: 'public/api/v1/portals/articles#tracking_pixel'
- 584:   get 'hc/:slug/articles/:article_slug.md', to: 'public/api/v1/portals/articles#show_markdown', as: :public_portal_article_markdown,
- 585:                                             defaults: { format: :md }
- 586:   get 'hc/:slug/articles/:article_slug', to: 'public/api/v1/portals/articles#show', as: :public_portal_article
- 590:   scope path: 'app', as: 'app' do
- 591:     resources :accounts, only: [:show] do
- 592:       resources :conversations, only: [:show]
- 593:     end
- 594:   end
- 598:   mount Facebook::Messenger::Server, at: 'bot'
- 599:   get 'webhooks/twitter', to: 'api/v1/webhooks#twitter_crc'
- 600:   post 'webhooks/twitter', to: 'api/v1/webhooks#twitter_events'
- 601:   post 'webhooks/line/:line_channel_id', to: 'webhooks/line#process_payload'
- 602:   post 'webhooks/telegram', to: 'webhooks/telegram#process_payload'
- 604:   post 'webhooks/telegram/:bot_token', to: 'webhooks/telegram#process_payload'
- 605:   post 'webhooks/sms/:phone_number', to: 'webhooks/sms#process_payload'
- 606:   get 'webhooks/whatsapp/:phone_number', to: 'webhooks/whatsapp#verify'
- 607:   post 'webhooks/whatsapp/:phone_number', to: 'webhooks/whatsapp#process_payload'
- 608:   get 'webhooks/instagram', to: 'webhooks/instagram#verify'
- 609:   post 'webhooks/instagram', to: 'webhooks/instagram#events'
- 610:   post 'webhooks/tiktok', to: 'webhooks/tiktok#events'
- 611:   post 'webhooks/shopify', to: 'webhooks/shopify#events'
- 613:   namespace :twitter do
- 614:     resource :callback, only: [:show]
- 615:   end
- 617:   namespace :linear do
- 618:     resource :callback, only: [:show]
- 619:   end
- 621:   namespace :shopify do
- 622:     resource :callback, only: [:show]
- 623:   end
- 625:   namespace :twilio do
- 626:     resources :callback, only: [:create]
- 627:     resources :delivery_status, only: [:create]
- 628:   end
- 630:   get 'microsoft/callback', to: 'microsoft/callbacks#show'
- 631:   get 'google/callback', to: 'google/callbacks#show'
- 632:   get 'ai_agents/google_sheets/callback', to: 'ai_agents/google_sheets_callbacks#show'
- 633:   get 'instagram/callback', to: 'instagram/callbacks#show'
- 634:   get 'tiktok/callback', to: 'tiktok/callbacks#show'
- 635:   get 'notion/callback', to: 'notion/callbacks#show'
- 638:   get '.well-known/assetlinks.json' => 'android_app#assetlinks'
- 639:   get '.well-known/apple-app-site-association' => 'apple_app#site_association'
- 640:   get '.well-known/microsoft-identity-association.json' => 'microsoft#identity_association'
- 644:   require 'sidekiq/web'
- 645:   require 'sidekiq/cron/web'
- 647:   devise_for :super_admins, path: 'super_admin', controllers: { sessions: 'super_admin/devise/sessions' }
- 648:   devise_scope :super_admin do
- 649:     get 'super_admin/logout', to: 'super_admin/devise/sessions#destroy'
- 650:     namespace :super_admin do
- 651:       root to: 'dashboard#index'
- 653:       resource :app_config, only: [:show, :create]
- 654:       resource :push_diagnostics, only: [:show, :create] do
- 655:         post :destroy_subscriptions, on: :collection
- 656:       end
- 659:       resources :accounts, only: [:index, :new, :create, :show, :edit, :update, :destroy] do
- 660:         post :seed, on: :member
- 661:         post :reset_cache, on: :member
- 662:       end
- 663:       resources :users, only: [:index, :new, :create, :show, :edit, :update, :destroy] do
- 664:         delete :avatar, on: :member, action: :destroy_avatar
- 665:         post :resend_confirmation, on: :member
- 666:       end
- 668:       resources :access_tokens, only: [:index, :show]
- 669:       resources :installation_configs, only: [:index, :new, :create, :show, :edit, :update]
- 670:       resources :agent_bots, only: [:index, :new, :create, :show, :edit, :update, :destroy] do
- 671:         delete :avatar, on: :member, action: :destroy_avatar
- 672:       end
- 673:       resources :platform_apps, only: [:index, :new, :create, :show, :edit, :update, :destroy]
- 674:       resources :platform_banners
- 675:       resource :instance_status, only: [:show]
- 676:       resources :ai_request_logs, only: [:index, :show]
- 678:       resources :account_features, only: [:update], param: :name
- 679:       resource :settings, only: [:show] do
- 680:         get :refresh, on: :collection
- 681:       end
- 684:       resources :account_users, only: [:new, :create, :show, :destroy]
- 685:     end
- 686:     authenticated :super_admin do
- 687:       mount Sidekiq::Web => '/monitoring/sidekiq'
- 688:     end
- 689:   end
- 691:   namespace :installation do
- 692:     get 'onboarding', to: 'onboarding#index'
- 693:     post 'onboarding', to: 'onboarding#create'
- 694:   end
- 698:   get '/swagger/*path', to: 'swagger#respond'
- 699:   get '/swagger', to: 'swagger#respond'
- 703:   resources :widget_tests, only: [:index] unless Rails.env.production?
- 704: end
+ 511:           resources :live_reports, only: [] do
+ 512:             collection do
+ 513:               get :conversation_metrics
+ 514:               get :grouped_conversation_metrics
+ 515:             end
+ 516:           end
+ 517:         end
+ 518:       end
+ 519:     end
+ 520:   end
+ 524:   namespace :platform, defaults: { format: 'json' } do
+ 525:     namespace :api do
+ 526:       namespace :v1 do
+ 527:         resources :users, only: [:create, :show, :update, :destroy] do
+ 528:           member do
+ 529:             get :login
+ 530:             post :token
+ 531:           end
+ 532:         end
+ 533:         resources :agent_bots, only: [:index, :create, :show, :update, :destroy] do
+ 534:           delete :avatar, on: :member
+ 535:         end
+ 536:         resources :accounts, only: [:index, :create, :show, :update, :destroy] do
+ 537:           resources :account_users, only: [:index, :create] do
+ 538:             collection do
+ 539:               delete :destroy
+ 540:             end
+ 541:           end
+ 542:           resources :email_channel_migrations, only: [:create]
+ 543:         end
+ 544:       end
+ 545:     end
+ 546:   end
+ 550:   namespace :public, defaults: { format: 'json' } do
+ 551:     namespace :api do
+ 552:       namespace :v1 do
+ 553:         resources :inboxes do
+ 554:           scope module: :inboxes do
+ 555:             resources :contacts, only: [:create, :show, :update] do
+ 556:               resources :conversations, only: [:index, :create, :show] do
+ 557:                 member do
+ 558:                   post :toggle_status
+ 559:                   post :toggle_typing
+ 560:                   post :update_last_seen
+ 561:                 end
+ 563:                 resources :messages, only: [:index, :create, :update]
+ 564:               end
+ 565:             end
+ 566:           end
+ 567:         end
+ 569:         resources :csat_survey, only: [:show, :update]
+ 570:       end
+ 571:     end
+ 572:   end
+ 574:   get 'hc/:slug', to: 'public/api/v1/portals#show'
+ 575:   get 'hc/:slug/sitemap.xml', to: 'public/api/v1/portals#sitemap'
+ 576:   get 'hc/:slug/:locale', to: 'public/api/v1/portals#show', as: :public_portal_locale
+ 577:   get 'hc/:slug/:locale/search', to: 'public/api/v1/portals/search#index', as: :portal_search
+ 578:   get 'hc/:slug/:locale/articles', to: 'public/api/v1/portals/articles#index'
+ 579:   get 'hc/:slug/:locale/categories', to: 'public/api/v1/portals/categories#index'
+ 580:   get 'hc/:slug/:locale/categories/:category_slug', to: 'public/api/v1/portals/categories#show', as: :public_portal_category
+ 581:   get 'hc/:slug/:locale/categories/:category_slug/articles', to: 'public/api/v1/portals/articles#index'
+ 582:   get 'hc/:slug/articles/:article_slug.png', to: 'public/api/v1/portals/articles#tracking_pixel'
+ 583:   get 'hc/:slug/articles/:article_slug.md', to: 'public/api/v1/portals/articles#show_markdown', as: :public_portal_article_markdown,
+ 584:                                             defaults: { format: :md }
+ 585:   get 'hc/:slug/articles/:article_slug', to: 'public/api/v1/portals/articles#show', as: :public_portal_article
+ 589:   scope path: 'app', as: 'app' do
+ 590:     resources :accounts, only: [:show] do
+ 591:       resources :conversations, only: [:show]
+ 592:     end
+ 593:   end
+ 597:   mount Facebook::Messenger::Server, at: 'bot'
+ 598:   get 'webhooks/twitter', to: 'api/v1/webhooks#twitter_crc'
+ 599:   post 'webhooks/twitter', to: 'api/v1/webhooks#twitter_events'
+ 600:   post 'webhooks/line/:line_channel_id', to: 'webhooks/line#process_payload'
+ 601:   post 'webhooks/telegram', to: 'webhooks/telegram#process_payload'
+ 603:   post 'webhooks/telegram/:bot_token', to: 'webhooks/telegram#process_payload'
+ 604:   post 'webhooks/sms/:phone_number', to: 'webhooks/sms#process_payload'
+ 605:   get 'webhooks/whatsapp/:phone_number', to: 'webhooks/whatsapp#verify'
+ 606:   post 'webhooks/whatsapp/:phone_number', to: 'webhooks/whatsapp#process_payload'
+ 607:   get 'webhooks/instagram', to: 'webhooks/instagram#verify'
+ 608:   post 'webhooks/instagram', to: 'webhooks/instagram#events'
+ 609:   post 'webhooks/tiktok', to: 'webhooks/tiktok#events'
+ 610:   post 'webhooks/shopify', to: 'webhooks/shopify#events'
+ 612:   namespace :twitter do
+ 613:     resource :callback, only: [:show]
+ 614:   end
+ 616:   namespace :linear do
+ 617:     resource :callback, only: [:show]
+ 618:   end
+ 620:   namespace :shopify do
+ 621:     resource :callback, only: [:show]
+ 622:   end
+ 624:   namespace :twilio do
+ 625:     resources :callback, only: [:create]
+ 626:     resources :delivery_status, only: [:create]
+ 627:   end
+ 629:   get 'microsoft/callback', to: 'microsoft/callbacks#show'
+ 630:   get 'google/callback', to: 'google/callbacks#show'
+ 631:   get 'ai_agents/google_sheets/callback', to: 'ai_agents/google_sheets_callbacks#show'
+ 632:   get 'instagram/callback', to: 'instagram/callbacks#show'
+ 633:   get 'tiktok/callback', to: 'tiktok/callbacks#show'
+ 634:   get 'notion/callback', to: 'notion/callbacks#show'
+ 637:   get '.well-known/assetlinks.json' => 'android_app#assetlinks'
+ 638:   get '.well-known/apple-app-site-association' => 'apple_app#site_association'
+ 639:   get '.well-known/microsoft-identity-association.json' => 'microsoft#identity_association'
+ 643:   require 'sidekiq/web'
+ 644:   require 'sidekiq/cron/web'
+ 646:   devise_for :super_admins, path: 'super_admin', controllers: { sessions: 'super_admin/devise/sessions' }
+ 647:   devise_scope :super_admin do
+ 648:     get 'super_admin/logout', to: 'super_admin/devise/sessions#destroy'
+ 649:     namespace :super_admin do
+ 650:       root to: 'dashboard#index'
+ 652:       resource :app_config, only: [:show, :create]
+ 653:       resource :push_diagnostics, only: [:show, :create] do
+ 654:         post :destroy_subscriptions, on: :collection
+ 655:       end
+ 658:       resources :accounts, only: [:index, :new, :create, :show, :edit, :update, :destroy] do
+ 659:         post :seed, on: :member
+ 660:         post :reset_cache, on: :member
+ 661:       end
+ 662:       resources :users, only: [:index, :new, :create, :show, :edit, :update, :destroy] do
+ 663:         delete :avatar, on: :member, action: :destroy_avatar
+ 664:         post :resend_confirmation, on: :member
+ 665:       end
+ 667:       resources :access_tokens, only: [:index, :show]
+ 668:       resources :installation_configs, only: [:index, :new, :create, :show, :edit, :update]
+ 669:       resources :agent_bots, only: [:index, :new, :create, :show, :edit, :update, :destroy] do
+ 670:         delete :avatar, on: :member, action: :destroy_avatar
+ 671:       end
+ 672:       resources :platform_apps, only: [:index, :new, :create, :show, :edit, :update, :destroy]
+ 673:       resources :platform_banners
+ 674:       resource :instance_status, only: [:show]
+ 675:       resources :ai_request_logs, only: [:index, :show]
+ 677:       resources :account_features, only: [:update], param: :name
+ 678:       resource :settings, only: [:show] do
+ 679:         get :refresh, on: :collection
+ 680:       end
+ 683:       resources :account_users, only: [:new, :create, :show, :destroy]
+ 684:     end
+ 685:     authenticated :super_admin do
+ 686:       mount Sidekiq::Web => '/monitoring/sidekiq'
+ 687:     end
+ 688:   end
+ 690:   namespace :installation do
+ 691:     get 'onboarding', to: 'onboarding#index'
+ 692:     post 'onboarding', to: 'onboarding#create'
+ 693:   end
+ 697:   get '/swagger/*path', to: 'swagger#respond'
+ 698:   get '/swagger', to: 'swagger#respond'
+ 702:   resources :widget_tests, only: [:index] unless Rails.env.production?
+ 703: end
 ```
