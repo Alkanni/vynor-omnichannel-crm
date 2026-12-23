@@ -45,6 +45,9 @@ export default {
           icon: 'mail-inbox-all',
           showBackButton,
           fullWidth,
+          // A cached inbox page keeps following the route, so each inbox switch
+          // made the previous page reload the new inbox's data as well.
+          keepAlive: params.name !== 'settings_inbox_show',
         };
       },
       children: [
