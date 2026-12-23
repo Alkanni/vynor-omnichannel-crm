@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { useStore } from 'vuex';
 import { useMapGetter } from 'dashboard/composables/store';
+import { useAlert } from 'dashboard/composables';
 
 import Button from 'dashboard/components-next/button/Button.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
@@ -17,6 +18,7 @@ const router = useRouter();
 const getRecord = useMapGetter('aiAgents/getRecord');
 
 const isNotFound = ref(false);
+const hasLoadError = ref(false);
 
 const agentId = computed(() => Number(route.params.agentId));
 const agent = computed(() => getRecord.value(agentId.value));
@@ -49,22 +51,29 @@ const backToList = () => {
 
 const fetchAgent = async () => {
   isNotFound.value = false;
+  hasLoadError.value = false;
   try {
     await store.dispatch('aiAgents/show', agentId.value);
-  } catch {
-    isNotFound.value = true;
+  } catch (error) {
+    if (error.response?.status === 404) {
+      isNotFound.value = true;
+    } else {
+      hasLoadError.value = true;
+    }
   }
 };
 
 // The agent loads once when it opens. Knowledge edits on the other tabs retrain it, so returning to General loads it
-// again for the new training time; a failed refresh keeps the agent shown.
+// again for the new training time; a failed refresh keeps the agent shown and says so.
 watch(
   () => [agentId.value, route.name],
   ([id, name], [previousId, previousName] = []) => {
     if (id !== previousId) {
       fetchAgent();
     } else if (name === 'ai_agents_general' && previousName !== name) {
-      store.dispatch('aiAgents/show', id).catch(() => {});
+      store
+        .dispatch('aiAgents/show', id)
+        .catch(() => useAlert(t('AI_AGENTS.DETAIL.REFRESH_FAILED')));
     }
   },
   { immediate: true }
@@ -89,7 +98,7 @@ watch(
         </h1>
       </div>
       <TabBar
-        v-if="!isNotFound"
+        v-if="!isNotFound && !hasLoadError"
         :tabs="tabs"
         :initial-active-tab="activeTabIndex"
         @tab-changed="changeTab"
@@ -102,6 +111,20 @@ watch(
     >
       {{ t('AI_AGENTS.DETAIL.NOT_FOUND') }}
     </p>
+    <div
+      v-else-if="hasLoadError"
+      class="flex flex-col items-center gap-3 px-6 py-10 text-center"
+    >
+      <p class="text-body-main text-n-slate-11">
+        {{ t('AI_AGENTS.DETAIL.LOAD_FAILED') }}
+      </p>
+      <Button
+        :label="t('AI_AGENTS.DETAIL.RETRY')"
+        color="slate"
+        size="sm"
+        @click="fetchAgent"
+      />
+    </div>
     <div v-else-if="agent.id" class="flex-1 min-h-0">
       <router-view :agent="agent" />
     </div>

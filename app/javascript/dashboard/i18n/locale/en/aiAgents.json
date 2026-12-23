@@ -57,6 +57,9 @@
     "DETAIL": {
       "BACK": "Back",
       "NOT_FOUND": "This AI agent does not exist or was deleted.",
+      "LOAD_FAILED": "Couldn't load this AI agent. Check your connection and try again.",
+      "RETRY": "Try again",
+      "REFRESH_FAILED": "Couldn't refresh this AI agent. The details shown may be out of date.",
       "TABS": {
         "GENERAL": "General",
         "KNOWLEDGE_SOURCES": "Knowledge Sources",
@@ -252,7 +255,8 @@
       "AI_MODEL": {
         "TITLE": "AI Model",
         "DESCRIPTION": "Select your AI model",
-        "SEARCH_PLACEHOLDER": "Search models"
+        "SEARCH_PLACEHOLDER": "Search models",
+        "LOAD_FAILED": "Couldn't load the list of AI models. The current model stays selected."
       },
       "ADDITIONAL_SETTINGS": {
         "TITLE": "Additional Settings",

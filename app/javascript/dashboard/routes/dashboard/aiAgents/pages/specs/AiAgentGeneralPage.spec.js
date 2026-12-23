@@ -1,6 +1,8 @@
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
 import { createI18n } from 'vue-i18n';
 import aiAgents from 'dashboard/i18n/locale/en/aiAgents.json';
+import AiAgentsAPI from 'dashboard/api/aiAgents';
+import { useAlert } from 'dashboard/composables';
 import AiAgentGeneralPage from '../AiAgentGeneralPage.vue';
 import BookingFieldsEditor from '../../components/BookingFieldsEditor.vue';
 import AiAgentInboxStatusField from '../../components/AiAgentInboxStatusField.vue';
@@ -361,6 +363,16 @@ describe('AiAgentGeneralPage navigation (#338)', () => {
     dispatch.mockReset();
     dispatch.mockResolvedValue(agent);
     openLeaveDialog.mockClear();
+  });
+
+  it('keeps the current model and says so when the model list fails to load', async () => {
+    AiAgentsAPI.getModels.mockRejectedValueOnce(new Error('Network Error'));
+    mountPage();
+    await flushPromises();
+
+    expect(useAlert).toHaveBeenCalledWith(
+      aiAgents.AI_AGENTS.GENERAL.AI_MODEL.LOAD_FAILED
+    );
   });
 
   it('leaves loading the agent to the detail page, which opened it already', async () => {

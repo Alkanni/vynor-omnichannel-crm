@@ -51,10 +51,10 @@
         "access.md",
         "runtime.md"
       ],
-      "review_note": "Reviewed #364: ContactLabels.vue shows CONTACT_PANEL.LABELS.CONTACT.ERROR when contactLabels/update rejects; the store keeps the saved labels. No store or API contract change; runtime.md, access.md and domains.md stay valid.",
-      "reviewed_commit": "b42d46fd359218dc6a0f094a02d3795c24f49ede",
+      "review_note": "Reviewed #365 after merging main (#364 contact notes and labels): store/modules/aiAgents.js overrides show to rethrow the axios error (shared storeFactory showRecord unchanged); AiAgentDetailPage shows NOT_FOUND only for a 404 and LOAD_FAILED with a retry otherwise, alerts on a failed refresh; AiAgentGeneralPage alerts when getModels fails and keeps the current model. runtime.md AI agent detail sentence updated; access.md and domains.md stay valid. Source reviewed at the merge of origin/main into 7b50ee63a1.",
+      "reviewed_commit": "7b50ee63a120fc1e44a0c996d4617cb751e9ae64",
       "source_count": 4633,
-      "source_sha256": "7c3ef675ad4777e0d72b9c474be6ce4bf91defa243b20597c680299884743a0f"
+      "source_sha256": "fcf94d4a5899939435e83cea2d9dd1720176ef4da673e872e1ae781bc23bd76e"
     },
     "identity": {
       "documents": [
