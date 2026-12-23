@@ -74,10 +74,10 @@
         "code-map.md",
         "access.md"
       ],
-      "review_note": "Reviewed #391: removed YearInReviewBuilder and its spec together with the year_in_review endpoint (no other caller). No messaging domain, flow, code-map or access change.",
-      "reviewed_commit": "df7ca8bd85c5918916d68eaa8a143daa6352e489",
+      "review_note": "Reviewed #393 on main a42bb78b0a: cherry-picked upstream ba21f0a564 (#16712: Freshdesk plain-text content, message preparation outside write transactions, HTML parser-limit isolation, connection-failure retries from persisted progress in DataImports::BaseJob) and local K05 fix (Intercom/Freshdesk clients raise Client::Error for unreadable 2xx bodies and unfollowable Freshdesk next links, so page jobs fail the import with its cursor kept). The Import domain mapping in domains.md (DataImport model, data_imports jobs) and flows.md, code-map.md and access.md stay valid; no route, table or permission change.",
+      "reviewed_commit": "ddb3cbfeed06737254f81c457d3e981715d07bfb",
       "source_count": 1082,
-      "source_sha256": "663f11f633a698383719b42382fc2e2bce5ea00de86b708fe8e820a6db38eee1"
+      "source_sha256": "c63d4cdeb63b425b0bfcc79d4b13697eadfcaed7b454e22674df7ff90926bb85"
     },
     "runtime": {
       "documents": [
