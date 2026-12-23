@@ -8,7 +8,7 @@ class Api::V1::Accounts::Contacts::NotesController < Api::V1::Accounts::Contacts
   def show; end
 
   def create
-    @note = @contact.notes.create!(note_params)
+    @note = @contact.notes.create!(note_params.merge(user_id: Current.user.id))
   end
 
   def update
@@ -26,7 +26,8 @@ class Api::V1::Accounts::Contacts::NotesController < Api::V1::Accounts::Contacts
     @note ||= @contact.notes.find(params[:id])
   end
 
+  # An edit keeps the note's author; only create records the current user.
   def note_params
-    params.require(:note).permit(:content).merge({ contact_id: @contact.id, user_id: Current.user.id })
+    params.require(:note).permit(:content).merge({ contact_id: @contact.id })
   end
 end

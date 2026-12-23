@@ -69,6 +69,7 @@ RSpec.describe 'Notes API', type: :request do
 
         expect(response).to have_http_status(:success)
         expect(JSON.parse(response.body, symbolize_names: true)).to include(content: 'test note', account_id: account.id, contact_id: contact.id)
+        expect(response.parsed_body.dig('user', 'id')).to eq(agent.id)
       end
     end
   end
@@ -93,6 +94,19 @@ RSpec.describe 'Notes API', type: :request do
 
         expect(response).to have_http_status(:success)
         expect(JSON.parse(response.body, symbolize_names: true)).to include(content: 'test message', account_id: account.id, contact_id: contact.id)
+      end
+
+      it 'keeps the original author when another agent edits the note', :aggregate_failures do
+        author = note.user
+
+        patch "/api/v1/accounts/#{account.id}/contacts/#{contact.id}/notes/#{note.id}",
+              params: { content: 'edited by another agent' },
+              headers: agent.create_new_auth_token,
+              as: :json
+
+        expect(response).to have_http_status(:success)
+        expect(response.parsed_body.dig('user', 'id')).to eq(author.id)
+        expect(note.reload).to have_attributes(content: 'edited by another agent', user_id: author.id)
       end
 
       it 'rejects blank content without changing the note' do
