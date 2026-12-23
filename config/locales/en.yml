@@ -691,6 +691,7 @@ en:
     search:
       search_placeholder: Search for article by title or body...
       empty_placeholder: No results found.
+      error_placeholder: Could not load search results. Please try again.
       loading_placeholder: Searching...
       results_title: Search results
       results: Search Results
