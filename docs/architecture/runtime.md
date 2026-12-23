@@ -32,6 +32,8 @@ Inbox members (#358): Update on the inbox Collaborators page sends the whole mem
 
 Conversation actions (#359): the store actions that assign an agent, team or priority, change the status, or mute a conversation ([actions](../../app/javascript/dashboard/store/modules/conversations/actions.js)) reject when the API refuses the change. Their callers show the success message only after the server accepts it; on a rejection they show an error and restore the assignee, team or priority they had set optimistically. Store state for status and mute changes only after a successful response.
 
+Notifications (#361): the inbox actions that read, unread, snooze or delete notifications ([actions](../../app/javascript/dashboard/store/modules/notifications/actions.js)) reject when the API refuses them, and the inbox views then show an error instead of a success message. Deleting one notification lowers the unread badge count only when the stored record was unread; ActionCable `notification.deleted` events still set the count the server sends.
+
 ## Events, jobs and operational dependencies
 
 [SyncDispatcher](../../app/dispatchers/sync_dispatcher.rb) publishes to ActionCableListener and AgentBotListener in-process. [AsyncDispatcher](../../app/dispatchers/async_dispatcher.rb) enqueues EventDispatcherJob and supplies AI, automation, campaigns, CSAT, hooks, notification, participation, unread counts, reporting and webhook listeners. A synchronous listener may itself enqueue further work (for example a broadcast), so “sync” describes listener invocation, not guaranteed immediate client delivery.
