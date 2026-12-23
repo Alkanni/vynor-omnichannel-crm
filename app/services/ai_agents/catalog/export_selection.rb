@@ -18,10 +18,11 @@ class AiAgents::Catalog::ExportSelection
   end
 
   # The families of ids, the products chosen, of any type. A variant counts only when its variable product is not chosen.
+  # Chosen variants keep the id order of a family chosen whole.
   def chosen(ids)
     products = active.where(id: ids)
     head_ids = products.not_variant.ids
-    variants = products.variant.where.not(parent_id: head_ids).includes(:price_unit).group_by(&:parent_id)
+    variants = products.variant.where.not(parent_id: head_ids).includes(:price_unit).order(:id).group_by(&:parent_id)
     families(active_heads.where(id: head_ids + variants.keys)).map { |head, all| [head, variants.fetch(head.id, all)] }
   end
 

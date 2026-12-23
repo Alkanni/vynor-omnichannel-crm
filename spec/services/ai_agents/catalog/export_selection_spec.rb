@@ -33,6 +33,18 @@ RSpec.describe AiAgents::Catalog::ExportSelection do
     expect(skus(selection.chosen(oil.variants.first(2).map(&:id)))).to eq([%w[OIL OIL-1 OIL-2]])
   end
 
+  # An update writes a new row version, which a sequential scan returns after the untouched rows, so without ORDER BY
+  # the updated variant came last whenever the planner picked such a scan (#373). Index scans are turned off for this
+  # example's transaction to get that plan every time.
+  it 'keeps chosen variants in id order after the first one was updated' do
+    oil.variants.first.update!(stock: 7)
+    %w[enable_indexscan enable_bitmapscan enable_indexonlyscan].each do |setting|
+      ActiveRecord::Base.connection.execute("SET LOCAL #{setting} = off")
+    end
+
+    expect(skus(selection.chosen(oil.variants.first(2).map(&:id)))).to eq([%w[OIL OIL-1 OIL-2]])
+  end
+
   it 'exports a chosen variable product with all its active variants, also when one of its variants is chosen too (AC1)' do
     expect(skus(selection.chosen([oil.id]))).to eq([%w[OIL OIL-1 OIL-2]])
     expect(skus(selection.chosen([oil.variants.first.id, oil.id, oil.id]))).to eq([%w[OIL OIL-1 OIL-2]])

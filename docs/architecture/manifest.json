@@ -29,10 +29,10 @@
         "flows.md",
         "code-map.md"
       ],
-      "review_note": "Reviewed ProductsController#index/#export/#bulk_update_category for #321 (category_id validated against the agent category options or none, filter applied after status and search, per-category counts in meta of paged lists, bulk change through Product#update! per product with variants and archived products rejected) and the index jbuilder. Updated code-map, flows and domains prose. sequence-catalog and flow-knowledge-catalog stay valid because the bulk change is an ordinary audited product update that schedules training through the existing callback. Reviewed source includes uncommitted branch changes.",
-      "reviewed_commit": "93af0eb535a87eefa75bc2da1eaaf1c2678756c3",
+      "review_note": "Reviewed #373 (uncommitted at review time): ExportSelection#chosen now orders the chosen variants by id, the order a family chosen whole already has through has_many :variants. flows.md and code-map.md describe which families and variants Smart Export includes, not their order, so the catalog maps stay valid.",
+      "reviewed_commit": "a60df29c351cac7c7c045de294aee9f2027eded1",
       "source_count": 40,
-      "source_sha256": "ebfc7d55365486a87835b0daa114a4103aa79f00c4d0c262ee60f3a2b1f99296"
+      "source_sha256": "555c2a3ac41cf9e7cb18eea735643427a204aa5a29cca0f2f978e33035af993d"
     },
     "data": {
       "documents": [
