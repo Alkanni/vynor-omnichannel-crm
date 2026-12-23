@@ -51,10 +51,10 @@
         "access.md",
         "runtime.md"
       ],
-      "review_note": "Reviewed #365: store/modules/aiAgents.js overrides show to rethrow the axios error (shared storeFactory showRecord unchanged); AiAgentDetailPage shows NOT_FOUND only for a 404 and LOAD_FAILED with a retry otherwise, alerts on a failed refresh; AiAgentGeneralPage alerts when getModels fails and keeps the current model. Updated the AI agent detail sentence in runtime.md; access.md and domains.md stay valid. Source reviewed at the rebased fix (8c9ae4a5f9).",
-      "reviewed_commit": "8c9ae4a5f99a40cc11b8cb688bc6b6d779c98c79",
+      "review_note": "Reviewed #365 after merging main (#364 contact notes and labels): store/modules/aiAgents.js overrides show to rethrow the axios error (shared storeFactory showRecord unchanged); AiAgentDetailPage shows NOT_FOUND only for a 404 and LOAD_FAILED with a retry otherwise, alerts on a failed refresh; AiAgentGeneralPage alerts when getModels fails and keeps the current model. runtime.md AI agent detail sentence updated; access.md and domains.md stay valid. Source reviewed at the merge of origin/main into 7b50ee63a1.",
+      "reviewed_commit": "7b50ee63a120fc1e44a0c996d4617cb751e9ae64",
       "source_count": 4633,
-      "source_sha256": "8b56856d5be6881273f15a0792babdf395e30caff69d9d0f71f729872f4b215a"
+      "source_sha256": "fcf94d4a5899939435e83cea2d9dd1720176ef4da673e872e1ae781bc23bd76e"
     },
     "identity": {
       "documents": [
@@ -62,10 +62,10 @@
         "access.md",
         "flows.md"
       ],
-      "review_note": "Reviewed #360: SuperAdmin::AccountsController#seed now redirects without enqueuing Internal::SeedAccountJob unless Seeders::AccountSeeder.allowed? (boolean cast of ENABLE_ACCOUNT_SEEDING, default true outside production); the seed button partial uses the same check. Super-admin authentication and routes unchanged; access.md super admin rows and domains.md stay valid (they do not describe seeding).",
-      "reviewed_commit": "8223d0b8c52153f9966a0dd7effefce8601170d1",
+      "review_note": "Reviewed #364: Api::V1::Accounts::Contacts::NotesController#update now uses update! so a blank content edit returns 422 via RequestExceptionHandler; contact authorization (Contacts::BaseController) unchanged. access.md and domains.md stay valid.",
+      "reviewed_commit": "b42d46fd359218dc6a0f094a02d3795c24f49ede",
       "source_count": 404,
-      "source_sha256": "0e93840902126b03c7431f3e4f182b0e103ce15384d781b4f9370b0ec33092a7"
+      "source_sha256": "e8bae7ef498d095ba78e3838dc7762a063c065c14709dd0d545d61c909e47436"
     },
     "messaging": {
       "documents": [
@@ -74,10 +74,10 @@
         "code-map.md",
         "access.md"
       ],
-      "review_note": "Reviewed #360: lib/seeders account, inbox and report seeders now share Seeders::AccountSeeder.allowed?; db:seed:reports_data no longer sets ENABLE_ACCOUNT_SEEDING itself; data:cleanup_test_data and search:setup_test_data exit in production. These developer tools are not product flows; flows.md, code-map.md, domains.md and access.md do not map them and remain valid.",
-      "reviewed_commit": "8223d0b8c52153f9966a0dd7effefce8601170d1",
+      "review_note": "Reviewed #364: api/v1/models/_note.json.jbuilder now renders resource.account_id and resource.contact_id (previously null) for note index/show/create/update; NotesController#update uses update!. domains.md Contacts row, flows.md, code-map.md and access.md stay valid.",
+      "reviewed_commit": "b42d46fd359218dc6a0f094a02d3795c24f49ede",
       "source_count": 1083,
-      "source_sha256": "a6a57cf62ddf0103893ae3bd653630b22ff4f7eb1d5bbc3af15357d47df038dc"
+      "source_sha256": "e63d5ae9e4a97b3b30c8f63932bdec26a071f8fce0c4adb9f19474d258a698f4"
     },
     "runtime": {
       "documents": [

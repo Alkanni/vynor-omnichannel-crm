@@ -12,7 +12,7 @@ class Api::V1::Accounts::Contacts::NotesController < Api::V1::Accounts::Contacts
   end
 
   def update
-    @note.update(note_params)
+    @note.update!(note_params)
   end
 
   def destroy
