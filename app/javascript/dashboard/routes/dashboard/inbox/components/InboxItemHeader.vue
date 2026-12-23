@@ -63,7 +63,7 @@ export default {
 
         useAlert(this.$t('INBOX.ALERTS.SNOOZE'));
       } catch (error) {
-        // Silently fail without any change in the UI
+        useAlert(this.$t('INBOX.ALERTS.ACTION_FAILED'));
       }
     },
     onCmdSnoozeNotification(snoozeType) {
@@ -88,11 +88,14 @@ export default {
       this.$store
         .dispatch('notifications/delete', {
           notification: this.activeNotification,
-          unread_count: this.meta.unreadCount,
+          unreadCount: this.meta.unreadCount,
           count: this.meta.count,
         })
         .then(() => {
           useAlert(this.$t('INBOX.ALERTS.DELETE'));
+        })
+        .catch(() => {
+          useAlert(this.$t('INBOX.ALERTS.ACTION_FAILED'));
         });
       this.$router.replace({ name: 'inbox_view' });
     },
