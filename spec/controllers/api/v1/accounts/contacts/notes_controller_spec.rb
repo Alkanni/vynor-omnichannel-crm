@@ -23,7 +23,7 @@ RSpec.describe 'Notes API', type: :request do
 
         expect(response).to have_http_status(:success)
         body = JSON.parse(response.body, symbolize_names: true)
-        expect(body.first[:content]).to eq(note.content)
+        expect(body.first).to include(content: note.content, account_id: account.id, contact_id: contact.id)
       end
     end
   end
@@ -44,7 +44,7 @@ RSpec.describe 'Notes API', type: :request do
             as: :json
 
         expect(response).to have_http_status(:success)
-        expect(JSON.parse(response.body, symbolize_names: true)[:id]).to eq(note.id)
+        expect(JSON.parse(response.body, symbolize_names: true)).to include(id: note.id, account_id: account.id, contact_id: contact.id)
       end
     end
   end
@@ -68,7 +68,7 @@ RSpec.describe 'Notes API', type: :request do
              as: :json
 
         expect(response).to have_http_status(:success)
-        expect(JSON.parse(response.body, symbolize_names: true)[:content]).to eq('test note')
+        expect(JSON.parse(response.body, symbolize_names: true)).to include(content: 'test note', account_id: account.id, contact_id: contact.id)
       end
     end
   end
@@ -92,7 +92,17 @@ RSpec.describe 'Notes API', type: :request do
               as: :json
 
         expect(response).to have_http_status(:success)
-        expect(JSON.parse(response.body, symbolize_names: true)[:content]).to eq('test message')
+        expect(JSON.parse(response.body, symbolize_names: true)).to include(content: 'test message', account_id: account.id, contact_id: contact.id)
+      end
+
+      it 'rejects blank content without changing the note' do
+        patch "/api/v1/accounts/#{account.id}/contacts/#{contact.id}/notes/#{note.id}",
+              params: { content: '' },
+              headers: agent.create_new_auth_token,
+              as: :json
+
+        expect(response).to have_http_status(:unprocessable_entity)
+        expect(note.reload.content).not_to be_empty
       end
     end
   end
