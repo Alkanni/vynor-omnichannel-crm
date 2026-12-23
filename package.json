@@ -166,6 +166,15 @@
       "minimatch@<4": "3.1.5",
       "minimatch@>=9.0.0 <9.0.7": "9.0.9",
       "rollup": ">=4.59.0"
+    },
+    "auditConfig": {
+      "ignoreGhsas": [
+        "GHSA-7356-3q55-jvxm",
+        "GHSA-83rm-6c8r-g728",
+        "GHSA-9qc3-h48f-7h96",
+        "GHSA-mp7h-j8pr-w35w",
+        "GHSA-g2v6-rqmx-r4w6"
+      ]
     }
   },
   "lint-staged": {

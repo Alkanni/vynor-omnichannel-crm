@@ -38,7 +38,6 @@ Ruby entries are lexical class/module and method declarations (including private
 | [.github/workflows/publish_foss_docker.yml](../../../.github/workflows/publish_foss_docker.yml) | File inventory; see source |
 | [.github/workflows/publish_vynor_image.yml](../../../.github/workflows/publish_vynor_image.yml) | File inventory; see source |
 | [.github/workflows/run_foss_spec.yml](../../../.github/workflows/run_foss_spec.yml) | File inventory; see source |
-| [.github/workflows/run_mfa_spec.yml](../../../.github/workflows/run_mfa_spec.yml) | File inventory; see source |
 | [.github/workflows/security_audit.yml](../../../.github/workflows/security_audit.yml) | File inventory; see source |
 | [.github/workflows/size-limit.yml](../../../.github/workflows/size-limit.yml) | File inventory; see source |
 | [.github/workflows/stale.yml](../../../.github/workflows/stale.yml) | File inventory; see source |
@@ -61,6 +60,7 @@ Ruby entries are lexical class/module and method declarations (including private
 | [config/app.yml](../../../config/app.yml) | File inventory; see source |
 | [config/application.rb](../../../config/application.rb) | L36: `module Chatwoot`<br>L37: `class Application < Rails::Application`<br>L88: `def self.config`<br>L92: `def self.redis_ssl_verify_mode`<br>L101: `def self.encryption_configured?`<br>L111: `def self.mfa_enabled?` |
 | [config/boot.rb](../../../config/boot.rb) | File inventory; see source |
+| [config/brakeman.ignore](../../../config/brakeman.ignore) | File inventory; see source |
 | [config/cable.yml](../../../config/cable.yml) | File inventory; see source |
 | [config/database.yml](../../../config/database.yml) | File inventory; see source |
 | [config/elastic_apm.yml](../../../config/elastic_apm.yml) | File inventory; see source |
