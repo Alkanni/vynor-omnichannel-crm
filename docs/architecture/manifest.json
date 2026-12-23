@@ -51,10 +51,10 @@
         "access.md",
         "runtime.md"
       ],
-      "review_note": "Reviewed #387: conversations store flags historyLoadFailed (setActiveChat) and messageSyncFailed (syncActiveConversationMessages), kept by preserveConversationMessageState for the open conversation; setConversationLastMessageId keeps the marker of a failed sync; markMessagesRead rejects and background callers ignore it; MessagesView shows a NextBanner with Reload and alerts on a failed scroll load (retry after scrolling away); ChatList context menu read/unread alerts; widget fetchOldConversations rethrows only for paging back (ConversationWrap alerts), widget sync marker kept until a sync succeeds. runtime.md gains the Conversation history (#387) paragraph; access.md and domains.md stay valid (no route, permission or domain change).",
-      "reviewed_commit": "ed3fc8175400ba4dcab8cee065be400cf8a437d4",
+      "review_note": "Reviewed #388 after rebasing onto main 75bae73070 (#387): conversationSearch store records hasError per search type (reset when a request starts); SearchResultSection shows a ruby error block with Try again; the four result lists pass hasError and re-emit retry; SearchView retries a failed first page or the next page after a failed load more, and shows one 'search failed' state when every visible type fails; help center SearchPopover/SearchResults show LOAD_ERROR with retry; portal PublicArticleSearch/SearchSuggestions show errorPlaceholder. runtime.md gains the Search failures (#388) paragraph; access.md and domains.md stay valid (no route, permission or domain change).",
+      "reviewed_commit": "78ce88e85caf1b0c3e787c7896073abd52233c02",
       "source_count": 4633,
-      "source_sha256": "00acc67fa39a2b4dce68a9bf4d6f4a6292a73aef58cea07223509f8fcb867a71"
+      "source_sha256": "6f32dd6240b6791396505177fe267c687b82a63b389e0d1d8ce63c5d8e106a97"
     },
     "identity": {
       "documents": [
@@ -74,10 +74,10 @@
         "code-map.md",
         "access.md"
       ],
-      "review_note": "Reviewed #364: api/v1/models/_note.json.jbuilder now renders resource.account_id and resource.contact_id (previously null) for note index/show/create/update; NotesController#update uses update!. domains.md Contacts row, flows.md, code-map.md and access.md stay valid.",
-      "reviewed_commit": "b42d46fd359218dc6a0f094a02d3795c24f49ede",
+      "review_note": "Reviewed #388: app/views/layouts/_portal_scripts.html.erb passes errorPlaceholder in portalConfig.searchTranslations for the public portal search. No change to messaging domains, flows, code map or access; the help center portal search endpoint and its controller are unchanged.",
+      "reviewed_commit": "78ce88e85caf1b0c3e787c7896073abd52233c02",
       "source_count": 1083,
-      "source_sha256": "e63d5ae9e4a97b3b30c8f63932bdec26a071f8fce0c4adb9f19474d258a698f4"
+      "source_sha256": "f7202930cd42ecd920884bbeca489fda247685c7fe1837f3ad098fa49ca99ff4"
     },
     "runtime": {
       "documents": [
@@ -85,10 +85,10 @@
         "runtime.md",
         "maintenance.md"
       ],
-      "review_note": "Reviewed #369 (uncommitted at review time): Brakeman in security-scan now fails on warnings not listed with a note in the new config/brakeman.ignore (25 triaged false positives), backend-tests set test-only Active Record encryption keys so MFA and encrypted-credential specs run, the never-run run_mfa_spec.yml is removed, and security_audit.yml gains a pnpm-audit job (prod deps, high) with accepted GHSAs in package.json pnpm.auditConfig. runtime.md CE workflow paragraph updated accordingly; processes, queues and deployment are unchanged.",
-      "reviewed_commit": "c807d69c1ac684caa27bdb8034523bd69c6f81ac",
+      "review_note": "Reviewed #388: config/locales/en.yml adds public_portal.search.error_placeholder (plain text without an apostrophe because the portal layout embeds it in a single-quoted JS string through ERB). No runtime, deployment or maintenance behaviour changes; README.md and maintenance.md stay valid, runtime.md documents the portal search error text.",
+      "reviewed_commit": "78ce88e85caf1b0c3e787c7896073abd52233c02",
       "source_count": 423,
-      "source_sha256": "d5aed83fcd9d58a124819a1d1f54367e2c92933bb5fa76f07dd25a6319effda4"
+      "source_sha256": "0050b9c1cd75f27f1991e98252baf0793e1102f724019ab962ae4fd53ed01c5d"
     }
   },
   "version": 1
