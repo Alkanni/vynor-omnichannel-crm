@@ -49,4 +49,22 @@ describe('#mutations', () => {
       });
     });
   });
+
+  describe('#RESET_CSAT_RESPONSE_METRICS', () => {
+    it('resets the metrics to zero', () => {
+      const state = {
+        metrics: {
+          totalResponseCount: 29,
+          ratingsCount: { 1: 10, 2: 10, 3: 3, 4: 3, 5: 3 },
+          totalSentMessagesCount: 120,
+        },
+      };
+      mutations[types.RESET_CSAT_RESPONSE_METRICS](state);
+      expect(state.metrics).toEqual({
+        totalResponseCount: 0,
+        ratingsCount: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 },
+        totalSentMessagesCount: 0,
+      });
+    });
+  });
 });

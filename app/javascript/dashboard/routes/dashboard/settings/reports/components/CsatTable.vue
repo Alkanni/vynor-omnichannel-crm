@@ -13,6 +13,7 @@ import CsatContactCell from './CsatContactCell.vue';
 import CsatExpandedRow from './CsatExpandedRow.vue';
 import CsatEmptyState from './CsatEmptyState.vue';
 import CsatTableLoader from './CsatTableLoader.vue';
+import NextButton from 'dashboard/components-next/button/Button.vue';
 
 import { CSAT_RATINGS } from 'shared/constants/messages';
 
@@ -29,7 +30,7 @@ const { pageIndex } = defineProps({
   },
 });
 
-const emit = defineEmits(['pageChange']);
+const emit = defineEmits(['pageChange', 'retry']);
 const { t } = useI18n();
 const { isCloudFeatureEnabled, isOnChatwootCloud } = useAccount();
 const csatResponses = useMapGetter('csat/getCSATResponses');
@@ -44,6 +45,7 @@ const metrics = useMapGetter('csat/getMetrics');
 const uiFlags = useMapGetter('csat/getUIFlags');
 
 const isLoading = computed(() => uiFlags.value.isFetching);
+const hasError = computed(() => uiFlags.value.hasResponsesError);
 
 const expandedRows = ref({});
 
@@ -145,6 +147,23 @@ const table = useVueTable({
     class="shadow outline-1 outline outline-n-container rounded-xl bg-n-solid-2 overflow-hidden"
   >
     <CsatTableLoader v-if="isLoading" />
+
+    <div
+      v-else-if="hasError"
+      class="flex flex-col items-center justify-center gap-3 py-16 px-6 text-center"
+    >
+      <p class="m-0 text-sm text-n-ruby-11">
+        {{ t('CSAT_REPORTS.RESPONSES_LOAD_FAILED') }}
+      </p>
+      <NextButton
+        :label="t('CSAT_REPORTS.RETRY')"
+        icon="i-lucide-refresh-cw"
+        ruby
+        sm
+        faded
+        @click="emit('retry')"
+      />
+    </div>
 
     <div v-else-if="tableData.length" class="overflow-x-auto">
       <table class="w-full">

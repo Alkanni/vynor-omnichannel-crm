@@ -51,10 +51,10 @@
         "access.md",
         "runtime.md"
       ],
-      "review_note": "Reviewed #388 after rebasing onto main 75bae73070 (#387): conversationSearch store records hasError per search type (reset when a request starts); SearchResultSection shows a ruby error block with Try again; the four result lists pass hasError and re-emit retry; SearchView retries a failed first page or the next page after a failed load more, and shows one 'search failed' state when every visible type fails; help center SearchPopover/SearchResults show LOAD_ERROR with retry; portal PublicArticleSearch/SearchSuggestions show errorPlaceholder. runtime.md gains the Search failures (#388) paragraph; access.md and domains.md stay valid (no route, permission or domain change).",
-      "reviewed_commit": "78ce88e85caf1b0c3e787c7896073abd52233c02",
+      "review_note": "Reviewed #389 after merging main bd9e9fd45e (#388 search failures): csat store resets metrics (RESET_CSAT_RESPONSE_METRICS) or rows on a failed request and sets hasMetricsError / hasResponsesError (cleared when a request starts); CsatMetrics and CsatTable show a load error with Try again; CsatResponses retries each part separately, awaits downloadCSATReports and uses the existing CSAT_REPORTS.DOWNLOAD_FAILED key. runtime.md keeps the #388 paragraph and adds CSAT report (#389); access.md and domains.md stay valid.",
+      "reviewed_commit": "1663825777899de371680f7c4ea36483a5e5c21e",
       "source_count": 4633,
-      "source_sha256": "6f32dd6240b6791396505177fe267c687b82a63b389e0d1d8ce63c5d8e106a97"
+      "source_sha256": "ea236fda74b3e4991b0264ee2dcd831eb5eb2725b370a7c8b9b5929d62a5eac9"
     },
     "identity": {
       "documents": [
