@@ -14,16 +14,24 @@ describe('#actions', () => {
       });
       await actions.get({ commit }, { page: 1 });
       expect(commit.mock.calls).toEqual([
-        [types.SET_CSAT_RESPONSE_UI_FLAG, { isFetching: true }],
+        [
+          types.SET_CSAT_RESPONSE_UI_FLAG,
+          { isFetching: true, hasResponsesError: false },
+        ],
         [types.SET_CSAT_RESPONSE, [{ id: 1, rating: 1, feedback_text: 'Bad' }]],
         [types.SET_CSAT_RESPONSE_UI_FLAG, { isFetching: false }],
       ]);
     });
-    it('sends correct actions if API is error', async () => {
+    it('drops the previous rows and flags the failure if API is error', async () => {
       axios.get.mockRejectedValue({ message: 'Incorrect header' });
       await actions.get({ commit }, { page: 1 });
       expect(commit.mock.calls).toEqual([
-        [types.SET_CSAT_RESPONSE_UI_FLAG, { isFetching: true }],
+        [
+          types.SET_CSAT_RESPONSE_UI_FLAG,
+          { isFetching: true, hasResponsesError: false },
+        ],
+        [types.SET_CSAT_RESPONSE, []],
+        [types.SET_CSAT_RESPONSE_UI_FLAG, { hasResponsesError: true }],
         [types.SET_CSAT_RESPONSE_UI_FLAG, { isFetching: false }],
       ]);
     });
@@ -40,7 +48,10 @@ describe('#actions', () => {
       });
       await actions.getMetrics({ commit }, { page: 1 });
       expect(commit.mock.calls).toEqual([
-        [types.SET_CSAT_RESPONSE_UI_FLAG, { isFetchingMetrics: true }],
+        [
+          types.SET_CSAT_RESPONSE_UI_FLAG,
+          { isFetchingMetrics: true, hasMetricsError: false },
+        ],
         [
           types.SET_CSAT_RESPONSE_METRICS,
           {
@@ -52,11 +63,16 @@ describe('#actions', () => {
         [types.SET_CSAT_RESPONSE_UI_FLAG, { isFetchingMetrics: false }],
       ]);
     });
-    it('sends correct actions if API is error', async () => {
+    it('drops the previous numbers and flags the failure if API is error', async () => {
       axios.get.mockRejectedValue({ message: 'Incorrect header' });
       await actions.getMetrics({ commit }, { page: 1 });
       expect(commit.mock.calls).toEqual([
-        [types.SET_CSAT_RESPONSE_UI_FLAG, { isFetchingMetrics: true }],
+        [
+          types.SET_CSAT_RESPONSE_UI_FLAG,
+          { isFetchingMetrics: true, hasMetricsError: false },
+        ],
+        [types.RESET_CSAT_RESPONSE_METRICS],
+        [types.SET_CSAT_RESPONSE_UI_FLAG, { hasMetricsError: true }],
         [types.SET_CSAT_RESPONSE_UI_FLAG, { isFetchingMetrics: false }],
       ]);
     });

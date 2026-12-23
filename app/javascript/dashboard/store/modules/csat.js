@@ -8,22 +8,26 @@ import { REPORTS_EVENTS } from '../../helper/AnalyticsHelper/events';
 const computeDistribution = (value, total) =>
   ((value * 100) / total).toFixed(2);
 
+const initialMetrics = () => ({
+  totalResponseCount: 0,
+  ratingsCount: {
+    1: 0,
+    2: 0,
+    3: 0,
+    4: 0,
+    5: 0,
+  },
+  totalSentMessagesCount: 0,
+});
+
 export const state = {
   records: [],
-  metrics: {
-    totalResponseCount: 0,
-    ratingsCount: {
-      1: 0,
-      2: 0,
-      3: 0,
-      4: 0,
-      5: 0,
-    },
-    totalSentMessagesCount: 0,
-  },
+  metrics: initialMetrics(),
   uiFlags: {
     isFetching: false,
     isFetchingMetrics: false,
+    hasResponsesError: false,
+    hasMetricsError: false,
   },
 };
 
@@ -62,23 +66,33 @@ export const getters = {
 
 export const actions = {
   get: async function getResponses({ commit }, params) {
-    commit(types.SET_CSAT_RESPONSE_UI_FLAG, { isFetching: true });
+    commit(types.SET_CSAT_RESPONSE_UI_FLAG, {
+      isFetching: true,
+      hasResponsesError: false,
+    });
     try {
       const response = await CSATReports.get(params);
       commit(types.SET_CSAT_RESPONSE, response.data);
     } catch (error) {
-      // Ignore error
+      // Drop the previous filter's rows so they never pass for this filter's.
+      commit(types.SET_CSAT_RESPONSE, []);
+      commit(types.SET_CSAT_RESPONSE_UI_FLAG, { hasResponsesError: true });
     } finally {
       commit(types.SET_CSAT_RESPONSE_UI_FLAG, { isFetching: false });
     }
   },
   getMetrics: async function getMetrics({ commit }, params) {
-    commit(types.SET_CSAT_RESPONSE_UI_FLAG, { isFetchingMetrics: true });
+    commit(types.SET_CSAT_RESPONSE_UI_FLAG, {
+      isFetchingMetrics: true,
+      hasMetricsError: false,
+    });
     try {
       const response = await CSATReports.getMetrics(params);
       commit(types.SET_CSAT_RESPONSE_METRICS, response.data);
     } catch (error) {
-      // Ignore error
+      // Drop the previous filter's numbers so they never pass for this filter's.
+      commit(types.RESET_CSAT_RESPONSE_METRICS);
+      commit(types.SET_CSAT_RESPONSE_UI_FLAG, { hasMetricsError: true });
     } finally {
       commit(types.SET_CSAT_RESPONSE_UI_FLAG, { isFetchingMetrics: false });
     }
@@ -126,6 +140,9 @@ export const mutations = {
       5: ratingsCount['5'] || 0,
     };
     _state.metrics.totalSentMessagesCount = totalSentMessagesCount || 0;
+  },
+  [types.RESET_CSAT_RESPONSE_METRICS](_state) {
+    _state.metrics = initialMetrics();
   },
   [types.UPDATE_CSAT_RESPONSE]: MutationHelpers.update,
 };

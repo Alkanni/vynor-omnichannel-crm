@@ -452,6 +452,9 @@
     "NO_RECORDS_DESCRIPTION": "CSAT survey responses will appear here once customers start providing feedback.",
     "DOWNLOAD": "Download CSAT Reports",
     "DOWNLOAD_FAILED": "Failed to download CSAT Reports",
+    "METRICS_LOAD_FAILED": "Couldn't load the CSAT metrics for these filters.",
+    "RESPONSES_LOAD_FAILED": "Couldn't load the CSAT responses for these filters.",
+    "RETRY": "Try again",
     "FILTERS": {
       "ADD_FILTER": "Add filter",
       "CLEAR_ALL": "Clear all",

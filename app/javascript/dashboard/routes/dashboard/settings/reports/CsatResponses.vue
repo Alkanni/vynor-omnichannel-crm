@@ -57,12 +57,11 @@ export default {
   },
   methods: {
     getAllData() {
-      try {
-        this.$store.dispatch('csat/getMetrics', this.requestPayload);
-        this.getResponses();
-      } catch {
-        useAlert(this.$t('REPORT.DATA_FETCHING_FAILED'));
-      }
+      this.getMetrics();
+      this.getResponses();
+    },
+    getMetrics() {
+      this.$store.dispatch('csat/getMetrics', this.requestPayload);
     },
     getResponses() {
       this.$store.dispatch('csat/get', {
@@ -70,15 +69,15 @@ export default {
         ...this.requestPayload,
       });
     },
-    downloadReports() {
+    async downloadReports() {
       const type = 'csat';
       try {
-        this.$store.dispatch('csat/downloadCSATReports', {
+        await this.$store.dispatch('csat/downloadCSATReports', {
           fileName: generateFileName({ type, to: this.to }),
           ...this.requestPayload,
         });
       } catch (error) {
-        useAlert(this.$t('REPORT.CSAT_REPORTS.DOWNLOAD_FAILED'));
+        useAlert(this.$t('CSAT_REPORTS.DOWNLOAD_FAILED'));
       }
     },
     onPageNumberChange(pageIndex) {
@@ -129,7 +128,11 @@ export default {
       :show-team-filter="isTeamsEnabled"
       @filter-change="onFilterChange"
     />
-    <CsatMetrics :filters="requestPayload" />
-    <CsatTable :page-index="pageIndex" @page-change="onPageNumberChange" />
+    <CsatMetrics :filters="requestPayload" @retry="getMetrics" />
+    <CsatTable
+      :page-index="pageIndex"
+      @page-change="onPageNumberChange"
+      @retry="getResponses"
+    />
   </div>
 </template>
