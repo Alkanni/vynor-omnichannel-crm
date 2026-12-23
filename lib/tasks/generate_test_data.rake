@@ -25,6 +25,11 @@ namespace :data do
 
   desc 'Clean up existing test data'
   task cleanup_test_data: :environment do
+    if Rails.env.production?
+      puts 'Cleaning up test data deletes whole accounts and is disabled in production.'
+      exit 1
+    end
+
     TestData.cleanup
   end
 end

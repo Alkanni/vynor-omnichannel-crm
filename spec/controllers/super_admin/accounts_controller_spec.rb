@@ -268,6 +268,44 @@ RSpec.describe 'Super Admin accounts API', type: :request do
     end
   end
 
+  describe 'POST /super_admin/accounts/{account_id}/seed' do
+    before { sign_in(super_admin, scope: :super_admin) }
+
+    it 'enqueues account seeding when seeding is allowed' do
+      with_modified_env ENABLE_ACCOUNT_SEEDING: 'true' do
+        expect { post "/super_admin/accounts/#{account.id}/seed" }.to have_enqueued_job(Internal::SeedAccountJob).with(account)
+      end
+      expect(flash[:notice]).to eq('Account seeding triggered')
+    end
+
+    it 'does not enqueue account seeding when ENABLE_ACCOUNT_SEEDING is "false"' do
+      with_modified_env ENABLE_ACCOUNT_SEEDING: 'false' do
+        expect { post "/super_admin/accounts/#{account.id}/seed" }.not_to have_enqueued_job(Internal::SeedAccountJob)
+      end
+      expect(response).to have_http_status(:redirect)
+      expect(flash[:notice]).to eq('Account seeding is not allowed on this installation')
+    end
+  end
+
+  describe 'seed data button on GET /super_admin/accounts/{account_id}' do
+    before { sign_in(super_admin, scope: :super_admin) }
+
+    it 'is shown when seeding is allowed' do
+      with_modified_env ENABLE_ACCOUNT_SEEDING: 'true' do
+        get "/super_admin/accounts/#{account.id}"
+      end
+      expect(response.body).to include('Generate Seed Data')
+    end
+
+    it 'is hidden when ENABLE_ACCOUNT_SEEDING is "0"' do
+      with_modified_env ENABLE_ACCOUNT_SEEDING: '0' do
+        get "/super_admin/accounts/#{account.id}"
+      end
+      expect(response).to have_http_status(:success)
+      expect(response.body).not_to include('Generate Seed Data')
+    end
+  end
+
   describe 'DELETE /super_admin/accounts/{account_id}' do
     context 'when it is an unauthenticated user' do
       it 'returns unauthorized' do

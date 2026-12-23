@@ -8,8 +8,6 @@ namespace :db do
         exit 1
       end
 
-      ENV['ENABLE_ACCOUNT_SEEDING'] = 'true' if ENV['ENABLE_ACCOUNT_SEEDING'].blank?
-
       account_id = ENV.fetch('ACCOUNT_ID', nil)
       account = Account.find(account_id)
 

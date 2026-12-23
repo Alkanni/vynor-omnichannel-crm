@@ -2,6 +2,11 @@
 namespace :search do
   desc 'Create test messages for advanced search manual testing across multiple inboxes'
   task setup_test_data: :environment do
+    if Rails.env.production?
+      puts 'Search test data writes fake conversations into the first account and is disabled in production.'
+      exit 1
+    end
+
     puts '🔍 Setting up test data for advanced search...'
 
     account = Account.first

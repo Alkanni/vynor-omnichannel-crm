@@ -53,8 +53,12 @@ class SuperAdmin::AccountsController < SuperAdmin::ApplicationController
   # for more information
 
   def seed
-    Internal::SeedAccountJob.perform_later(requested_resource)
     # rubocop:disable Rails/I18nLocaleTexts
+    unless Seeders::AccountSeeder.allowed?
+      return redirect_back(fallback_location: [namespace, requested_resource], notice: 'Account seeding is not allowed on this installation')
+    end
+
+    Internal::SeedAccountJob.perform_later(requested_resource)
     redirect_back(fallback_location: [namespace, requested_resource], notice: 'Account seeding triggered')
     # rubocop:enable Rails/I18nLocaleTexts
   end
