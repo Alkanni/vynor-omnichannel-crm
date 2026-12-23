@@ -51,10 +51,10 @@
         "access.md",
         "runtime.md"
       ],
-      "review_note": "Reviewed #361: notifications/actions.js read, unread, delete, deleteAllRead, deleteAll and snooze now reject on API errors (try/finally keeps the ui flags); delete reads the stored record and commits DELETE_NOTIFICATION with unread_count lowered only for an unread record. InboxList, InboxView, InboxItemHeader and InboxListHeader show INBOX.ALERTS.ACTION_FAILED on rejection and pass unreadCount. ActionCable deleteNotification path and backend unchanged; access.md and domains.md stay valid. Added the notifications note to runtime.md. Source reviewed at the committed fix (80fe492959).",
-      "reviewed_commit": "80fe492959b8f460d6c46eadf5e98ee75bc00745",
+      "review_note": "Reviewed #362 after merging main (#361 notifications): auth.js deleteAvatar and resendConfirmation reject on API errors; saveUISettings commits UI settings only after the API saves them while updateUISettings stays fire-and-forget; NotificationPreferences, PendingEmailVerificationBanner, profile Index hotkey and MfaSettings report failures. runtime.md keeps the #361 notifications note and adds the UI settings note; access.md and domains.md stay valid. Source reviewed at the merge of origin/main into 41e3b02feb.",
+      "reviewed_commit": "f548a8cf8e8392f8a0428dce354670de8b65e0ff",
       "source_count": 4633,
-      "source_sha256": "79c3643bc28c40fcf6689e90967328731d88bf0fef8f7bae2bdddb6171436369"
+      "source_sha256": "fb03604798a0c99db27ebed034870c2621915a1a8b79fcd5ad157509987d0e5a"
     },
     "identity": {
       "documents": [

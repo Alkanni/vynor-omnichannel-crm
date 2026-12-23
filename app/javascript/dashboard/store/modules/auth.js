@@ -146,12 +146,19 @@ export const actions = {
   },
 
   deleteAvatar: async ({ commit }) => {
-    try {
-      const response = await authAPI.deleteAvatar();
-      commit(types.SET_CURRENT_USER, response.data);
-    } catch (error) {
-      // Ignore error
+    const response = await authAPI.deleteAvatar();
+    commit(types.SET_CURRENT_USER, response.data);
+  },
+
+  // For a caller that reports the result: changes the settings only after the server saves them.
+  saveUISettings: async ({ commit }, params) => {
+    if (SessionStorage.get(SESSION_STORAGE_KEYS.IMPERSONATION_USER)) {
+      commit(types.SET_CURRENT_USER_UI_SETTINGS, params);
+      return;
     }
+
+    const response = await authAPI.updateUISettings(params);
+    commit(types.SET_CURRENT_USER, response.data);
   },
 
   updateUISettings: async ({ commit }, params) => {
@@ -234,11 +241,7 @@ export const actions = {
   },
 
   resendConfirmation: async () => {
-    try {
-      await authAPI.resendConfirmation();
-    } catch (error) {
-      // Ignore error
-    }
+    await authAPI.resendConfirmation();
   },
 };
 

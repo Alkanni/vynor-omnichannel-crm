@@ -20,9 +20,13 @@ export default {
     },
   },
   methods: {
-    resendVerificationEmail() {
-      this.$store.dispatch('resendConfirmation');
-      useAlert(this.$t('APP_GLOBAL.EMAIL_VERIFICATION_SENT'));
+    async resendVerificationEmail() {
+      try {
+        await this.$store.dispatch('resendConfirmation');
+        useAlert(this.$t('APP_GLOBAL.EMAIL_VERIFICATION_SENT'));
+      } catch (error) {
+        useAlert(this.$t('APP_GLOBAL.EMAIL_VERIFICATION_SEND_FAILED'));
+      }
     },
   },
 };
