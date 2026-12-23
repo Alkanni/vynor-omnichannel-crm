@@ -39,19 +39,22 @@ export default {
   methods: {
     markAllRead() {
       useTrack(INBOX_EVENTS.MARK_ALL_NOTIFICATIONS_AS_READ);
-      this.$store.dispatch('notifications/readAll').then(() => {
-        useAlert(this.$t('INBOX.ALERTS.MARK_ALL_READ'));
-      });
+      this.$store
+        .dispatch('notifications/readAll')
+        .then(() => useAlert(this.$t('INBOX.ALERTS.MARK_ALL_READ')))
+        .catch(() => useAlert(this.$t('INBOX.ALERTS.ACTION_FAILED')));
     },
     deleteAll() {
-      this.$store.dispatch('notifications/deleteAll').then(() => {
-        useAlert(this.$t('INBOX.ALERTS.DELETE_ALL'));
-      });
+      this.$store
+        .dispatch('notifications/deleteAll')
+        .then(() => useAlert(this.$t('INBOX.ALERTS.DELETE_ALL')))
+        .catch(() => useAlert(this.$t('INBOX.ALERTS.ACTION_FAILED')));
     },
     deleteAllRead() {
-      this.$store.dispatch('notifications/deleteAllRead').then(() => {
-        useAlert(this.$t('INBOX.ALERTS.DELETE_ALL_READ'));
-      });
+      this.$store
+        .dispatch('notifications/deleteAllRead')
+        .then(() => useAlert(this.$t('INBOX.ALERTS.DELETE_ALL_READ')))
+        .catch(() => useAlert(this.$t('INBOX.ALERTS.ACTION_FAILED')));
     },
     openInboxDisplayMenu() {
       this.showInboxDisplayMenu = !this.showInboxDisplayMenu;

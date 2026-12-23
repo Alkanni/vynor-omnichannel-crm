@@ -106,7 +106,7 @@ const markNotificationAsRead = async notificationItem => {
     useAlert(t('INBOX.ALERTS.MARK_AS_READ'));
     store.dispatch('notifications/unReadCount');
   } catch {
-    // error
+    useAlert(t('INBOX.ALERTS.ACTION_FAILED'));
   }
 };
 
@@ -121,7 +121,7 @@ const markNotificationAsUnRead = async notificationItem => {
     useAlert(t('INBOX.ALERTS.MARK_AS_UNREAD'));
     store.dispatch('notifications/unReadCount');
   } catch {
-    // error
+    useAlert(t('INBOX.ALERTS.ACTION_FAILED'));
   }
 };
 
@@ -132,13 +132,13 @@ const deleteNotification = async notificationItem => {
   try {
     await store.dispatch('notifications/delete', {
       notification: notificationItem,
-      unread_count: meta.value.unreadCount,
+      unreadCount: meta.value.unreadCount,
       count: meta.value.count,
     });
 
     useAlert(t('INBOX.ALERTS.DELETE'));
   } catch {
-    // error
+    useAlert(t('INBOX.ALERTS.ACTION_FAILED'));
   }
 };
 
@@ -196,7 +196,7 @@ const openConversation = async notificationItem => {
       params: { inboxId, type: 'conversation', id: conversationId },
     });
   } catch {
-    // error
+    useAlert(t('INBOX.ALERTS.ACTION_FAILED'));
   }
 };
 

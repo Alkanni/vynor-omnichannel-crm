@@ -2,7 +2,8 @@
 import { computed, ref, watch, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
-import { useTrack } from 'dashboard/composables';
+import { useI18n } from 'vue-i18n';
+import { useAlert, useTrack } from 'dashboard/composables';
 import { useUISettings } from 'dashboard/composables/useUISettings';
 import { BUS_EVENTS } from 'shared/constants/busEvents';
 import { INBOX_EVENTS } from 'dashboard/helper/AnalyticsHelper/events';
@@ -18,6 +19,7 @@ import ConversationSidebar from 'dashboard/components/widgets/conversation/Conve
 const route = useRoute();
 const router = useRouter();
 const store = useStore();
+const { t } = useI18n();
 const { uiSettings } = useUISettings();
 
 const isConversationLoading = ref(false);
@@ -107,7 +109,7 @@ const openNotification = async notificationItem => {
       params: { type: 'conversation', id: conversationIdFromNotification },
     });
   } catch {
-    // error
+    useAlert(t('INBOX.ALERTS.ACTION_FAILED'));
   }
 };
 

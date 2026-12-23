@@ -71,7 +71,8 @@
       "DELETE": "Notification deleted",
       "MARK_ALL_READ": "All notifications marked as read",
       "DELETE_ALL": "All notifications deleted",
-      "DELETE_ALL_READ": "All read notifications deleted"
+      "DELETE_ALL_READ": "All read notifications deleted",
+      "ACTION_FAILED": "Couldn't update notifications. Please try again."
     },
     "REAUTHORIZE": {
       "TITLE": "Reauthorization Required",

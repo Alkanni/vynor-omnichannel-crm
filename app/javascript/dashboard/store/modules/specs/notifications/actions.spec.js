@@ -1,5 +1,8 @@
 import axios from 'axios';
+import { createStore } from 'vuex';
 import { actions } from '../../notifications/actions';
+import { getters } from '../../notifications/getters';
+import { mutations } from '../../notifications/mutations';
 import types from '../../../mutation-types';
 const commit = vi.fn();
 global.axios = axios;
@@ -72,13 +75,11 @@ describe('#actions', () => {
         [types.SET_NOTIFICATIONS_UI_FLAG, { isUpdating: false }],
       ]);
     });
-    it('sends correct actions if API is error', async () => {
-      axios.post.mockRejectedValue({ message: 'Incorrect header' });
-      await expect(actions.read({ commit })).rejects.toThrow(Error);
-      await actions.read(
-        { commit },
-        { id: 1, unreadCount: 2, primaryActorId: 1 }
-      );
+    it('rethrows without changing the store if API is error', async () => {
+      axios.post.mockRejectedValue(new Error('Forbidden'));
+      await expect(
+        actions.read({ commit }, { id: 1, unreadCount: 2, primaryActorId: 1 })
+      ).rejects.toThrow('Forbidden');
       expect(commit.mock.calls).toEqual([
         [types.SET_NOTIFICATIONS_UI_FLAG, { isUpdating: true }],
         [types.SET_NOTIFICATIONS_UI_FLAG, { isUpdating: false }],
@@ -96,10 +97,11 @@ describe('#actions', () => {
         ['SET_NOTIFICATIONS_UI_FLAG', { isUpdating: false }],
       ]);
     });
-    it('sends correct actions if API is error', async () => {
-      axios.post.mockRejectedValue({ message: 'Incorrect header' });
-      await expect(actions.unread({ commit })).rejects.toThrow(Error);
-      await actions.unread({ commit }, { id: 1 });
+    it('rethrows without changing the store if API is error', async () => {
+      axios.post.mockRejectedValue(new Error('Forbidden'));
+      await expect(actions.unread({ commit }, { id: 1 })).rejects.toThrow(
+        'Forbidden'
+      );
       expect(commit.mock.calls).toEqual([
         [types.SET_NOTIFICATIONS_UI_FLAG, { isUpdating: true }],
         [types.SET_NOTIFICATIONS_UI_FLAG, { isUpdating: false }],
@@ -108,38 +110,83 @@ describe('#actions', () => {
   });
 
   describe('#delete', () => {
-    it('sends correct actions if API is success', async () => {
+    const state = {
+      records: { 1: { id: 1, read_at: null }, 2: { id: 2, read_at: 1 } },
+    };
+
+    it('lowers the unread count by one when an unread notification is deleted', async () => {
       axios.delete.mockResolvedValue({});
       await actions.delete(
-        { commit },
-        {
-          notification: { id: 1 },
-          count: 2,
-          unreadCount: 1,
-        }
+        { commit, state },
+        { notification: { id: 1 }, count: 2, unreadCount: 1 }
       );
 
       expect(commit.mock.calls).toEqual([
         [types.SET_NOTIFICATIONS_UI_FLAG, { isDeleting: true }],
-        [types.SET_NOTIFICATIONS_UNREAD_COUNT, 0],
         [
           types.DELETE_NOTIFICATION,
-          { notification: { id: 1 }, count: 2, unreadCount: 1 },
+          { notification: { id: 1 }, count: 2, unread_count: 0 },
         ],
         [types.SET_NOTIFICATIONS_UI_FLAG, { isDeleting: false }],
       ]);
     });
-    it('sends correct actions if API is error', async () => {
-      axios.delete.mockRejectedValue({ message: 'Incorrect header' });
-      await expect(actions.delete({ commit })).rejects.toThrow(Error);
+    it('keeps the unread count when a read notification is deleted', async () => {
+      axios.delete.mockResolvedValue({});
       await actions.delete(
-        { commit },
-        {
-          notification: { id: 1 },
-          count: 2,
-          unreadCount: 1,
-        }
+        { commit, state },
+        { notification: { id: 2, readAt: 1 }, count: 2, unreadCount: 1 }
       );
+
+      expect(commit.mock.calls[1]).toEqual([
+        types.DELETE_NOTIFICATION,
+        { notification: { id: 2, readAt: 1 }, count: 2, unread_count: 1 },
+      ]);
+    });
+    it('keeps the unread badge count right through the real store', async () => {
+      axios.delete.mockResolvedValue({});
+      const store = createStore({
+        modules: {
+          notifications: {
+            namespaced: true,
+            state: {
+              meta: { count: 2, unreadCount: 1 },
+              records: {
+                1: { id: 1, read_at: null },
+                2: { id: 2, read_at: 1 },
+              },
+              uiFlags: {},
+            },
+            getters,
+            actions,
+            mutations,
+          },
+        },
+      });
+      const meta = () => store.getters['notifications/getMeta'];
+
+      await store.dispatch('notifications/delete', {
+        notification: { id: 2 },
+        count: meta().count,
+        unreadCount: meta().unreadCount,
+      });
+      expect(meta().unreadCount).toBe(1);
+
+      await store.dispatch('notifications/delete', {
+        notification: { id: 1 },
+        count: meta().count,
+        unreadCount: meta().unreadCount,
+      });
+      expect(meta().unreadCount).toBe(0);
+      expect(store.getters['notifications/getNotificationById'](1)).toEqual({});
+    });
+    it('rethrows without changing the store if API is error', async () => {
+      axios.delete.mockRejectedValue(new Error('Forbidden'));
+      await expect(
+        actions.delete(
+          { commit, state },
+          { notification: { id: 1 }, count: 2, unreadCount: 1 }
+        )
+      ).rejects.toThrow('Forbidden');
       expect(commit.mock.calls).toEqual([
         [types.SET_NOTIFICATIONS_UI_FLAG, { isDeleting: true }],
         [types.SET_NOTIFICATIONS_UI_FLAG, { isDeleting: false }],
@@ -197,12 +244,13 @@ describe('#actions', () => {
         [types.SET_NOTIFICATIONS_UI_FLAG, { isDeleting: false }],
       ]);
     });
-    it('sends correct actions if API is error', async () => {
-      axios.delete.mockRejectedValue({ message: 'Incorrect header' });
-      await actions.deleteAllRead({ commit });
+    it('rethrows without changing the store if API is error', async () => {
+      axios.post.mockRejectedValue(new Error('Forbidden'));
+      await expect(actions.deleteAllRead({ commit })).rejects.toThrow(
+        'Forbidden'
+      );
       expect(commit.mock.calls).toEqual([
         [types.SET_NOTIFICATIONS_UI_FLAG, { isDeleting: true }],
-        [types.DELETE_READ_NOTIFICATIONS],
         [types.SET_NOTIFICATIONS_UI_FLAG, { isDeleting: false }],
       ]);
     });
@@ -218,12 +266,11 @@ describe('#actions', () => {
         [types.SET_NOTIFICATIONS_UI_FLAG, { isDeleting: false }],
       ]);
     });
-    it('sends correct actions if API is error', async () => {
-      axios.delete.mockRejectedValue({ message: 'Incorrect header' });
-      await actions.deleteAll({ commit });
+    it('rethrows without changing the store if API is error', async () => {
+      axios.post.mockRejectedValue(new Error('Forbidden'));
+      await expect(actions.deleteAll({ commit })).rejects.toThrow('Forbidden');
       expect(commit.mock.calls).toEqual([
         [types.SET_NOTIFICATIONS_UI_FLAG, { isDeleting: true }],
-        [types.DELETE_ALL_NOTIFICATIONS],
         [types.SET_NOTIFICATIONS_UI_FLAG, { isDeleting: false }],
       ]);
     });
@@ -241,9 +288,11 @@ describe('#actions', () => {
         [types.SET_NOTIFICATIONS_UI_FLAG, { isUpdating: false }],
       ]);
     });
-    it('sends correct actions if API is error', async () => {
-      axios.post.mockRejectedValue({ message: 'Incorrect header' });
-      await actions.snooze({ commit }, { id: 1, snoozedUntil: 1703057715 });
+    it('rethrows without changing the store if API is error', async () => {
+      axios.post.mockRejectedValue(new Error('Forbidden'));
+      await expect(
+        actions.snooze({ commit }, { id: 1, snoozedUntil: 1703057715 })
+      ).rejects.toThrow('Forbidden');
 
       expect(commit.mock.calls).toEqual([
         [types.SET_NOTIFICATIONS_UI_FLAG, { isUpdating: true }],

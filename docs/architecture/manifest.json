@@ -51,10 +51,10 @@
         "access.md",
         "runtime.md"
       ],
-      "review_note": "Reviewed #362: auth.js deleteAvatar and resendConfirmation reject on API errors; new saveUISettings commits UI settings only after the API saves them (impersonation keeps the local-only path) while updateUISettings stays fire-and-forget for background callers. NotificationPreferences awaits the update and restores flags on failure, keeps push on when unsubscribe fails; PendingEmailVerificationBanner awaits resend; profile Index hotkey uses saveUISettings; MfaSettings hides controls until the status loads and shows an error on failure. New en.json strings only; no API or backend change. Added the UI settings note to runtime.md. Source reviewed at the committed fix (41e3b02feb).",
-      "reviewed_commit": "41e3b02febe41e27d6abcce4e7b784542fc2f51a",
+      "review_note": "Reviewed #362 after merging main (#361 notifications): auth.js deleteAvatar and resendConfirmation reject on API errors; saveUISettings commits UI settings only after the API saves them while updateUISettings stays fire-and-forget; NotificationPreferences, PendingEmailVerificationBanner, profile Index hotkey and MfaSettings report failures. runtime.md keeps the #361 notifications note and adds the UI settings note; access.md and domains.md stay valid. Source reviewed at the merge of origin/main into 41e3b02feb.",
+      "reviewed_commit": "f548a8cf8e8392f8a0428dce354670de8b65e0ff",
       "source_count": 4633,
-      "source_sha256": "f43b94b73352453563c2e36cedb80964d29a03ce2a9e0f346b8c369816c3d2dc"
+      "source_sha256": "fb03604798a0c99db27ebed034870c2621915a1a8b79fcd5ad157509987d0e5a"
     },
     "identity": {
       "documents": [

@@ -44,8 +44,7 @@ export const actions = {
       await NotificationsAPI.read(primaryActorType, primaryActorId);
       commit(types.SET_NOTIFICATIONS_UNREAD_COUNT, unreadCount - 1);
       commit(types.READ_NOTIFICATION, { id, read_at: new Date() });
-      commit(types.SET_NOTIFICATIONS_UI_FLAG, { isUpdating: false });
-    } catch (error) {
+    } finally {
       commit(types.SET_NOTIFICATIONS_UI_FLAG, { isUpdating: false });
     }
   },
@@ -54,8 +53,7 @@ export const actions = {
     try {
       await NotificationsAPI.unRead(id);
       commit(types.READ_NOTIFICATION, { id, read_at: null });
-      commit(types.SET_NOTIFICATIONS_UI_FLAG, { isUpdating: false });
-    } catch (error) {
+    } finally {
       commit(types.SET_NOTIFICATIONS_UI_FLAG, { isUpdating: false });
     }
   },
@@ -72,14 +70,18 @@ export const actions = {
     }
   },
 
-  delete: async ({ commit }, { notification, count, unreadCount }) => {
+  delete: async ({ commit, state }, { notification, count, unreadCount }) => {
+    // Callers pass camelCased or raw notifications, so read the stored record.
+    const wasUnread = !state.records[notification.id]?.read_at;
     commit(types.SET_NOTIFICATIONS_UI_FLAG, { isDeleting: true });
     try {
       await NotificationsAPI.delete(notification.id);
-      commit(types.SET_NOTIFICATIONS_UNREAD_COUNT, unreadCount - 1);
-      commit(types.DELETE_NOTIFICATION, { notification, count, unreadCount });
-      commit(types.SET_NOTIFICATIONS_UI_FLAG, { isDeleting: false });
-    } catch (error) {
+      commit(types.DELETE_NOTIFICATION, {
+        notification,
+        count,
+        unread_count: wasUnread ? Math.max(unreadCount - 1, 0) : unreadCount,
+      });
+    } finally {
       commit(types.SET_NOTIFICATIONS_UI_FLAG, { isDeleting: false });
     }
   },
@@ -91,8 +93,7 @@ export const actions = {
         type: 'read',
       });
       commit(types.DELETE_READ_NOTIFICATIONS);
-      commit(types.SET_NOTIFICATIONS_UI_FLAG, { isDeleting: false });
-    } catch (error) {
+    } finally {
       commit(types.SET_NOTIFICATIONS_UI_FLAG, { isDeleting: false });
     }
   },
@@ -103,8 +104,7 @@ export const actions = {
         type: 'all',
       });
       commit(types.DELETE_ALL_NOTIFICATIONS);
-      commit(types.SET_NOTIFICATIONS_UI_FLAG, { isDeleting: false });
-    } catch (error) {
+    } finally {
       commit(types.SET_NOTIFICATIONS_UI_FLAG, { isDeleting: false });
     }
   },
@@ -124,8 +124,7 @@ export const actions = {
         id,
         snoozed_until,
       });
-      commit(types.SET_NOTIFICATIONS_UI_FLAG, { isUpdating: false });
-    } catch (error) {
+    } finally {
       commit(types.SET_NOTIFICATIONS_UI_FLAG, { isUpdating: false });
     }
   },
