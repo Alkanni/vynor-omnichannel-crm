@@ -97,7 +97,6 @@ Ruby entries are lexical class/module and method declarations (including private
 | [app/javascript/dashboard/api/teams.js](../../../app/javascript/dashboard/api/teams.js) | File inventory; see source |
 | [app/javascript/dashboard/api/userNotificationSettings.js](../../../app/javascript/dashboard/api/userNotificationSettings.js) | File inventory; see source |
 | [app/javascript/dashboard/api/webhooks.js](../../../app/javascript/dashboard/api/webhooks.js) | File inventory; see source |
-| [app/javascript/dashboard/api/yearInReview.js](../../../app/javascript/dashboard/api/yearInReview.js) | File inventory; see source |
 | [app/javascript/dashboard/assets/images/Mask.png](../../../app/javascript/dashboard/assets/images/Mask.png) | File inventory; see source |
 | [app/javascript/dashboard/assets/images/auth/auth--bg.svg](../../../app/javascript/dashboard/assets/images/auth/auth--bg.svg) | File inventory; see source |
 | [app/javascript/dashboard/assets/images/auth/bottom-right.svg](../../../app/javascript/dashboard/assets/images/auth/bottom-right.svg) | File inventory; see source |
@@ -405,3 +404,4 @@ Ruby entries are lexical class/module and method declarations (including private
 | [app/javascript/dashboard/components-next/captain/pageComponents/overview/v2/OverviewV2.vue](../../../app/javascript/dashboard/components-next/captain/pageComponents/overview/v2/OverviewV2.vue) | File inventory; see source |
 | [app/javascript/dashboard/components-next/captain/pageComponents/overview/v2/ProgressMetric.vue](../../../app/javascript/dashboard/components-next/captain/pageComponents/overview/v2/ProgressMetric.vue) | File inventory; see source |
 | [app/javascript/dashboard/components-next/captain/pageComponents/overview/v2/ResolutionFlowCard.vue](../../../app/javascript/dashboard/components-next/captain/pageComponents/overview/v2/ResolutionFlowCard.vue) | File inventory; see source |
+| [app/javascript/dashboard/components-next/captain/pageComponents/overview/v2/ResolutionTrendCard.vue](../../../app/javascript/dashboard/components-next/captain/pageComponents/overview/v2/ResolutionTrendCard.vue) | File inventory; see source |

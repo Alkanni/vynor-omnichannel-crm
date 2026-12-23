@@ -5,15 +5,6 @@ Ruby entries are lexical class/module and method declarations (including private
 
 | Source | Declarations / navigation |
 |---|---|
-| [app/javascript/dashboard/composables/useLiveRefresh.js](../../../app/javascript/dashboard/composables/useLiveRefresh.js) | File inventory; see source |
-| [app/javascript/dashboard/composables/useMacroExecution.js](../../../app/javascript/dashboard/composables/useMacroExecution.js) | File inventory; see source |
-| [app/javascript/dashboard/composables/useMacros.js](../../../app/javascript/dashboard/composables/useMacros.js) | File inventory; see source |
-| [app/javascript/dashboard/composables/useOrderedMacros.js](../../../app/javascript/dashboard/composables/useOrderedMacros.js) | File inventory; see source |
-| [app/javascript/dashboard/composables/usePolicy.js](../../../app/javascript/dashboard/composables/usePolicy.js) | File inventory; see source |
-| [app/javascript/dashboard/composables/useReportMetrics.js](../../../app/javascript/dashboard/composables/useReportMetrics.js) | File inventory; see source |
-| [app/javascript/dashboard/composables/useSlaStatus.js](../../../app/javascript/dashboard/composables/useSlaStatus.js) | File inventory; see source |
-| [app/javascript/dashboard/composables/useTransformKeys.js](../../../app/javascript/dashboard/composables/useTransformKeys.js) | File inventory; see source |
-| [app/javascript/dashboard/composables/useTranslations.js](../../../app/javascript/dashboard/composables/useTranslations.js) | File inventory; see source |
 | [app/javascript/dashboard/composables/useUISettings.js](../../../app/javascript/dashboard/composables/useUISettings.js) | File inventory; see source |
 | [app/javascript/dashboard/composables/useWhatsappCallSession.js](../../../app/javascript/dashboard/composables/useWhatsappCallSession.js) | File inventory; see source |
 | [app/javascript/dashboard/composables/useWhatsappEmbeddedSignup.js](../../../app/javascript/dashboard/composables/useWhatsappEmbeddedSignup.js) | File inventory; see source |
@@ -405,3 +396,12 @@ Ruby entries are lexical class/module and method declarations (including private
 | [app/javascript/dashboard/i18n/locale/cs/integrations.json](../../../app/javascript/dashboard/i18n/locale/cs/integrations.json) | File inventory; see source |
 | [app/javascript/dashboard/i18n/locale/cs/labelsMgmt.json](../../../app/javascript/dashboard/i18n/locale/cs/labelsMgmt.json) | File inventory; see source |
 | [app/javascript/dashboard/i18n/locale/cs/login.json](../../../app/javascript/dashboard/i18n/locale/cs/login.json) | File inventory; see source |
+| [app/javascript/dashboard/i18n/locale/cs/macros.json](../../../app/javascript/dashboard/i18n/locale/cs/macros.json) | File inventory; see source |
+| [app/javascript/dashboard/i18n/locale/cs/mfa.json](../../../app/javascript/dashboard/i18n/locale/cs/mfa.json) | File inventory; see source |
+| [app/javascript/dashboard/i18n/locale/cs/onboarding.json](../../../app/javascript/dashboard/i18n/locale/cs/onboarding.json) | File inventory; see source |
+| [app/javascript/dashboard/i18n/locale/cs/report.json](../../../app/javascript/dashboard/i18n/locale/cs/report.json) | File inventory; see source |
+| [app/javascript/dashboard/i18n/locale/cs/resetPassword.json](../../../app/javascript/dashboard/i18n/locale/cs/resetPassword.json) | File inventory; see source |
+| [app/javascript/dashboard/i18n/locale/cs/search.json](../../../app/javascript/dashboard/i18n/locale/cs/search.json) | File inventory; see source |
+| [app/javascript/dashboard/i18n/locale/cs/sessionLimit.json](../../../app/javascript/dashboard/i18n/locale/cs/sessionLimit.json) | File inventory; see source |
+| [app/javascript/dashboard/i18n/locale/cs/setNewPassword.json](../../../app/javascript/dashboard/i18n/locale/cs/setNewPassword.json) | File inventory; see source |
+| [app/javascript/dashboard/i18n/locale/cs/settings.json](../../../app/javascript/dashboard/i18n/locale/cs/settings.json) | File inventory; see source |

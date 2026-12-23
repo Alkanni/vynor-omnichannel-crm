@@ -5,16 +5,6 @@ Ruby entries are lexical class/module and method declarations (including private
 
 | Source | Declarations / navigation |
 |---|---|
-| [app/javascript/dashboard/modules/search/components/SearchHeader.vue](../../../app/javascript/dashboard/modules/search/components/SearchHeader.vue) | File inventory; see source |
-| [app/javascript/dashboard/modules/search/components/SearchInboxSelector.vue](../../../app/javascript/dashboard/modules/search/components/SearchInboxSelector.vue) | File inventory; see source |
-| [app/javascript/dashboard/modules/search/components/SearchInput.vue](../../../app/javascript/dashboard/modules/search/components/SearchInput.vue) | File inventory; see source |
-| [app/javascript/dashboard/modules/search/components/SearchResultArticleItem.vue](../../../app/javascript/dashboard/modules/search/components/SearchResultArticleItem.vue) | File inventory; see source |
-| [app/javascript/dashboard/modules/search/components/SearchResultArticlesList.vue](../../../app/javascript/dashboard/modules/search/components/SearchResultArticlesList.vue) | File inventory; see source |
-| [app/javascript/dashboard/modules/search/components/SearchResultContactItem.vue](../../../app/javascript/dashboard/modules/search/components/SearchResultContactItem.vue) | File inventory; see source |
-| [app/javascript/dashboard/modules/search/components/SearchResultContactsList.vue](../../../app/javascript/dashboard/modules/search/components/SearchResultContactsList.vue) | File inventory; see source |
-| [app/javascript/dashboard/modules/search/components/SearchResultConversationItem.vue](../../../app/javascript/dashboard/modules/search/components/SearchResultConversationItem.vue) | File inventory; see source |
-| [app/javascript/dashboard/modules/search/components/SearchResultConversationsList.vue](../../../app/javascript/dashboard/modules/search/components/SearchResultConversationsList.vue) | File inventory; see source |
-| [app/javascript/dashboard/modules/search/components/SearchResultMessageItem.vue](../../../app/javascript/dashboard/modules/search/components/SearchResultMessageItem.vue) | File inventory; see source |
 | [app/javascript/dashboard/modules/search/components/SearchResultMessagesList.vue](../../../app/javascript/dashboard/modules/search/components/SearchResultMessagesList.vue) | File inventory; see source |
 | [app/javascript/dashboard/modules/search/components/SearchResultSection.vue](../../../app/javascript/dashboard/modules/search/components/SearchResultSection.vue) | File inventory; see source |
 | [app/javascript/dashboard/modules/search/components/SearchTabs.vue](../../../app/javascript/dashboard/modules/search/components/SearchTabs.vue) | File inventory; see source |
@@ -405,3 +395,13 @@ Ruby entries are lexical class/module and method declarations (including private
 | [app/javascript/dashboard/routes/dashboard/settings/profile/FontSize.vue](../../../app/javascript/dashboard/routes/dashboard/settings/profile/FontSize.vue) | File inventory; see source |
 | [app/javascript/dashboard/routes/dashboard/settings/profile/Index.vue](../../../app/javascript/dashboard/routes/dashboard/settings/profile/Index.vue) | File inventory; see source |
 | [app/javascript/dashboard/routes/dashboard/settings/profile/MessageSignature.vue](../../../app/javascript/dashboard/routes/dashboard/settings/profile/MessageSignature.vue) | File inventory; see source |
+| [app/javascript/dashboard/routes/dashboard/settings/profile/MfaManagementActions.vue](../../../app/javascript/dashboard/routes/dashboard/settings/profile/MfaManagementActions.vue) | File inventory; see source |
+| [app/javascript/dashboard/routes/dashboard/settings/profile/MfaSettings.vue](../../../app/javascript/dashboard/routes/dashboard/settings/profile/MfaSettings.vue) | File inventory; see source |
+| [app/javascript/dashboard/routes/dashboard/settings/profile/MfaSettingsCard.vue](../../../app/javascript/dashboard/routes/dashboard/settings/profile/MfaSettingsCard.vue) | File inventory; see source |
+| [app/javascript/dashboard/routes/dashboard/settings/profile/MfaSetupWizard.vue](../../../app/javascript/dashboard/routes/dashboard/settings/profile/MfaSetupWizard.vue) | File inventory; see source |
+| [app/javascript/dashboard/routes/dashboard/settings/profile/MfaStatusCard.vue](../../../app/javascript/dashboard/routes/dashboard/settings/profile/MfaStatusCard.vue) | File inventory; see source |
+| [app/javascript/dashboard/routes/dashboard/settings/profile/NotificationCheckBox.vue](../../../app/javascript/dashboard/routes/dashboard/settings/profile/NotificationCheckBox.vue) | File inventory; see source |
+| [app/javascript/dashboard/routes/dashboard/settings/profile/NotificationPreferences.vue](../../../app/javascript/dashboard/routes/dashboard/settings/profile/NotificationPreferences.vue) | File inventory; see source |
+| [app/javascript/dashboard/routes/dashboard/settings/profile/UserBasicDetails.vue](../../../app/javascript/dashboard/routes/dashboard/settings/profile/UserBasicDetails.vue) | File inventory; see source |
+| [app/javascript/dashboard/routes/dashboard/settings/profile/UserLanguageSelect.vue](../../../app/javascript/dashboard/routes/dashboard/settings/profile/UserLanguageSelect.vue) | File inventory; see source |
+| [app/javascript/dashboard/routes/dashboard/settings/profile/UserProfilePicture.vue](../../../app/javascript/dashboard/routes/dashboard/settings/profile/UserProfilePicture.vue) | File inventory; see source |

@@ -5,7 +5,6 @@ Ruby entries are lexical class/module and method declarations (including private
 
 | Source | Declarations / navigation |
 |---|---|
-| [app/javascript/dashboard/components-next/captain/pageComponents/overview/v2/ResolutionTrendCard.vue](../../../app/javascript/dashboard/components-next/captain/pageComponents/overview/v2/ResolutionTrendCard.vue) | File inventory; see source |
 | [app/javascript/dashboard/components-next/captain/pageComponents/overview/v2/UsageCard.vue](../../../app/javascript/dashboard/components-next/captain/pageComponents/overview/v2/UsageCard.vue) | File inventory; see source |
 | [app/javascript/dashboard/components-next/captain/pageComponents/response/CreateResponseDialog.vue](../../../app/javascript/dashboard/components-next/captain/pageComponents/response/CreateResponseDialog.vue) | File inventory; see source |
 | [app/javascript/dashboard/components-next/captain/pageComponents/response/FaqSuggestionReviewDialog.vue](../../../app/javascript/dashboard/components-next/captain/pageComponents/response/FaqSuggestionReviewDialog.vue) | File inventory; see source |
@@ -175,14 +174,6 @@ Ruby entries are lexical class/module and method declarations (including private
 | [app/javascript/dashboard/components-next/textarea/autoHeight.js](../../../app/javascript/dashboard/components-next/textarea/autoHeight.js) | File inventory; see source |
 | [app/javascript/dashboard/components-next/vertical-tabs/VerticalTabs.vue](../../../app/javascript/dashboard/components-next/vertical-tabs/VerticalTabs.vue) | File inventory; see source |
 | [app/javascript/dashboard/components-next/whatsapp/WhatsAppTemplateParser.vue](../../../app/javascript/dashboard/components-next/whatsapp/WhatsAppTemplateParser.vue) | File inventory; see source |
-| [app/javascript/dashboard/components-next/year-in-review/ShareModal.vue](../../../app/javascript/dashboard/components-next/year-in-review/ShareModal.vue) | File inventory; see source |
-| [app/javascript/dashboard/components-next/year-in-review/YearInReviewBanner.vue](../../../app/javascript/dashboard/components-next/year-in-review/YearInReviewBanner.vue) | File inventory; see source |
-| [app/javascript/dashboard/components-next/year-in-review/YearInReviewModal.vue](../../../app/javascript/dashboard/components-next/year-in-review/YearInReviewModal.vue) | File inventory; see source |
-| [app/javascript/dashboard/components-next/year-in-review/slides/BusiestDaySlide.vue](../../../app/javascript/dashboard/components-next/year-in-review/slides/BusiestDaySlide.vue) | File inventory; see source |
-| [app/javascript/dashboard/components-next/year-in-review/slides/ConversationsSlide.vue](../../../app/javascript/dashboard/components-next/year-in-review/slides/ConversationsSlide.vue) | File inventory; see source |
-| [app/javascript/dashboard/components-next/year-in-review/slides/IntroSlide.vue](../../../app/javascript/dashboard/components-next/year-in-review/slides/IntroSlide.vue) | File inventory; see source |
-| [app/javascript/dashboard/components-next/year-in-review/slides/PersonalitySlide.vue](../../../app/javascript/dashboard/components-next/year-in-review/slides/PersonalitySlide.vue) | File inventory; see source |
-| [app/javascript/dashboard/components-next/year-in-review/slides/ThankYouSlide.vue](../../../app/javascript/dashboard/components-next/year-in-review/slides/ThankYouSlide.vue) | File inventory; see source |
 | [app/javascript/dashboard/components/Accordion/AccordionItem.vue](../../../app/javascript/dashboard/components/Accordion/AccordionItem.vue) | File inventory; see source |
 | [app/javascript/dashboard/components/ChannelSelector.vue](../../../app/javascript/dashboard/components/ChannelSelector.vue) | File inventory; see source |
 | [app/javascript/dashboard/components/ChatList.vue](../../../app/javascript/dashboard/components/ChatList.vue) | File inventory; see source |
@@ -405,3 +396,12 @@ Ruby entries are lexical class/module and method declarations (including private
 | [app/javascript/dashboard/composables/useKeyboardEvents.js](../../../app/javascript/dashboard/composables/useKeyboardEvents.js) | File inventory; see source |
 | [app/javascript/dashboard/composables/useKeyboardNavigableList.js](../../../app/javascript/dashboard/composables/useKeyboardNavigableList.js) | File inventory; see source |
 | [app/javascript/dashboard/composables/useLabelSuggestions.js](../../../app/javascript/dashboard/composables/useLabelSuggestions.js) | File inventory; see source |
+| [app/javascript/dashboard/composables/useLiveRefresh.js](../../../app/javascript/dashboard/composables/useLiveRefresh.js) | File inventory; see source |
+| [app/javascript/dashboard/composables/useMacroExecution.js](../../../app/javascript/dashboard/composables/useMacroExecution.js) | File inventory; see source |
+| [app/javascript/dashboard/composables/useMacros.js](../../../app/javascript/dashboard/composables/useMacros.js) | File inventory; see source |
+| [app/javascript/dashboard/composables/useOrderedMacros.js](../../../app/javascript/dashboard/composables/useOrderedMacros.js) | File inventory; see source |
+| [app/javascript/dashboard/composables/usePolicy.js](../../../app/javascript/dashboard/composables/usePolicy.js) | File inventory; see source |
+| [app/javascript/dashboard/composables/useReportMetrics.js](../../../app/javascript/dashboard/composables/useReportMetrics.js) | File inventory; see source |
+| [app/javascript/dashboard/composables/useSlaStatus.js](../../../app/javascript/dashboard/composables/useSlaStatus.js) | File inventory; see source |
+| [app/javascript/dashboard/composables/useTransformKeys.js](../../../app/javascript/dashboard/composables/useTransformKeys.js) | File inventory; see source |
+| [app/javascript/dashboard/composables/useTranslations.js](../../../app/javascript/dashboard/composables/useTranslations.js) | File inventory; see source |
