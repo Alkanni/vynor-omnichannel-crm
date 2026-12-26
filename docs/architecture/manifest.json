@@ -85,10 +85,10 @@
         "runtime.md",
         "maintenance.md"
       ],
-      "review_note": "#413 (uncommitted working tree on 55e9bb22ab): new controller concerns PageParam and ConversationRequestParams (request validation answering 422 via render_could_not_create_error); added the request-boundary sentence to runtime.md C4 level 3. README.md and maintenance.md unchanged.",
-      "reviewed_commit": "55e9bb22ab1ee906c23bb1b463cd5082d443f661",
+      "review_note": "#425 (uncommitted working tree on 023b2f5644): Gemfile.lock bumps puma 7.2.3 -> 7.2.5 (patch, security only), bootsnap 1.16.0 -> 1.27.1 (same config/boot.rb setup), rdoc 8.0.0 -> 8.2.0 (irb dependency), and dev/test-only simplecov 0.22.0 -> 1.4.0 and tidewave 0.2.0 -> 0.9.2, dropping their unused transitive gems (fast-mcp, dry-*, docile, simplecov-html). Web and Sidekiq processes, Puma config, queues, workflows and deployment are unchanged, so README.md, runtime.md and maintenance.md stay valid.",
+      "reviewed_commit": "023b2f564461b6acb6840857baec13ad55aa85e4",
       "source_count": 426,
-      "source_sha256": "58c5ae696591cb02084aa0ccc9ea87dd47c68f02f27a27b2b6860e84d1b8609d"
+      "source_sha256": "2564c7a589839be44a3830feb54f5aebd1b124b68cd33fa9116dcd06e986fbd8"
     }
   },
   "version": 1
