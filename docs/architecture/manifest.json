@@ -85,10 +85,10 @@
         "runtime.md",
         "maintenance.md"
       ],
-      "review_note": "#353 merge of main f4c3b03d28 (#209) (uncommitted merge snapshot): only config/locales/en.yml (errors.messages.echo_id.invalid) differs from main for runtime inputs; no runtime topology, process, job or deployment change.",
-      "reviewed_commit": "35dcb4c31a4c15e5a720f452447ab47ae6e6e9d8",
-      "source_count": 423,
-      "source_sha256": "93e9f3296cb963b8a76a0fbeb42185adb65d573d77d832533449a665eb2ede60"
+      "review_note": "Re-reviewed #262 after the security-review fix (uncommitted at review time): the off-site settings moved from .env to backup.env (backup.env.example, git-ignored, mode 600), which only backup.sh, fetch-offsite.sh and healthcheck.sh load through load_backup_env; docker compose still passes only .env to the app containers, so rails/sidekiq no longer receive the bucket key (verified: 1 -> 0 BACKUP_S3 vars in the rails env). Otherwise as the previous receipt: age-encrypted rclone upload when BACKUP_S3_BUCKET is set, offsite-last-ok for healthcheck.sh, loud failure with the local backup kept, fetch-offsite.sh for restores. runtime.md now names backup.env; deployment-vynor diagram unchanged since the last render.",
+      "reviewed_commit": "603fd0a9e1322c349fb2f0bfa156a9f925c3b54a",
+      "source_count": 426,
+      "source_sha256": "d3d2b5898ecda762094c051b18d903d882e43e2edb24ba41375d39c1dc80dc79"
     }
   },
   "version": 1

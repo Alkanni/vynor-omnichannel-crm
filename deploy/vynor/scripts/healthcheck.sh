@@ -5,6 +5,7 @@ cd "$(dirname "$0")/.." || exit 1
 # shellcheck source=scripts/lib.sh
 . scripts/lib.sh
 load_env
+load_backup_env
 status=0
 
 api=$(curl -fsS -m 10 "${FRONTEND_URL}/api" 2>&1) && echo "$api" | grep -q '"queue_services":"ok"' && echo "$api" | grep -q '"data_services":"ok"' \
@@ -35,4 +36,10 @@ disk=$(df -P / | awk 'NR==2{gsub("%","",$5); print $5}')
 latest=$(find "${BACKUP_DIR}" -maxdepth 1 -name 'db-*.dump' -mmin -1560 2>/dev/null | sort | tail -1)
 if [ -n "$latest" ]; then echo "OK   latest backup $(basename "$latest")"
 else echo "WARN no database backup in the last 26 hours"; status=1; fi
+
+if [ -n "${BACKUP_S3_BUCKET:-}" ]; then
+  if [ -n "$(find "${BACKUP_DIR}" -maxdepth 1 -name offsite-last-ok -mmin -1560 2>/dev/null)" ]; then
+    echo "OK   off-site copy $(cat "${BACKUP_DIR}/offsite-last-ok")"
+  else echo "WARN no off-site copy in the last 26 hours (see logs/backup.log)"; status=1; fi
+fi
 exit $status

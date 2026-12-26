@@ -1,2 +1,3 @@
 docker-compose.override.yaml
 logs/
+backup.env

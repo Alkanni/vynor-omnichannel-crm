@@ -35,8 +35,8 @@
     "config_sha256": "aaa868ea28fb6c51422a7f00228462598322d111c475fb7318b5703307db244c"
   },
   "deployment-vynor.mmd": {
-    "source_sha256": "be57538fb00c937c593a8d66d33a0d9fdb28b3226c16412a4c2a1637d55035b8",
-    "svg_sha256": "91a209cd4022fccf68a3050b9702dc50460d8fb1136699d41815f49aff9bedeb",
+    "source_sha256": "a98c51fc94c1932d1df22e74baf18911c65f1be1bb0f62d0c091a7fa54bdf59b",
+    "svg_sha256": "b1c2079e86f3a8e49baf76abdbbb296dab70ff63b7a5c9a6793f3926885fff27",
     "config_sha256": "aaa868ea28fb6c51422a7f00228462598322d111c475fb7318b5703307db244c"
   },
   "domain-context.mmd": {

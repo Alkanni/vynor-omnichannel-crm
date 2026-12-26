@@ -77,7 +77,7 @@ For a fast-lane issue (see Kanban), the owner gives the READY approval together 
 - The repository ruleset `main: PR + green CE spec` enforces `main`: changes land only through a squash-merged PR, the eight "Run Chatwoot CE spec" jobs (`lint-backend`, `security-scan`, `lint-frontend`, `frontend-tests`, `backend-tests (4, 0)` to `(4, 3)`) are required checks, and force-pushes and deletion are blocked. A PR that renames those jobs or changes the shard count updates the ruleset's required checks in the same PR. `security-scan` fails on any Brakeman warning that `config/brakeman.ignore` does not list with a triage note (an entry whose code changed or went away fails too, so it is triaged again), and fails a pull request or a push to `main` on advisories that its `Gemfile.lock` adds compared with the parent commit (the base branch for a pull request); advisories already there are listed as warnings, and a manual run audits the whole lockfile. The daily `Security audit` workflow audits `main`'s `Gemfile.lock` in full and its production JavaScript dependencies at high severity (`pnpm audit --prod --audit-level high`; accepted advisories are listed in `pnpm.auditConfig.ignoreGhsas` with their reason in the issue that added them), and GitHub emails its failure to the owner: fix a newly published advisory through an Advisory fast-lane issue.
 - "Run Chatwoot CE spec" runs on GitHub-hosted `ubuntu-latest` runners, so its jobs run in parallel and don't depend on the owner's PC. A pull request whose changed files are all `*.md`, `docs/`, or `.ai-context/` skips the heavy steps while every required check still reports success; a push to `main` always runs the full suite.
 - The owner's self-hosted runner `pc-acc`, installed as the systemd service `actions.runner.Alkanni-vynor-omnichannel-crm.pc-acc.service`, still runs `Auto-assign PR to Author` and `Project status`; `Lint PR` runs on a GitHub-hosted `ubuntu-latest` runner. While it is offline, those workflows wait (including the automatic move to `07`), but required checks don't.
-- Only use labels that already exist (`gh label list`). Never create forks, change remotes, deploy, or publish releases unless explicitly asked.
+- Only use labels that already exist (`gh label list`). Never create forks, change remotes, deploy, or publish releases unless explicitly asked. A deploy follows §8.
 - Write issues, PR bodies, and final reports in professional Indonesian; keep English technical terms. Code, commit messages, and docs stay in English.
 
 ### Kanban (GitHub Projects)
@@ -131,6 +131,7 @@ For a fast-lane issue (see Kanban), the owner gives the READY approval together 
 - Use `.ai-context/` as a navigation aid: start from `README.md` and `index.yaml`, load only relevant docs, consult `change-impact-guide.md`, and treat docs whose `source_refs` changed since `last_analyzed_commit` as stale. Verify claims in source before relying on them.
 - Implement strictly within the issue scope: no unrelated refactors, speculative improvements, unnecessary dependencies, or schema changes. Add specs only when the issue's acceptance criteria call for them.
 - If the work turns out to need more than the issue's scope, update the issue and ask before expanding.
+- Migrations are additive by default (new tables, columns, or indexes), so a rollback only switches back to the previous image. A lossy migration drops or rewrites data the previous image needs, so its rollback means a down migration that cannot bring the data back, or restoring a backup. Mark it HIGH at the top of the PR's Review Notes, name the dump to take right before the upgrade, and write the rollback steps in the PR.
 
 ### 4. Verify
 
@@ -159,6 +160,16 @@ For a fast-lane issue (see Kanban), the owner gives the READY approval together 
 
 Report issue (number, title, URL), implementation summary, branch, commit SHA, PR URL and target, verification results, CI and review outcome, merge status and SHA, issue state, current Kanban status, and required owner actions. End with exactly one status:
 `DONE` (issue closed, `09 Done`) · `VERIFIED` (merged and post-merge verification passed; awaiting the owner to close the issue) · `READY_FOR_REVIEW` (PR open, awaiting owner review and merge) · `AWAITING_APPROVAL` (triaged, awaiting the Ready gate) · `BLOCKED` · `PARTIAL`. Never report `DONE` before the issue is closed.
+
+### 8. Deploy to the VPS (owner instruction only)
+
+A deploy is a separate step after merge: it happens only when the owner asks in chat for a specific image or the latest `main`. An issue reaching `08` is not an instruction. "Release checklist" in `deploy/vynor/RUNBOOK.md` is the procedure; in short:
+
+- **Before:** green "Run Chatwoot CE spec" and "Publish VYNOR image" `push` runs for the commit. List what changed since the running image, and check `db/migrate`, `Gemfile.lock`, `deploy/`, and the env examples for anything that needs more than an image switch. Give the owner a short notice for the team group; the owner sends it. Upgrade at a quiet time unless it is urgent.
+- **Upgrade:** check that no upgrade or backup is running, pull the GHCR image, and compare its digest with the publish log and `/app/.git_sha` with the commit. Note the data counts, then run `upgrade.sh` as the kit's user. It backs up first and stops before changing anything when the backup fails.
+- **After:** health check, the same data counts, no new errors or 5xx in the logs, `/app/login` 200, an unauthenticated API call 401, and a smoke test of what the release changed.
+- **Evidence:** one comment on the related issue with the from → to image, the prerequisite runs, the digest, the backup name, migrations, the checks, and the rollback command.
+- **Rollback:** without migrations, `upgrade.sh <PREVIOUS_IMAGE>`. With migrations, RUNBOOK "Rollback" (down migration or restore of the pre-upgrade backup). Keep the `PREVIOUS_IMAGE` image, and remove older images only with the owner's OK.
 
 ### Resuming
 

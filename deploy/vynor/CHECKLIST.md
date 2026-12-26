@@ -20,7 +20,7 @@ Tick in order; don't skip a section's gate.
 - [ ] Ops: `deploy.sh` pulled `CHATWOOT_IMAGE` and finished with all `OK` lines (only the "no backup yet" WARN is expected); the `INFO running` line shows the expected commit
 - [ ] Ops: first manual `backup.sh` succeeded; cron entries for backup and health check installed
 - [ ] Ops: external uptime monitor on `https://<domain>/api` alerting to a phone/email
-- [ ] Ops: `BACKUP_REMOTE` set, or a weekly download of `/var/backups/vynor` agreed
+- [ ] Ops: off-site backups set up (README "Off-site backups") and one restore from the bucket tested, or `BACKUP_REMOTE` set
 - **Gate:** `scripts/healthcheck.sh` exits 0 and `https://<domain>` shows a valid certificate in the browser.
 
 ## 3. App setup (README step 5)
