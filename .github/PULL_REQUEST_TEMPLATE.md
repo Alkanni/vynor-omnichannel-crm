@@ -5,7 +5,7 @@
 ## Related Issue
 
 Refs #
-<!-- Jangan pakai Closes/Fixes/Resolves: issue ditutup pemilik setelah post-merge verification. -->
+<!-- Jangan pakai Closes/Fixes/Resolves: issue ditutup setelah post-merge verification (AGENTS.md §6). -->
 
 ## Changes Made
 
