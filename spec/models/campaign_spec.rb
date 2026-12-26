@@ -195,6 +195,22 @@ RSpec.describe Campaign do
       end
     end
 
+    context 'when a WhatsApp campaign is processing already' do
+      let(:account) { create(:account).tap { |new_account| new_account.enable_features!(:whatsapp_campaign) } }
+      let(:whatsapp_channel) do
+        create(:channel_whatsapp, account: account, provider: 'whatsapp_cloud', validate_provider_config: false, sync_templates: false)
+      end
+      let(:campaign) { create(:campaign, account: account, inbox: whatsapp_channel.inbox).tap(&:processing!) }
+
+      it 'continues it, as a job run again after an error or a worker restart does (#411)' do
+        whatsapp_service = double
+        expect(Whatsapp::OneoffCampaignService).to receive(:new).with(campaign: campaign).and_return(whatsapp_service)
+        expect(whatsapp_service).to receive(:perform)
+
+        campaign.trigger!
+      end
+    end
+
     context 'when Website campaign' do
       let(:campaign) { build(:campaign) }
 

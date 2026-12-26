@@ -74,10 +74,10 @@
         "code-map.md",
         "access.md"
       ],
-      "review_note": "Reviewed #125 (uncommitted working tree on 1e0b495d57): removed the Super Admin Chatwoot support widget loader and setUser from super_admin/application/_javascript.html.erb, the never-rendered Chat Support button (pricing_plan is always community in CE) from super_admin/settings/show.html.erb, and ChatwootHub.support_config (no other callers). No prose or diagram described the support widget or support_config; domains.md platform/configuration row and access.md super admin rows stay valid. Only the regenerated lib/chatwoot_hub.rb inventory line changes.",
-      "reviewed_commit": "1e0b495d573dbc7d82348a9395cfc9df576fda57",
+      "review_note": "#411 (uncommitted working tree on fe46e767bd): reviewed Campaign#trigger!/mark_processing! (processing WhatsApp campaign continues on a job run again, SMS unchanged), Whatsapp::OneoffCampaignService run lock (pg_try_advisory_lock per campaign) and per-contact resume (skip skipped or messaged recipients, recipient + message in one transaction). Updated flows.md section 8; sequence-campaign and flow-campaign stay valid at their abstraction (they never showed the processing state). domains.md, code-map.md and access.md unchanged: no new entry point, table or access rule. Regenerated source-messaging.md.",
+      "reviewed_commit": "fe46e767bdb0be92d1b7c78dd0c17a26d40aca4b",
       "source_count": 1082,
-      "source_sha256": "3b649491654b297e3519e013f655ab85e75a70f360043148933bac03912a921f"
+      "source_sha256": "a90fe84000f2574248bceb16bf35ca35473246a288d597279c6c7dadbfb2a8c4"
     },
     "runtime": {
       "documents": [
