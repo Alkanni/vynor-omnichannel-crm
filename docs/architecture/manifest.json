@@ -85,10 +85,10 @@
         "runtime.md",
         "maintenance.md"
       ],
-      "review_note": "#413 (uncommitted working tree on 55e9bb22ab): new controller concerns PageParam and ConversationRequestParams (request validation answering 422 via render_could_not_create_error); added the request-boundary sentence to runtime.md C4 level 3. README.md and maintenance.md unchanged.",
-      "reviewed_commit": "55e9bb22ab1ee906c23bb1b463cd5082d443f661",
+      "review_note": "#422 (uncommitted working tree on 023b2f5644): reviewed deploy/vynor/RUNBOOK.md release checklist step 8 \"Record\": the deploy note now goes to the pinned deploy log issue #427, naming every included issue as #<n>, instead of a note per issue. Process wording only; the upgrade, backup, check and rollback steps and the deploy kit are unchanged, so runtime.md (which links the release checklist), README.md and maintenance.md stay valid; no diagram change.",
+      "reviewed_commit": "023b2f564461b6acb6840857baec13ad55aa85e4",
       "source_count": 426,
-      "source_sha256": "58c5ae696591cb02084aa0ccc9ea87dd47c68f02f27a27b2b6860e84d1b8609d"
+      "source_sha256": "037d6a1ba2f83edaf0fcafb419a3ee5070743b185617bcaa5e77a43e4c546d4b"
     }
   },
   "version": 1
