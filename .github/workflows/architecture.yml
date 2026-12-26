@@ -24,8 +24,17 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      # Source drift and stale inventories are warnings, except in a batch review PR (one that changes manifest.json).
       - name: Check source drift, generated inventory and references
-        run: python3 scripts/architecture/atlas.py check
+        shell: bash
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = pull_request ] && git diff --name-only "origin/$BASE_REF...HEAD" | grep -qx docs/architecture/manifest.json; then
+            python3 scripts/architecture/atlas.py check --strict
+          else
+            python3 scripts/architecture/atlas.py check
+          fi
       - uses: actions/setup-node@v4
         with:
           node-version: '24'

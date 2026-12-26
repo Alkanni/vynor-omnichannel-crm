@@ -85,10 +85,10 @@
         "runtime.md",
         "maintenance.md"
       ],
-      "review_note": "#422 (uncommitted working tree on 023b2f5644): reviewed deploy/vynor/RUNBOOK.md release checklist step 8 \"Record\": the deploy note now goes to the pinned deploy log issue #427, naming every included issue as #<n>, instead of a note per issue. Process wording only; the upgrade, backup, check and rollback steps and the deploy kit are unchanged, so runtime.md (which links the release checklist), README.md and maintenance.md stay valid; no diagram change.",
-      "reviewed_commit": "023b2f564461b6acb6840857baec13ad55aa85e4",
+      "review_note": "#424 (reviewed at e0d2f479e6, committed source): scripts/architecture/atlas.py check now warns (::warning::, exit 0) on Source drift, Generated output stale and Obsolete generated output, while --strict fails on them; group set, provenance, domain documents, local links, diagram inventory/renders, .ai-context index and unclassified tables still fail both modes. .github/workflows/architecture.yml runs --strict only for a pull_request whose diff against the base changes docs/architecture/manifest.json. maintenance.md and README.md updated for per-batch receipts; runtime.md does not describe the atlas workflow and stays valid; generate produced no inventory change; no diagram change.",
+      "reviewed_commit": "e0d2f479e69afff51b7bc95886c3071c7d428f6b",
       "source_count": 426,
-      "source_sha256": "037d6a1ba2f83edaf0fcafb419a3ee5070743b185617bcaa5e77a43e4c546d4b"
+      "source_sha256": "4c09aa364fe2daca24cf425649375311a9777506689084accaaeee685df04b17"
     }
   },
   "version": 1

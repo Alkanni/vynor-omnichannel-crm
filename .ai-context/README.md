@@ -9,4 +9,4 @@ The fork contains substantial VYNOR changes. The tracked Enterprise implementati
 - [All source and table coverage](../docs/architecture/generated/coverage.md)
 - [Update procedure and freshness limits](../docs/architecture/maintenance.md)
 
-Run `python3 scripts/architecture/atlas.py check` before relying on freshness. VERIFIED-SOURCE means source evidence only; inferred boundaries and runtime unknowns are labeled in the atlas. Baseline revisions and content fingerprints live in `docs/architecture/manifest.json`.
+Run `python3 scripts/architecture/atlas.py check` before relying on freshness; receipts are recorded per batch, so the groups it lists as pending may lag source. VERIFIED-SOURCE means source evidence only; inferred boundaries and runtime unknowns are labeled in the atlas. Baseline revisions and content fingerprints live in `docs/architecture/manifest.json`.
