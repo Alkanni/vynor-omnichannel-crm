@@ -51,10 +51,10 @@
         "access.md",
         "runtime.md"
       ],
-      "review_note": "#353 (uncommitted working snapshot): reviewed widget sendMessage endpoint, sendMessageAPI and conversation actions sendMessageWithData/pushMessageToConversation reconciliation; the widget now sends its temporary message id as message.echo_id and a retry reuses the same message object, so the id is stable. Reconciliation by content is unchanged. Locale change is a backend en.yml error string. No route, store shape or component contract change, so domains/access/runtime prose stays valid.",
-      "reviewed_commit": "ac14c0af609550c1a0cfbeda78b6c62837691168",
-      "source_count": 4623,
-      "source_sha256": "8da5e6e3931566586901750c8a9efe52f999f911db7d1831134636ff6cc7e68f"
+      "review_note": "#353 merge of main f4c3b03d28 (#209) (uncommitted merge snapshot): combines the #209 Bookings add-booking frontend already reviewed on main (BookingConversationPicker, BookingsPage, composeConversationHelper, bookings.json) with the #353 widget change (sendMessage sends the temporary message id as message.echo_id, retry reuses it). The two touch disjoint files; no route, store shape or component contract change beyond those reviews.",
+      "reviewed_commit": "35dcb4c31a4c15e5a720f452447ab47ae6e6e9d8",
+      "source_count": 4624,
+      "source_sha256": "fdbed9c85258f2c5696a38f08e6b73e35fd76cebece80c38d9c414b6395743a7"
     },
     "identity": {
       "documents": [
@@ -74,8 +74,8 @@
         "code-map.md",
         "access.md"
       ],
-      "review_note": "#353 (uncommitted working snapshot on fix/353-widget-retry-dedupe): reviewed Api::V1::Widget::MessagesController#create, Widget::BaseController#message_params, Message echo_id/source_id usage (InReplyToMessageBuilder, ReferencesHeaderBuilder, SendOnChannelService outgoing-only check) and the after-create-commit dispatch. A widget text with echo_id is stored with source_id widget:<echo_id> under a conversation row lock; a repeated echo_id returns the saved message, so no second record or MESSAGE_CREATED event. Requests without echo_id keep the old path. Updated flows.md section 2 and the code-map widget row; sequence-inbound.mmd traces only WhatsApp, so no diagram change.",
-      "reviewed_commit": "ac14c0af609550c1a0cfbeda78b6c62837691168",
+      "review_note": "#353 merge of main f4c3b03d28 (#209) into fix/353-widget-retry-dedupe (uncommitted merge snapshot): messaging sources unchanged by #209; re-reviewed Widget::MessagesController#create echo_id path (source_id widget:<echo_id> under a conversation row lock, repeated echo_id returns the saved message without a new record or MESSAGE_CREATED). flows.md section 2 and code-map widget row still match; no diagram change.",
+      "reviewed_commit": "35dcb4c31a4c15e5a720f452447ab47ae6e6e9d8",
       "source_count": 1082,
       "source_sha256": "0ffd648587ea7f1e205e16d3665f68c8f5141f227a76973613a31fc21c247839"
     },
@@ -85,8 +85,8 @@
         "runtime.md",
         "maintenance.md"
       ],
-      "review_note": "#353 (uncommitted working snapshot): only config/locales/en.yml changed (errors.messages.echo_id.invalid for the widget 422). No runtime topology, process, job, deployment or configuration change; README/runtime/maintenance stay valid.",
-      "reviewed_commit": "ac14c0af609550c1a0cfbeda78b6c62837691168",
+      "review_note": "#353 merge of main f4c3b03d28 (#209) (uncommitted merge snapshot): only config/locales/en.yml (errors.messages.echo_id.invalid) differs from main for runtime inputs; no runtime topology, process, job or deployment change.",
+      "reviewed_commit": "35dcb4c31a4c15e5a720f452447ab47ae6e6e9d8",
       "source_count": 423,
       "source_sha256": "93e9f3296cb963b8a76a0fbeb42185adb65d573d77d832533449a665eb2ede60"
     }
