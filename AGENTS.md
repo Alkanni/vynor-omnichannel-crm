@@ -66,7 +66,7 @@
 ## Issue-Driven Development Workflow
 
 Every repository change follows, without skipping stages:
-`ANALYZE → ISSUE → TRIAGE → READY (owner) → BRANCH → PLAN → IMPLEMENT → VERIFY → COMMIT → PUSH → PR → REVIEW → MERGE (owner) → POST-MERGE VERIFY → CLOSE ISSUE (owner) → REPORT`
+`ANALYZE → ISSUE → TRIAGE → READY (owner) → BRANCH → PLAN → IMPLEMENT → VERIFY → COMMIT → PUSH → PR → REVIEW → MERGE (owner) → POST-MERGE VERIFY → CLOSE ISSUE → CLEAN UP → REPORT`
 
 For a fast-lane issue (see Kanban), the owner gives the READY approval together with the merge.
 
@@ -82,29 +82,32 @@ For a fast-lane issue (see Kanban), the owner gives the READY approval together 
 
 ### Kanban (GitHub Projects)
 
-- The `VYNOR Development` project (owner `Alkanni`; find its number with `gh project list --owner Alkanni`) is the source of truth for workflow status. Every issue is an item in it.
+- The `VYNOR Development` project (owner `Alkanni`; find its number with `gh project list --owner Alkanni`) is the source of truth for workflow status. Every issue is an item in it, except the pinned deploy log issue #427, which is not a work item (§8).
 - Move an item only when the evidence for its new status exists:
 
 | Status | Moved by | Required evidence |
 |---|---|---|
 | `01 Backlog` | Automation | Issue created |
 | `02 Triage & Analysis` | Agent | Issue body or comment with scope, acceptance criteria, risks, and dependencies |
-| `03 Ready for Development` | Owner, or Agent for a fast-lane issue | Owner approved the scope and acceptance criteria, or a fast-lane comment naming the criterion the issue meets |
+| `03 Ready for Development` | Agent, or the owner | The owner's approval or implementation instruction, quoted in a comment (Ready gate below), or a fast-lane comment naming the criterion the issue meets |
 | `04 In Progress` | Agent | Ready gate passed, dependencies closed, no other active item, branch created |
 | `05 Testing & Validation` | Agent | Implementation within scope, diff self-reviewed |
 | `06 Code Review` | Agent | Relevant checks pass locally, PR open, PR CI green (pre-existing failures documented) |
 | `07 Approved & Merge` | Automation | Owner reviewed and squash-merged the PR; the `Project status` Action moves every issue the PR body references with `Refs #<n>` |
-| `08 Post-Merge Verification` | Agent | Evidence comment on the issue: merge SHA, CI on `main` (defined in §6), each acceptance criterion re-checked on `main` |
-| `09 Done` | Automation | Issue closed by the owner, or by the agent on the owner's explicit instruction (§6) |
+| `08 Post-Merge Verification` | Agent | "Post-merge verification and close" comment on the issue: merge SHA, CI on `main` (defined in §6), every acceptance criterion and Scope "In" item of the live issue body re-checked on `main` |
+| `09 Done` | Automation | Issue closed: by the agent right after that comment (§6), or by the owner |
 
 - Move back when needed: review asks for changes → `04 In Progress`; requirements are ambiguous or changed → `02 Triage & Analysis`.
-- Ready gate: implementation starts only for an item in `03 Ready for Development`. An explicit owner instruction in chat to implement a specific issue counts as approval; quote it in an issue comment, then move the item to `03` on the owner's behalf.
+- Ready gate: implementation starts only after the Ready gate passes.
+  - An explicit owner instruction in chat to implement a specific issue counts as approval when the issue has no open owner questions and is not HIGH risk. Quote the instruction in one "Ready and start" comment, create the branch, and move the item through `03` straight to `04`.
+  - An issue with open owner questions, or HIGH risk, needs the owner's answers and an explicit approval of its scope and acceptance criteria first. Record the answers in the issue body, quote the approval in a comment, and move the item to `03`; implementation may start from there.
+  - Owner prerequisites (§1) gate the start as well: begin only when each one is available, or when the owner chose to split the work into a "code ready" part, verifiable without them, and a separate "activated" issue or acceptance criterion that waits for them.
 - Fast lane: an issue skips the separate Ready approval only when its whole diff fits one of these criteria:
   - Advisory: a dependency update for a published advisory (GHSA or CVE) that changes only dependency versions in `Gemfile`, `Gemfile.lock`, `package.json`, or `pnpm-lock.yaml`.
   - Docs: documentation only, in Markdown files or `.ai-context/` (including `index.yaml`), outside `AGENTS.md` (and its `CLAUDE.md` symlink), `.claude/`, and `.github/`, which define the workflow and CI.
   - Tests: a spec or flaky-test fix that changes only files under `spec/`, `*.spec.js` files, or fixtures in `spec/` or `specs/` folders under `app/javascript/`.
 
-  The diff never touches schema, auth/authorization, infrastructure, secrets, or other application code. The issue is still created and triaged (`02`); the agent then names the criterion in an issue comment and moves the item to `03` itself. The PR's Review Notes start with `Fast lane: <criterion>`, and the owner approves the scope by reviewing and merging the PR. Merging and closing the issue stay with the owner. If the diff goes beyond the criterion at any point, the item leaves the fast lane: move it back to `02 Triage & Analysis` and wait for the Ready gate.
+  The diff never touches schema, auth/authorization, infrastructure, secrets, or other application code. The issue is still created and triaged (`02`); the agent then names the criterion in an issue comment and moves the item to `03` itself. The PR's Review Notes start with `Fast lane: <criterion>`, and the owner approves the scope by reviewing and merging the PR. Merging stays with the owner; the issue is closed as §6 describes. If the diff goes beyond the criterion at any point, the item leaves the fast lane: move it back to `02 Triage & Analysis` and wait for the Ready gate.
 - WIP: at most one active item (`04` or `05`) per agent. Items in `06`, `07`, and `08` wait on the owner or on CI and don't count, so the agent may start the next `03` item meanwhile. Never start an item whose dependencies are still open.
 - Blocked: add the `blocked` label, keep the current status, and comment the blocking reason, impact, required action, and current implementation state. Remove the label once unblocked.
 - Update the status with `.github/scripts/project-status.sh <issue> <status>`, where `<status>` is the stage prefix (`08`) or the full name; it needs the `project`, `repo`, `read:org`, and `read:discussion` token scopes (the `Project status` Action uses the `PROJECT_TOKEN` secret, a classic PAT with these scopes). If an update fails, list it as a required owner action instead of skipping it.
@@ -115,7 +118,8 @@ For a fast-lane issue (see Kanban), the owner gives the READY approval together 
 - Search existing issues and PRs first. Reuse an open issue that covers the work; if a PR exists, resume it instead of duplicating it.
 - Ask for clarification when critical requirements are ambiguous. Never invent requirements, reproduction results, or root causes.
 - One issue = one coherent, independently verifiable unit. Split large requests only when necessary.
-- Issue title: `type(scope): concise description`. Body sections (omit irrelevant ones): Summary · Background/Problem · Expected Outcome · Scope (In/Out) · Acceptance Criteria (testable checkboxes, Given/When/Then when useful) · Technical Context (verified only; mark assumptions) · Implementation Plan · Impact & Risk (LOW/MEDIUM/HIGH with reasoning) · Testing Requirements · Dependencies/Blockers (state "none" explicitly) · Definition of Done.
+- Issue title: `type(scope): concise description`. Body sections (omit irrelevant ones): Summary · Background/Problem · Expected Outcome · Scope (In/Out) · Acceptance Criteria (testable checkboxes, Given/When/Then when useful) · Technical Context (verified only; mark assumptions) · Implementation Plan · Impact & Risk (LOW/MEDIUM/HIGH with reasoning) · Testing Requirements · Dependencies/Blockers (state "none" explicitly) · Owner prerequisites · Definition of Done.
+- Owner prerequisites lists what only the owner can provide before the work can be finished and verified: accounts, secrets or keys, payments, access, or decisions. State "none" explicitly. When one is not available yet, say so in the issue and ask whether to wait or to split it into a "code ready" part and an "activated" part (Ready gate).
 - Verify the created issue's number and URL. If creation fails, report the blocker with a draft issue and stop.
 - Make sure the issue is in the project, move it to `02 Triage & Analysis`, and stop at the Ready gate unless it has already passed or the issue takes the fast lane.
 
@@ -143,7 +147,7 @@ For a fast-lane issue (see Kanban), the owner gives the READY approval together 
 ### 5. Commit, Push, PR
 
 - Stage only intended files. Commit as `type(scope): subject (#<issue>)`. Do not bypass hooks, amend unrelated commits, or force-push. Push the branch to `origin`.
-- PR targets `main` in the fork, titled consistently with the issue. Body sections: Summary · Related Issue (`Refs #<n>`; never `Closes`/`Fixes`/`Resolves`, because the owner closes the issue after post-merge verification) · Changes Made · Acceptance Criteria · Verification (actual checks and results) · Impact Assessment · Documentation · Risks/Limitations & Rollback · Review Notes. For fork PRs this structure supersedes "PR Description Format" below, which applies to upstream contributions.
+- PR targets `main` in the fork, titled consistently with the issue. Body sections: Summary · Related Issue (`Refs #<n>`; never `Closes`/`Fixes`/`Resolves`, because the issue is closed only after post-merge verification, §6) · Changes Made · Acceptance Criteria · Verification (actual checks and results) · Impact Assessment · Documentation · Risks/Limitations & Rollback · Review Notes. For fork PRs this structure supersedes "PR Description Format" below, which applies to upstream contributions.
 - Verify the PR number and URL.
 
 ### 6. Review, Merge & Post-Merge Verification
@@ -151,24 +155,25 @@ For a fast-lane issue (see Kanban), the owner gives the READY approval together 
 - Re-check the PR diff against the issue, the acceptance criteria, CI status, conflicts, and unresolved comments. The agent acts through the owner's GitHub account, so AI self-review is never presented as human approval.
 - The agent never merges PRs; the owner reviews and squash-merges. Only the owner may bypass the ruleset (repository admin, when merging a PR), and only in an emergency. Each bypass is recorded in a comment on the related issue. The agent never bypasses it, for example with `gh pr merge --admin`.
 - Flag HIGH risk (auth/authorization, payments, destructive migrations, sensitive data, security controls, infrastructure, secrets, major architecture, breaking API changes) at the top of the PR's Review Notes.
-- After the owner merges: confirm the merge commit and CI on `main`, re-check each acceptance criterion on `main` (UAT/smoke test when relevant), post the evidence as an issue comment, and move the item to `08 Post-Merge Verification`. If verification fails, keep the issue open, comment the failure, and move the item back to `04 In Progress`.
+- After the owner merges: confirm the merge commit and CI on `main`. Fetch the live issue body (`gh issue view <n> --json body`; other sessions edit it) and re-check on `main` every acceptance criterion and every Scope "In" item by its number, not from memory (UAT/smoke test when relevant). Post one "Post-merge verification and close" comment that maps each of them to its evidence, move the item to `08 Post-Merge Verification`, and close the issue. If any item is unmet or verification fails, keep the issue open, comment the failure, and move the item back to `04 In Progress`.
 - CI on `main` is a green `push` run of "Run Chatwoot CE spec" for the merge SHA; link the run. If a newer merge cancelled that run, a green run for a later `main` SHA that contains the merge SHA counts instead.
-- A green "Run Chatwoot CE spec" PR run for the PR's final head SHA also counts when that head's tree is identical to the merge commit's tree: `git rev-parse <merge_sha>^{tree}` equals `git rev-parse <pr_head_sha>^{tree}`. Link that PR run and quote both tree hashes in the evidence comment. The ruleset doesn't require PR branches to be up to date, so the trees match only when the PR branch already contained the `main` tip at merge; any difference means waiting for the `main` run. Keep watching the `main` run anyway: if it fails, treat it as a failed post-merge verification, and reopen the issue first if the owner already closed it.
-- The owner closes the issue once the Definition of Done is met. The agent closes an issue only when the owner explicitly asks in chat to close that specific issue: first quote the instruction in an issue comment, then run `gh api -X PATCH repos/Alkanni/vynor-omnichannel-crm/issues/<n> -f state=closed -f state_reason=completed`. The guard hook keeps blocking `gh issue close` as a safeguard against unrequested closes.
+- A green "Run Chatwoot CE spec" PR run for the PR's final head SHA also counts when that head's tree is identical to the merge commit's tree: `git rev-parse <merge_sha>^{tree}` equals `git rev-parse <pr_head_sha>^{tree}`. Link that PR run and quote both tree hashes in the evidence comment. The ruleset doesn't require PR branches to be up to date, so the trees match only when the PR branch already contained the `main` tip at merge; any difference means waiting for the `main` run. Keep watching the `main` run anyway: if it fails, treat it as a failed post-merge verification, and reopen the issue first if it is already closed.
+- Close: right after the "Post-merge verification and close" comment, the agent closes the issue with `gh api -X PATCH repos/Alkanni/vynor-omnichannel-crm/issues/<n> -f state=closed -f state_reason=completed`. The owner may also close it, and may reopen it at any time. If CI on `main` fails later, or a criterion turns out to be unmet, the agent reopens the issue (`gh api -X PATCH repos/Alkanni/vynor-omnichannel-crm/issues/<n> -f state=open`), comments why, and moves the item back to `04 In Progress`. The guard hook keeps blocking `gh issue close`, so every close goes through that API call and follows an evidence comment.
+- Clean up: once the issue is closed, the agent removes without asking again what it created for that issue: its worktree, its local and remote branch, its test containers, volumes, networks and temporary images, and its scratchpad files. Persistent stacks (`vynor-ce`, the VPS), other repositories, and anything not created for that issue need an explicit owner OK. The final report lists what was removed.
 
 ### 7. Final Report
 
-Report issue (number, title, URL), implementation summary, branch, commit SHA, PR URL and target, verification results, CI and review outcome, merge status and SHA, issue state, current Kanban status, and required owner actions. End with exactly one status:
-`DONE` (issue closed, `09 Done`) · `VERIFIED` (merged and post-merge verification passed; awaiting the owner to close the issue) · `READY_FOR_REVIEW` (PR open, awaiting owner review and merge) · `AWAITING_APPROVAL` (triaged, awaiting the Ready gate) · `BLOCKED` · `PARTIAL`. Never report `DONE` before the issue is closed.
+Report issue (number, title, URL), implementation summary, branch, commit SHA, PR URL and target, verification results, CI and review outcome, merge status and SHA, issue state, current Kanban status, what was cleaned up, and required owner actions. End with exactly one status:
+`DONE` (issue closed, `09 Done`) · `VERIFIED` (merged and every criterion re-checked on `main`; the close waits only for CI on `main`, which the agent keeps watching) · `READY_FOR_REVIEW` (PR open, awaiting owner review and merge) · `AWAITING_APPROVAL` (triaged, awaiting the Ready gate) · `BLOCKED` · `PARTIAL`. Never report `DONE` before the issue is closed.
 
 ### 8. Deploy to the VPS (owner instruction only)
 
-A deploy is a separate step after merge: it happens only when the owner asks in chat for a specific image or the latest `main`. An issue reaching `08` is not an instruction. "Release checklist" in `deploy/vynor/RUNBOOK.md` is the procedure; in short:
+A deploy is a separate step after merge: it happens only when the owner asks in chat for a specific image or the latest `main`. An issue reaching `08` or `09` is not an instruction. "Release checklist" in `deploy/vynor/RUNBOOK.md` is the procedure; in short:
 
 - **Before:** green "Run Chatwoot CE spec" and "Publish VYNOR image" `push` runs for the commit. List what changed since the running image, and check `db/migrate`, `Gemfile.lock`, `deploy/`, and the env examples for anything that needs more than an image switch. Give the owner a short notice for the team group; the owner sends it. Upgrade at a quiet time unless it is urgent.
 - **Upgrade:** check that no upgrade or backup is running, pull the GHCR image, and compare its digest with the publish log and `/app/.git_sha` with the commit. Note the data counts, then run `upgrade.sh` as the kit's user. It backs up first and stops before changing anything when the backup fails.
 - **After:** health check, the same data counts, no new errors or 5xx in the logs, `/app/login` 200, an unauthenticated API call 401, and a smoke test of what the release changed.
-- **Evidence:** one comment on the related issue with the from → to image, the prerequisite runs, the digest, the backup name, migrations, the checks, and the rollback command.
+- **Evidence:** one comment on the pinned deploy log issue #427 with the from → to image, every issue the release includes as `#<n>`, the prerequisite runs, the digest, the backup name, migrations, the checks, and the rollback command. GitHub links that comment from each issue it names, so those issues get no deploy comment of their own. #427 stays open and outside the Kanban project.
 - **Rollback:** without migrations, `upgrade.sh <PREVIOUS_IMAGE>`. With migrations, RUNBOOK "Rollback" (down migration or restore of the pre-upgrade backup). Keep the `PREVIOUS_IMAGE` image, and remove older images only with the owner's OK.
 
 ### Resuming

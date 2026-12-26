@@ -110,9 +110,10 @@ Keep the outputs: they go into the deploy note (step 8).
    `docker compose logs --since 10m rails sidekiq | grep -E 'ERROR|FATAL'` finds nothing and
    `docker compose logs --since 10m rails | grep -c 'Completed 5'` prints 0; `/app/login` answers 200 and an API call
    without a token 401; what the release changed works.
-8. **Record.** `upgrade.sh` adds a line to `logs/deploy-history.log`. Post one note (on the issue, or in the team log)
-   with the from → to image, the runs of step 1, the digest, the backup name, the migrations, the checks of step 7 and
-   the rollback command.
+8. **Record.** `upgrade.sh` adds a line to `logs/deploy-history.log`. Post one comment on the pinned deploy log issue
+   ([#427](https://github.com/Alkanni/vynor-omnichannel-crm/issues/427)) with the from → to image, every issue the
+   release includes as `#<n>`, the runs of step 1, the digest, the backup name, the migrations, the checks of step 7 and
+   the rollback command. GitHub links that comment from each issue it names, so those issues need no note of their own.
 9. **If something is wrong,** see **Rollback**.
 
 ### Changes to docker-compose.yaml
