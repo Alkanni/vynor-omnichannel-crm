@@ -75,24 +75,18 @@ describe('Dashboard reply delivery', () => {
     ]);
   });
 
-  // Known bug #410: the server saved the reply and its realtime event arrived,
-  // but the HTTP response was lost. The list then shows the sent reply and a
-  // failed copy of it.
-  it.fails(
-    'shows one reply when its response was lost after the server saved it (#410)',
-    async () => {
-      global.axios.mockImplementationOnce(async ({ data }) => {
-        await store.dispatch('addMessage', savedReply(91, data));
-        throw new Error('Network Error');
-      });
-      await store
-        .dispatch('sendMessageWithData', pendingReply('Harga 150 ribu'))
-        .catch(() => {});
-      await flushPromises();
+  // The server saved the reply and its realtime event arrived, but the HTTP
+  // response was lost (#410).
+  it('shows one reply when its response was lost after the server saved it', async () => {
+    global.axios.mockImplementationOnce(async ({ data }) => {
+      await store.dispatch('addMessage', savedReply(91, data));
+      throw new Error('Network Error');
+    });
+    await store.dispatch('sendMessageWithData', pendingReply('Harga 150 ribu'));
+    await flushPromises();
 
-      expect(messages()).toEqual([
-        expect.objectContaining({ id: 91, status: 'sent' }),
-      ]);
-    }
-  );
+    expect(messages()).toEqual([
+      expect.objectContaining({ id: 91, status: 'sent' }),
+    ]);
+  });
 });

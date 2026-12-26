@@ -405,8 +405,12 @@ const actions = {
     dispatch('sendMessageWithData', pendingMessage);
   },
 
-  sendMessageWithData: async ({ commit }, pendingMessage) => {
-    const { conversation_id: conversationId, id } = pendingMessage;
+  sendMessageWithData: async ({ commit, state }, pendingMessage) => {
+    const {
+      conversation_id: conversationId,
+      id,
+      echo_id: echoId,
+    } = pendingMessage;
     try {
       commit(types.ADD_MESSAGE, {
         ...pendingMessage,
@@ -424,6 +428,14 @@ const actions = {
         status: MESSAGE_STATUS.SENT,
       });
     } catch (error) {
+      // The server can save the message and announce it over the websocket
+      // while its response is lost. That message has already replaced the
+      // pending one, so the send succeeded and needs no failed copy.
+      const chat = state.allConversations.find(c => c.id === conversationId);
+      const isSaved =
+        echoId && chat?.messages.some(m => m.echo_id === echoId && m.id !== id);
+      if (isSaved) return;
+
       const errorMessage = error.response
         ? error.response.data.error
         : undefined;
