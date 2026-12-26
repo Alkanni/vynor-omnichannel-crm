@@ -58,7 +58,7 @@ Evidence: [processing job](../../app/jobs/ai_agents/process_knowledge_source_job
 
 ![Booking sequence](diagrams/sequence-booking.svg)
 
-[Editable sequence](diagrams/sequence-booking.mmd). The AI validates structured fields and, when configured, renders a system booking summary for customer confirmation. ConversationSession locks the conversation when applying commands and records either a booking or a staff-visible rejection. Staff commands pass feature/scope checks and expected version to Booking mutation methods. Slot conflicts and stale versions are explicit errors.
+[Editable sequence](diagrams/sequence-booking.mmd). The AI validates structured fields and, when configured, renders a system booking summary for customer confirmation. ConversationSession locks the conversation when applying commands and records either a booking or a staff-visible rejection. Staff commands pass feature/scope checks and expected version to Booking mutation methods. Slot conflicts and stale versions are explicit errors. The staff bookings controller refuses malformed input with 422 before it reaches the model (#412): a `page` outside 1–10,000, `from`/`to`/`scheduled_at` outside 2000–2100, text with a NUL byte, more than 50 `details` or detail names/texts over 255/5,000 characters, and a `conversation_id` that is not a single value. These limits apply to the staff API only; AI booking commands keep their own validation.
 
 | State dimension | Meaning in current source |
 |---|---|
