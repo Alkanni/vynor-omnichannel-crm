@@ -5,6 +5,7 @@ Ruby entries are lexical class/module and method declarations (including private
 
 | Source | Declarations / navigation |
 |---|---|
+| [app/javascript/dashboard/i18n/locale/fr/bulkActions.json](../../../app/javascript/dashboard/i18n/locale/fr/bulkActions.json) | File inventory; see source |
 | [app/javascript/dashboard/i18n/locale/fr/calls.json](../../../app/javascript/dashboard/i18n/locale/fr/calls.json) | File inventory; see source |
 | [app/javascript/dashboard/i18n/locale/fr/campaign.json](../../../app/javascript/dashboard/i18n/locale/fr/campaign.json) | File inventory; see source |
 | [app/javascript/dashboard/i18n/locale/fr/cannedMgmt.json](../../../app/javascript/dashboard/i18n/locale/fr/cannedMgmt.json) | File inventory; see source |
@@ -404,4 +405,3 @@ Ruby entries are lexical class/module and method declarations (including private
 | [app/javascript/dashboard/i18n/locale/it/datePicker.json](../../../app/javascript/dashboard/i18n/locale/it/datePicker.json) | File inventory; see source |
 | [app/javascript/dashboard/i18n/locale/it/emoji.json](../../../app/javascript/dashboard/i18n/locale/it/emoji.json) | File inventory; see source |
 | [app/javascript/dashboard/i18n/locale/it/general.json](../../../app/javascript/dashboard/i18n/locale/it/general.json) | File inventory; see source |
-| [app/javascript/dashboard/i18n/locale/it/generalSettings.json](../../../app/javascript/dashboard/i18n/locale/it/generalSettings.json) | File inventory; see source |

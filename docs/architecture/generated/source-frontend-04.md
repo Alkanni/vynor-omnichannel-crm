@@ -5,6 +5,7 @@ Ruby entries are lexical class/module and method declarations (including private
 
 | Source | Declarations / navigation |
 |---|---|
+| [app/javascript/dashboard/i18n/locale/cs/settings.json](../../../app/javascript/dashboard/i18n/locale/cs/settings.json) | File inventory; see source |
 | [app/javascript/dashboard/i18n/locale/cs/signup.json](../../../app/javascript/dashboard/i18n/locale/cs/signup.json) | File inventory; see source |
 | [app/javascript/dashboard/i18n/locale/cs/sla.json](../../../app/javascript/dashboard/i18n/locale/cs/sla.json) | File inventory; see source |
 | [app/javascript/dashboard/i18n/locale/cs/snooze.json](../../../app/javascript/dashboard/i18n/locale/cs/snooze.json) | File inventory; see source |
@@ -404,4 +405,3 @@ Ruby entries are lexical class/module and method declarations (including private
 | [app/javascript/dashboard/i18n/locale/fr/attributesMgmt.json](../../../app/javascript/dashboard/i18n/locale/fr/attributesMgmt.json) | File inventory; see source |
 | [app/javascript/dashboard/i18n/locale/fr/auditLogs.json](../../../app/javascript/dashboard/i18n/locale/fr/auditLogs.json) | File inventory; see source |
 | [app/javascript/dashboard/i18n/locale/fr/automation.json](../../../app/javascript/dashboard/i18n/locale/fr/automation.json) | File inventory; see source |
-| [app/javascript/dashboard/i18n/locale/fr/bulkActions.json](../../../app/javascript/dashboard/i18n/locale/fr/bulkActions.json) | File inventory; see source |

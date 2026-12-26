@@ -49,9 +49,20 @@ const TODAY = '2026-11-20T00:00:00.000Z';
 const openForm = vi.fn();
 const FormStub = {
   name: 'BookingFormDialog',
+  props: ['conversationId'],
   emits: ['saved', 'stale'],
   setup(_, { expose }) {
     expose({ open: openForm });
+    return () => null;
+  },
+};
+
+const openPicker = vi.fn();
+const PickerStub = {
+  name: 'BookingConversationPicker',
+  emits: ['selected'],
+  setup(_, { expose }) {
+    expose({ open: openPicker });
     return () => null;
   },
 };
@@ -87,6 +98,7 @@ const mountPage = () =>
       stubs: {
         RouterLink: true,
         BookingFormDialog: FormStub,
+        BookingConversationPicker: PickerStub,
         BookingDetailDialog: DetailStub,
         ...tableStubs,
       },
@@ -121,6 +133,75 @@ describe('BookingsPage', () => {
 
     expect(BookingsAPI.list).not.toHaveBeenCalled();
     expect(wrapper.text()).toContain('BOOKINGS.DISABLED');
+  });
+
+  describe('Add booking', () => {
+    const addButtons = wrapper =>
+      wrapper
+        .findAllComponents(Button)
+        .filter(button => button.props('label') === 'BOOKINGS.FORM.ADD');
+
+    it('is offered only while the account has the bookings feature, and opens the picker', async () => {
+      enabledFlags.value = [];
+      const disabled = mountPage();
+      await flushPromises();
+      expect(addButtons(disabled)).toHaveLength(0);
+      disabled.unmount();
+
+      enabledFlags.value = ['bookings'];
+      const wrapper = mountPage();
+      await flushPromises();
+      const [add] = addButtons(wrapper);
+      add.vm.$emit('click');
+      expect(openPicker).toHaveBeenCalledTimes(1);
+    });
+
+    it('opens the form for the conversation chosen in the picker, with the contact name', async () => {
+      const wrapper = mountPage();
+      await flushPromises();
+      const form = wrapper.findComponent(FormStub);
+      let conversationAtOpen;
+      openForm.mockImplementation(() => {
+        conversationAtOpen = form.props('conversationId');
+      });
+
+      wrapper
+        .findComponent(PickerStub)
+        .vm.$emit('selected', { conversationId: 42, customerName: 'Ana' });
+      await flushPromises();
+
+      expect(openForm).toHaveBeenCalledWith({ customerName: 'Ana' });
+      expect(conversationAtOpen).toBe(42);
+    });
+
+    it('loads the list again with the same tab, dates, search, and sort once a new booking is saved', async () => {
+      route.query = {
+        tab: 'confirmed',
+        from: '2026-11-01',
+        to: '2026-11-30',
+        q: 'B 12',
+        sort: '-created_at',
+      };
+      const wrapper = mountPage();
+      await flushPromises();
+      expect(BookingsAPI.list).toHaveBeenCalledTimes(1);
+      const firstParams = lastListParams();
+
+      wrapper.findComponent(FormStub).vm.$emit('saved', {
+        id: 99,
+        status: 'confirmed',
+        version: 1,
+      });
+      await flushPromises();
+
+      expect(BookingsAPI.list).toHaveBeenCalledTimes(2);
+      expect(lastListParams()).toEqual(firstParams);
+      expect(firstParams).toMatchObject({
+        status: 'confirmed',
+        q: 'B 12',
+        sort: '-created_at',
+      });
+    });
   });
 
   it('loads the first page of bookings from today on', async () => {
