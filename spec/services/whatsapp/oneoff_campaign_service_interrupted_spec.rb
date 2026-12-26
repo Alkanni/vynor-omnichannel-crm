@@ -1,8 +1,7 @@
 require 'rails_helper'
 
-# Adversarial QA of one-off WhatsApp campaigns (#409): a run that stops part way through its audience, as when the
-# worker is stopped or one contact raises, and the run the scheduler starts again afterwards. Examples marked pending
-# reproduce an open bug and fail loudly once it is fixed.
+# One-off WhatsApp campaigns whose run stops part way through the audience, as when the worker is stopped or one contact
+# raises, and the run that continues them (#409, #411).
 describe Whatsapp::OneoffCampaignService do
   let(:account) { create(:account).tap { |new_account| new_account.enable_features!(:whatsapp_campaign) } }
   let(:channel) { create(:channel_whatsapp, account: account, provider: 'whatsapp_cloud', validate_provider_config: false, sync_templates: false) }
@@ -13,13 +12,14 @@ describe Whatsapp::OneoffCampaignService do
                                          'processed_params' => { 'body' => { 'name' => '{{contact.name}}' } } })
   end
   let!(:contacts) { create_list(:contact, 3, :with_phone_number, account: account).each { |contact| contact.update_labels([label.title]) } }
+  let(:one_message_each) { contacts.to_h { |contact| [contact.id, 1] } }
 
   def campaign_messages_per_contact
     Message.where("messages.additional_attributes->>'campaign_id' = ?", campaign.id.to_s).joins(:conversation).pluck('conversations.contact_id').tally
   end
 
-  # Runs the campaign with the template rendering of the second contact raising once.
-  def run_interrupted
+  # Makes the template rendering of the second contact raise once, as a run that stops there.
+  def stop_at_second_contact
     renders = 0
     allow(Liquid::CampaignTemplateService).to receive(:new).and_wrap_original do |original, **arguments|
       renders += 1
@@ -27,36 +27,58 @@ describe Whatsapp::OneoffCampaignService do
 
       original.call(**arguments)
     end
-    expect { described_class.new(campaign: campaign).perform }.to raise_error(Errno::ECONNRESET)
   end
 
   it 'sends the template to every contact of the audience once and completes' do
     described_class.new(campaign: campaign).perform
 
-    expect(campaign_messages_per_contact).to eq(contacts.to_h { |contact| [contact.id, 1] })
+    expect(campaign_messages_per_contact).to eq(one_message_each)
     expect(campaign.reload).to be_completed
   end
 
-  it 'never sends a contact the template twice when it runs again before completing' do
-    run_interrupted
-
-    begin
-      described_class.new(campaign: campaign.reload).perform
-    rescue ActiveRecord::RecordInvalid
-      nil
-    end
-
-    expect(campaign_messages_per_contact.values).to all(eq(1))
-  end
-
-  it 'resumes the rest of the audience when it runs again after stopping part way',
-     pending: 'Bug #411: the second run raises RecordInvalid on the first contact' do
-    run_interrupted
+  it 'continues the rest of the audience when it runs again after stopping part way, without sending anyone twice' do
+    stop_at_second_contact
+    expect { described_class.new(campaign: campaign).perform }.to raise_error(Errno::ECONNRESET)
+    expect(campaign.campaign_recipients.count).to eq(1)
 
     described_class.new(campaign: campaign.reload).perform
 
-    expect(campaign_messages_per_contact).to eq(contacts.to_h { |contact| [contact.id, 1] })
+    expect(campaign_messages_per_contact).to eq(one_message_each)
     expect(campaign.campaign_recipients.count).to eq(3)
     expect(campaign.reload).to be_completed
+  end
+
+  it 'sends a recipient that an earlier run left without its message once' do
+    left = campaign.campaign_recipients.create!(account: account, inbox: channel.inbox, contact: contacts.first)
+
+    described_class.new(campaign: campaign).perform
+
+    expect(campaign_messages_per_contact).to eq(one_message_each)
+    expect(campaign.campaign_recipients.count).to eq(3)
+    expect(left.reload.message_content).to eq("Halo #{contacts.first.name}")
+  end
+
+  it 'finishes the campaign when its trigger job runs again after a run stopped part way' do
+    stop_at_second_contact
+    expect { Campaigns::TriggerOneoffCampaignJob.perform_now(campaign) }.to raise_error(Errno::ECONNRESET)
+    expect(campaign.reload).to be_processing
+
+    Campaigns::TriggerOneoffCampaignJob.perform_now(campaign)
+
+    expect(campaign_messages_per_contact).to eq(one_message_each)
+    expect(campaign.reload).to be_completed
+  end
+
+  it 'leaves the campaign to a run that is still going' do
+    config = ActiveRecord::Base.connection_db_config.configuration_hash
+    other_run = PG.connect(host: config[:host], port: config[:port], user: config[:username], password: config[:password], dbname: config[:database])
+    other_run.exec_params('SELECT pg_advisory_lock(hashtext($1), $2)', [described_class::RUN_LOCK, campaign.id])
+
+    described_class.new(campaign: campaign).perform
+
+    expect(campaign_messages_per_contact).to be_empty
+    expect(campaign.reload).to be_active
+  ensure
+    other_run&.close
   end
 end

@@ -76,8 +76,11 @@ class Campaign < ApplicationRecord
 
   def mark_processing!
     # Multiple scheduler jobs can pick the same active campaign; lock before flipping status to avoid duplicate sends.
+    # A WhatsApp campaign sends each contact once however often it runs (see Whatsapp::OneoffCampaignService), so a
+    # job run again after an error or a worker restart continues a processing one. Other channels would send twice.
     with_lock do
-      next if completed? || processing?
+      next if completed?
+      next inbox.inbox_type == 'Whatsapp' if processing?
 
       update!(campaign_status: :processing, started_at: Time.current)
     end

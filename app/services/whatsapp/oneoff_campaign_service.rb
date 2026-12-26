@@ -1,18 +1,38 @@
 # Queues the campaign template as an outgoing message in each audience contact's WhatsApp conversation, so that
 # agents and the AI agent see it when the contact replies, and tracks every contact as a CampaignRecipient.
 # The messages go out through SendReplyJob like any other template; CampaignListener follows their delivery.
+# A run that stopped part way (an error, a worker restart) is continued by the next run of the campaign, which sends
+# only the contacts still without the template (#411).
 class Whatsapp::OneoffCampaignService
   class RecipientSkipped < StandardError; end
+
+  RUN_LOCK = 'whatsapp_oneoff_campaign'.freeze
 
   pattr_initialize [:campaign!]
 
   def perform
-    validate_campaign!
-    process_audience(extract_audience_labels)
-    campaign.completed!
+    with_run_lock do
+      validate_campaign!
+      process_audience(extract_audience_labels)
+      campaign.completed!
+    end
   end
 
   private
+
+  # One run of a campaign at a time: a run started while another is still going returns at once. The lock belongs to the
+  # database session, so a worker that dies releases it and a later run continues the campaign.
+  def with_run_lock
+    connection = ActiveRecord::Base.connection
+    lock_arguments = [RUN_LOCK, campaign.id]
+    return unless connection.select_value(ActiveRecord::Base.sanitize_sql_array(['SELECT pg_try_advisory_lock(hashtext(?), ?)', *lock_arguments]))
+
+    begin
+      yield
+    ensure
+      connection.select_value(ActiveRecord::Base.sanitize_sql_array(['SELECT pg_advisory_unlock(hashtext(?), ?)', *lock_arguments]))
+    end
+  end
 
   delegate :inbox, to: :campaign
   delegate :channel, to: :inbox
@@ -58,17 +78,31 @@ class Whatsapp::OneoffCampaignService
     Rails.logger.info "Campaign #{campaign.id} processing completed"
   end
 
+  # A contact that was skipped or already has its campaign message is left as it is. The recipient and its message are
+  # saved together, so a stopped run leaves no recipient without its message; one left by an earlier run gets it now.
   def process_contact(contact)
-    recipient = campaign.campaign_recipients.create!(account: campaign.account, inbox: inbox, contact: contact)
+    recipient = campaign.campaign_recipients.find_or_initialize_by(contact: contact) do |new_recipient|
+      new_recipient.assign_attributes(account: campaign.account, inbox: inbox)
+    end
+    return if recipient.skipped? || campaign_message?(recipient)
+
+    CampaignRecipient.transaction { queue_campaign_message(recipient, contact) }
+  rescue RecipientSkipped => e
+    Rails.logger.warn "Skipping campaign #{campaign.id} recipient contact_id=#{contact.id}: #{e.message}"
+    recipient.mark_skipped!(e.message)
+  end
+
+  def campaign_message?(recipient)
+    recipient.persisted? && Message.exists?(["additional_attributes->>'campaign_recipient_id' = ?", recipient.id.to_s])
+  end
+
+  def queue_campaign_message(recipient, contact)
     contact_inbox = campaign_contact_inbox(contact)
     template_params = contact_template_params(contact, contact_inbox)
     content = Liquid::CampaignTemplateService.new(campaign: campaign, contact: contact).call(campaign.message)
 
     recipient.update!(message_content: content)
     create_campaign_message(recipient, contact_inbox, content, template_params)
-  rescue RecipientSkipped => e
-    Rails.logger.warn "Skipping campaign #{campaign.id} recipient contact_id=#{contact.id}: #{e.message}"
-    recipient.mark_skipped!(e.message)
   end
 
   def campaign_contact_inbox(contact)
