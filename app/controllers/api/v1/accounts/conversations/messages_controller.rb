@@ -1,5 +1,6 @@
 class Api::V1::Accounts::Conversations::MessagesController < Api::V1::Accounts::Conversations::BaseController
   before_action :ensure_api_inbox, only: :update
+  before_action :validate_content, only: :create
 
   def index
     @messages = message_finder.perform
@@ -55,6 +56,22 @@ class Api::V1::Accounts::Conversations::MessagesController < Api::V1::Accounts::
   end
 
   private
+
+  # content, when given, is text, and a text message needs content or an attachment (#413).
+  def validate_content
+    content = params[:content]
+    return render_could_not_create_error(I18n.t('errors.messages.content.invalid')) unless content.nil? || content.is_a?(String)
+    return if content.to_s.strip.present? || text_optional?
+
+    render_could_not_create_error(I18n.t('errors.messages.content.blank'))
+  end
+
+  # Attachments, WhatsApp templates, and content types other than text, such as bot cards and forms, need no text.
+  def text_optional?
+    return true if params[:attachments].present? || params[:template_params].present?
+
+    params[:content_type].present? && params[:content_type] != 'text'
+  end
 
   def message
     @message ||= @conversation.messages.find(permitted_params[:id])

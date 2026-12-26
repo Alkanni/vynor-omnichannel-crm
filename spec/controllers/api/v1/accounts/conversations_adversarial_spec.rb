@@ -1,7 +1,6 @@
 require 'rails_helper'
 
-# Adversarial QA of conversation and contact lists and status changes (#409). Examples marked pending reproduce an
-# open bug and fail loudly once it is fixed.
+# Adversarial QA of conversation and contact lists and status changes (#409, #413).
 RSpec.describe 'Conversations API under adversarial input', type: :request do
   let(:account) { create(:account) }
   let(:administrator) { create(:user, account: account, role: :administrator) }
@@ -9,6 +8,7 @@ RSpec.describe 'Conversations API under adversarial input', type: :request do
   let(:headers) { administrator.create_new_auth_token }
   let(:base) { "/api/v1/accounts/#{account.id}" }
   let(:toggle_status) { "#{base}/conversations/#{conversation.display_id}/toggle_status" }
+  let(:invalid_pages) { %w[0 -1 abc 10001 100000000000000000000] }
 
   it 'lists no conversations and no contacts for an empty account' do
     get "#{base}/conversations", headers: headers, as: :json
@@ -34,25 +34,42 @@ RSpec.describe 'Conversations API under adversarial input', type: :request do
     expect(conversation.reload).to be_resolved
   end
 
-  it 'refuses an unknown status without changing the conversation', pending: "Bug #413: ArgumentError 'bogus' is not a valid status (500)" do
-    post toggle_status, params: { status: 'bogus' }, headers: headers, as: :json
+  it 'refuses an unknown status without changing the conversation' do
+    ['bogus', ['open'], 1].each do |status|
+      post toggle_status, params: { status: status }, headers: headers, as: :json
 
-    expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.parsed_body['error']).to eq('status must be open, resolved, pending or snoozed'), status.inspect
+    end
     expect(conversation.reload).to be_open
   end
 
-  it 'refuses an unreadable snooze time without snoozing', pending: 'Bug #413: Date::Error invalid date (500)' do
-    post toggle_status, params: { status: 'snoozed', snoozed_until: 'garbage' }, headers: headers, as: :json
+  it 'snoozes until a valid Unix time' do
+    snooze_until = 2.days.from_now.to_i
 
-    expect(response).to have_http_status(:unprocessable_entity)
+    post toggle_status, params: { status: 'snoozed', snoozed_until: snooze_until }, headers: headers, as: :json
+
+    expect(response).to have_http_status(:success)
+    expect(conversation.reload.snoozed_until.to_i).to eq(snooze_until)
+  end
+
+  it 'refuses an unreadable or too distant snooze time without snoozing' do
+    ['garbage', '', '-5', Time.utc(2101).to_i].each do |snoozed_until|
+      post toggle_status, params: { status: 'snoozed', snoozed_until: snoozed_until }, headers: headers, as: :json
+
+      expect(response.parsed_body['error']).to eq('snoozed_until must be a Unix time in seconds before 2101'), snoozed_until.inspect
+    end
     expect(conversation.reload).to be_open
   end
 
   %w[conversations contacts].each do |list|
-    it "does not fail on a #{list} page beyond the offset range", pending: 'Bug #413: PG::NumericValueOutOfRange (500)' do
-      get "#{base}/#{list}", params: { page: '100000000000000000000' }, headers: headers, as: :json
+    it "refuses a #{list} page outside 1 to 10,000 and lists the first page without one" do
+      invalid_pages.each do |page|
+        get "#{base}/#{list}", params: { page: page }, headers: headers, as: :json
 
-      expect(response).to have_http_status(:unprocessable_entity).or have_http_status(:ok)
+        expect(response.parsed_body['error']).to eq('Invalid page'), page
+      end
+      get "#{base}/#{list}", params: { page: '1' }, headers: headers, as: :json
+      expect(response).to have_http_status(:success)
     end
   end
 end

@@ -1,7 +1,6 @@
 require 'rails_helper'
 
-# Adversarial QA of the public widget messages API (#409): empty, extreme, and malformed content and tokens. Examples
-# marked pending reproduce an open bug and fail loudly once it is fixed.
+# Adversarial QA of the public widget messages API (#409, #413): empty, extreme, and malformed content and tokens.
 RSpec.describe 'Widget messages API under adversarial input', type: :request do
   let(:account) { create(:account) }
   let(:web_widget) { create(:channel_widget, account: account) }
@@ -48,14 +47,32 @@ RSpec.describe 'Widget messages API under adversarial input', type: :request do
     expect(Message.incoming.count).to eq(0)
   end
 
-  it 'refuses content with a NUL byte', pending: 'Bug #413: ArgumentError string contains null byte (500)' do
+  it 'refuses content with a NUL byte' do
     send_message("a\u0000b")
 
+    expect(response.parsed_body['error']).to eq('content must be text without NUL bytes')
+    expect(customer_messages.count).to eq(0)
+  end
+
+  it 'opens no conversation for a refused first message' do
+    conversation.destroy!
+
+    expect { send_message('   ') }.not_to change(Conversation, :count)
     expect(response).to have_http_status(:unprocessable_entity)
   end
 
+  it 'keeps a message with an attachment and no text' do
+    post api_v1_widget_messages_url,
+         params: { website_token: web_widget.website_token,
+                   message: { attachments: [fixture_file_upload(Rails.root.join('spec/assets/avatar.png'), 'image/png')] } },
+         headers: { 'X-Auth-Token' => token }
+
+    expect(response).to have_http_status(:success)
+    expect(customer_messages.sole.attachments.count).to eq(1)
+  end
+
   [['spaces', '   '], ['empty text', ''], ['a list', %w[a b]]].each do |label, content|
-    it "refuses #{label} as content", pending: 'Bug #413: an empty customer message is saved (200)' do
+    it "refuses #{label} as content" do
       send_message(content)
 
       expect(response).to have_http_status(:unprocessable_entity)
