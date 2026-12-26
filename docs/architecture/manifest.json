@@ -85,10 +85,10 @@
         "runtime.md",
         "maintenance.md"
       ],
-      "review_note": "#353 merge of main f4c3b03d28 (#209) (uncommitted merge snapshot): only config/locales/en.yml (errors.messages.echo_id.invalid) differs from main for runtime inputs; no runtime topology, process, job or deployment change.",
-      "reviewed_commit": "35dcb4c31a4c15e5a720f452447ab47ae6e6e9d8",
-      "source_count": 423,
-      "source_sha256": "93e9f3296cb963b8a76a0fbeb42185adb65d573d77d832533449a665eb2ede60"
+      "review_note": "Reviewed #262 (uncommitted at review time): deploy/vynor backup.sh streams an age-encrypted copy of each daily/pre-upgrade backup to an S3-compatible bucket through rclone when BACKUP_S3_BUCKET is set (tools image built from backup-tools/Dockerfile by lib.sh; credentials passed via container env), writes offsite-last-ok for healthcheck.sh, and fails loudly with the local backup kept; upgrade.sh therefore stops before switching images when the backup fails. New fetch-offsite.sh downloads and decrypts a copy for restore.sh. .env.example, README (Off-site backups), RUNBOOK (release checklist, off-site restore) and CHECKLIST updated. runtime.md hosting paragraph and deployment-vynor diagram now show the backup flow to the bucket; docs/architecture/README.md and maintenance.md need no change (no backup or atlas-process claims). No application code, schema, or compose service change.",
+      "reviewed_commit": "0480854240ed4a7809fa444b9708a00c6119f75a",
+      "source_count": 425,
+      "source_sha256": "8f75746edaadf277c726af9e9fa7ff81e5242a4b320c95542dd056ff8b39821b"
     }
   },
   "version": 1

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Daily backup ON THE VPS: database (pg_dump custom format) + uploaded files. Keeps BACKUP_KEEP_DAYS days,
-# optionally copies to BACKUP_REMOTE. Cron: see README "Deploy".
+# optionally copies to BACKUP_REMOTE and, encrypted, to an S3-compatible bucket (README "Off-site backups").
+# Cron: see README "Deploy".
 # The .env file is NOT included: keep it in a password manager. Without its encryption keys, encrypted
 # columns (e.g. the Telegram bot token) in a restored database cannot be read.
 set -euo pipefail
@@ -25,4 +26,16 @@ find "$BACKUP_DIR" -name 'db-*.dump' -mtime +"$BACKUP_KEEP_DAYS" -delete
 find "$BACKUP_DIR" -name 'storage-*.tgz' -mtime +"$BACKUP_KEEP_DAYS" -delete
 [ -n "${BACKUP_REMOTE:-}" ] && rsync -a "$BACKUP_DIR"/ "$BACKUP_REMOTE"/
 
-echo "$(date -u +%FT%TZ) backup ok: db-$TS.dump ($(du -h "$BACKUP_DIR/db-$TS.dump" | cut -f1)), storage-$TS.tgz"
+# Each file is encrypted for BACKUP_AGE_RECIPIENT, whose private key never is on this server, and streamed to the
+# bucket. A failed upload stops here with an error and leaves the local backup in place.
+if [ -n "${BACKUP_S3_BUCKET:-}" ]; then
+  : "${BACKUP_AGE_RECIPIENT:?set BACKUP_AGE_RECIPIENT (the age public key) in .env}"
+  for file in "db-$TS.dump" "storage-$TS.tgz"; do
+    offsite_run -v "$BACKUP_DIR":/backups:ro -e BACKUP_AGE_RECIPIENT -- \
+      'age -r "$BACKUP_AGE_RECIPIENT" "/backups/$1" | rclone rcat "$OFFSITE/$1.age"' "$file"
+  done
+  # healthcheck.sh warns when this is older than a day.
+  date -u +%FT%TZ > "$BACKUP_DIR/offsite-last-ok"
+fi
+
+echo "$(date -u +%FT%TZ) backup ok: db-$TS.dump ($(du -h "$BACKUP_DIR/db-$TS.dump" | cut -f1)), storage-$TS.tgz${BACKUP_S3_BUCKET:+, encrypted copies in the bucket}"

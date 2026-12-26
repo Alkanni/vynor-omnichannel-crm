@@ -35,3 +35,4 @@ Refs #
 ## Review Notes
 
 <!-- Jalur cepat: mulai dengan "Fast lane: <criterion>" (Advisory, Docs, atau Tests; lihat AGENTS.md). Merge oleh pemilik sekaligus menjadi persetujuan Ready. -->
+<!-- Migrasi lossy (menghapus atau mengubah data yang dibutuhkan image sebelumnya): tulis HIGH di baris pertama, dump yang wajib diambil sesaat sebelum upgrade, dan langkah rollback (down migration atau restore backup). Lihat AGENTS.md §3. -->

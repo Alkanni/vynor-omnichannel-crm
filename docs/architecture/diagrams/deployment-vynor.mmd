@@ -12,5 +12,8 @@ flowchart LR
     rails --> db & redis & storage
     worker --> db & redis & storage
     image --> rails & worker
+    backup["backup.sh (daily, before upgrades)"]
+    db & storage --> backup
   end
   ghcr --> image
+  backup -->|age-encrypted copy, optional| bucket[("S3-compatible bucket")]

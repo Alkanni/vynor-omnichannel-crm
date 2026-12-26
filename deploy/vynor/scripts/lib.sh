@@ -25,6 +25,38 @@ pull_image() {
   docker image inspect "$1" >/dev/null || { echo "Image $1 is not on this server." >&2; exit 1; }
 }
 
+# The image with age and rclone (backup-tools/Dockerfile), built on first use. Its tag follows the Dockerfile, so a
+# changed Dockerfile builds a new image.
+backup_tools_image() {
+  local tag
+  tag="vynor-backup-tools:$(sha256sum backup-tools/Dockerfile | cut -c1-12)"
+  docker image inspect "$tag" >/dev/null 2>&1 || docker build -q -t "$tag" backup-tools >/dev/null
+  echo "$tag"
+}
+
+# Runs a shell command in the backup tools container as the current user, with the off-site bucket as the rclone
+# remote `offsite` and the backups' place in it as $OFFSITE (README "Off-site backups"). The credentials reach the
+# container through its environment, not its command line.
+# Usage: offsite_run [docker run options] -- '<sh command using $1 ...>' [args]
+offsite_run() {
+  : "${BACKUP_S3_BUCKET:?set BACKUP_S3_BUCKET in .env}" "${BACKUP_S3_ENDPOINT:?set BACKUP_S3_ENDPOINT in .env}"
+  : "${BACKUP_S3_ACCESS_KEY_ID:?set BACKUP_S3_ACCESS_KEY_ID in .env}" "${BACKUP_S3_SECRET_ACCESS_KEY:?set BACKUP_S3_SECRET_ACCESS_KEY in .env}"
+  export RCLONE_CONFIG_OFFSITE_TYPE=s3 RCLONE_CONFIG_OFFSITE_PROVIDER="${BACKUP_S3_PROVIDER:-Other}"
+  export RCLONE_CONFIG_OFFSITE_ENDPOINT="$BACKUP_S3_ENDPOINT" RCLONE_CONFIG_OFFSITE_REGION="${BACKUP_S3_REGION:-auto}"
+  export RCLONE_CONFIG_OFFSITE_ACCESS_KEY_ID="$BACKUP_S3_ACCESS_KEY_ID"
+  export RCLONE_CONFIG_OFFSITE_SECRET_ACCESS_KEY="$BACKUP_S3_SECRET_ACCESS_KEY"
+  # A key limited to one bucket may not list or create buckets.
+  export RCLONE_CONFIG_OFFSITE_NO_CHECK_BUCKET=true
+  export OFFSITE="offsite:$BACKUP_S3_BUCKET${BACKUP_S3_PREFIX:+/$BACKUP_S3_PREFIX}"
+  local options=()
+  while [ "$1" != -- ]; do options+=("$1"); shift; done
+  shift
+  docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -e OFFSITE \
+    -e RCLONE_CONFIG_OFFSITE_TYPE -e RCLONE_CONFIG_OFFSITE_PROVIDER -e RCLONE_CONFIG_OFFSITE_ENDPOINT \
+    -e RCLONE_CONFIG_OFFSITE_REGION -e RCLONE_CONFIG_OFFSITE_ACCESS_KEY_ID -e RCLONE_CONFIG_OFFSITE_SECRET_ACCESS_KEY \
+    -e RCLONE_CONFIG_OFFSITE_NO_CHECK_BUCKET "${options[@]}" "$(backup_tools_image)" sh -euc "set -o pipefail; $1" sh "${@:2}"
+}
+
 # Waits until the rails container reports healthy (its compose healthcheck calls /api).
 wait_for_rails() {
   echo "Waiting for the app to become healthy ..."

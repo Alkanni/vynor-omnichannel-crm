@@ -8,7 +8,7 @@ promotions, WhatsApp campaign tracking and the other VYNOR features) on one Ubun
 | Hosting | One Ubuntu 22.04/24.04 server (2 vCPU, 4 GB RAM, 40 GB SSD minimum), your own domain, automatic HTTPS (Caddy + Let's Encrypt) |
 | App image | `ghcr.io/alkanni/vynor-omnichannel-crm:main-<sha7>`, built and published from every push to `main` by [`publish_vynor_image.yml`](../../.github/workflows/publish_vynor_image.yml). Nothing is built on the server. |
 | Services | caddy (only public ports 80/443) → rails, sidekiq, postgres 16 + pgvector, redis 7.4 |
-| Data safety | Daily database + file backups, 14-day retention, optional off-server copy, tested restore |
+| Data safety | Daily database + file backups, 14-day retention, optional encrypted off-site copy, tested restore |
 
 Companion documents: [CHECKLIST.md](CHECKLIST.md) (go-live checklist), [RUNBOOK.md](RUNBOOK.md) (operations, upgrade,
 rollback, incidents), [TELEGRAM.md](TELEGRAM.md) (Telegram bot setup), [preset/README.md](preset/README.md)
@@ -29,7 +29,7 @@ without the VYNOR features. Use this kit instead.
 | 4 | SMTP account | For agent invites, password resets and notifications. Use a transactional provider; check SPF/DKIM for the sender domain. |
 | 5 | Password manager entry | Store the generated `.env` there. Its encryption keys are needed to read restored data. |
 | 6 | AI provider keys | An OpenAI-compatible endpoint and key for the AI Agent; optionally embedding and web search keys. You enter them in the app, never in files or chat. |
-| 7 | (Optional) backup target | Another server or storage reachable by `rsync` over SSH, for off-server copies. |
+| 7 | (Optional) backup target | An S3-compatible bucket (Cloudflare R2, Backblaze B2, AWS S3, ...) for encrypted off-site copies ("Off-site backups"), or another server reachable by `rsync` over SSH. |
 
 ## 2. Prepare the server (once)
 
@@ -53,7 +53,7 @@ sudo install -d -o "$USER" -g "$USER" /opt/vynor
 git clone --depth 1 https://github.com/Alkanni/vynor-omnichannel-crm.git /opt/vynor
 cd /opt/vynor/deploy/vynor
 DOMAIN=crm.yourcompany.id ACME_EMAIL=ops@yourcompany.id scripts/gen-env.sh
-nano .env      # fill MAILER_SENDER_EMAIL, SMTP_*; optionally BACKUP_REMOTE
+nano .env      # fill MAILER_SENDER_EMAIL, SMTP_*; optionally the off-site backup lines ("Off-site backups")
 ```
 
 `gen-env.sh` writes fresh secrets and sets `CHATWOOT_IMAGE` to the image built from the commit you cloned
@@ -81,6 +81,32 @@ Then schedule backups and health checks (`crontab -e`, as the same user):
 
 (Run `mkdir -p /opt/vynor/deploy/vynor/logs` once first.) Also add an external uptime monitor (e.g. UptimeRobot,
 Better Stack) on `https://crm.yourcompany.id/api`. It is the only alert that still works when the whole server is down.
+
+### Off-site backups
+
+The daily backups stay on this server, so losing the server loses them too. `backup.sh` can also stream each backup to
+S3-compatible object storage. It encrypts each file on this server with [age](https://age-encryption.org) for a public
+key. The private key that decrypts it lives only in the password manager, so neither the storage provider nor anyone
+who reads this server's `.env` can open the copies. `age` and `rclone` run in a small image that the scripts build from
+`backup-tools/` on first use; nothing is installed on the server.
+
+Set it up once:
+
+1. Create a bucket and an access key that can only read and write objects in that bucket. Add a lifecycle rule that
+   deletes objects after 30 days: the kit does not prune the copies.
+2. Create the key pair, and store everything it prints in the password manager:
+   ```bash
+   docker build -q -t vynor-backup-tools backup-tools && docker run --rm vynor-backup-tools age-keygen
+   ```
+3. In `.env` (and its copy in the password manager), fill in the `BACKUP_S3_*` lines and set `BACKUP_AGE_RECIPIENT`
+   to the public key (`age1...`). Never put the private key (`AGE-SECRET-KEY-1...`) on the server.
+4. Run `scripts/backup.sh`. Its last line ends with "encrypted copies in the bucket", and `scripts/fetch-offsite.sh --list`
+   shows the two new `.age` files. From then on, `scripts/healthcheck.sh` warns when no copy reached the bucket for a day.
+5. Test a restore from the bucket once, in a test install with the same `.env` (RUNBOOK "Restore after data loss").
+
+When the upload fails, `backup.sh` exits with an error and keeps the local backup, and an upgrade stops before changing
+anything; an unreachable bucket can take a few minutes to fail. A kit that is not a git checkout needs `backup-tools/`
+and the changed `scripts/` copied in by hand.
 
 ### Behind an existing reverse proxy
 
@@ -170,5 +196,5 @@ Find a commit's image with `docker pull ghcr.io/alkanni/vynor-omnichannel-crm:ma
 |---|---|---|
 | The first-run form is open until the super admin exists | Someone could create the super admin first | Do step 5.1 right after `deploy.sh` finishes. |
 | Single server, no high availability | Downtime during server or provider problems | Uptime monitor, daily backups, tested restore. |
-| Backups stay on the same server unless `BACKUP_REMOTE` is set | A lost server means lost backups | Set `BACKUP_REMOTE`, or download backups regularly. |
+| Backups stay on the same server unless off-site copies are set up | A lost server means lost backups | Set up "Off-site backups" (or `BACKUP_REMOTE`) and test a restore from it. |
 | `.env` lost | Encrypted columns (e.g. channel tokens) in a restored database can't be read | Keep `.env` in the password manager. |

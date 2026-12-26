@@ -70,16 +70,50 @@ scripts/upgrade.sh ghcr.io/alkanni/vynor-omnichannel-crm:main-<sha7>
 ```
 
 `upgrade.sh` pulls the image, backs up, switches `CHATWOOT_IMAGE` (the old one goes to `PREVIOUS_IMAGE`), runs
-migrations, restarts rails and sidekiq, runs the health check and appends a line to `logs/deploy-history.log`.
-Upgrade outside working hours, and tell the team beforehand. Before upgrading, check whether the new version adds
-migrations, because that decides the rollback:
-
-```bash
-git diff --stat <current-sha7>..<new-sha7> -- db/migrate   # in any clone with full history
-```
+migrations, restarts rails and sidekiq, runs the health check and appends a line to `logs/deploy-history.log`. When
+the backup fails (the off-site copy included), it stops before changing anything. Follow the release checklist below
+for every upgrade.
 
 The AI Agent product catalog migrations (`20261203000000` to `20261212000000`) have their own preparation, checks,
 and rollback: [docs/ai-agent-product-catalog-rollout.md](../../docs/ai-agent-product-catalog-rollout.md).
+
+### Release checklist
+Keep the outputs: they go into the deploy note (step 8).
+
+1. **Ready.** The "Run Chatwoot CE spec" and "Publish VYNOR image" runs for the commit are green on `main`. List the
+   changes and what needs more than an image switch, in any clone with full history:
+   ```bash
+   git log --oneline <current-sha7>..<new-sha7>
+   git diff --stat <current-sha7>..<new-sha7> -- db/migrate Gemfile.lock deploy/vynor
+   ```
+   A migration decides the rollback (see **Rollback**). A lossy one (its PR says HIGH in Review Notes) needs the dump its
+   PR names, taken right before the upgrade. A change under `deploy/vynor` (compose, `.env.example`, scripts) is applied
+   to the kit first (see "Changes to docker-compose.yaml").
+2. **Tell the team.** The person in charge posts a short note in the team group: what changes, and that the app
+   restarts for about a minute. There is no fixed window: upgrade at a quiet time unless the fix is urgent.
+3. **Nothing else running.** `pgrep -af 'scripts/(upgrade|backup).sh|pg_dump'` prints nothing.
+4. **Counts before.**
+   ```bash
+   docker compose exec -T rails bundle exec rails runner \
+     'puts({contacts: Contact.count, conversations: Conversation.count, messages: Message.count, bookings: Booking.count}.to_json)'
+   ```
+5. **The image is the commit you mean.**
+   ```bash
+   IMAGE=ghcr.io/alkanni/vynor-omnichannel-crm:main-<sha7>
+   docker pull "$IMAGE" && docker image inspect -f '{{index .RepoDigests 0}}' "$IMAGE"   # digest as in the Publish run log
+   docker run --rm --entrypoint cat "$IMAGE" /app/.git_sha                                 # the full commit SHA
+   ```
+6. **Upgrade.** This kit: `SKIP_PULL=1 scripts/upgrade.sh "$IMAGE"`. An install from the earlier pilot kit (images named
+   `vynor/chatwoot:main-<sha7>`): `docker tag "$IMAGE" vynor/chatwoot:main-<sha7>`, then
+   `SKIP_PULL=1 scripts/upgrade.sh vynor/chatwoot:main-<sha7>`.
+7. **Check.** The health check at the end of `upgrade.sh` is all `OK`; the counts of step 4 are the same;
+   `docker compose logs --since 10m rails sidekiq | grep -E 'ERROR|FATAL'` finds nothing and
+   `docker compose logs --since 10m rails | grep -c 'Completed 5'` prints 0; `/app/login` answers 200 and an API call
+   without a token 401; what the release changed works.
+8. **Record.** `upgrade.sh` adds a line to `logs/deploy-history.log`. Post one note (on the issue, or in the team log)
+   with the from → to image, the runs of step 1, the digest, the backup name, the migrations, the checks of step 7 and
+   the rollback command.
+9. **If something is wrong,** see **Rollback**.
 
 ### Changes to docker-compose.yaml
 `git pull` updates the file, but each container keeps the settings it was created with until it is recreated.
@@ -95,8 +129,8 @@ finished or put back in the queue instead of lost. After recreating sidekiq, che
 docker inspect -f '{{.Config.StopTimeout}}' "$(docker compose ps -q sidekiq)"   # 40; <no value> = Docker's default 10 s
 ```
 
-A recreate stops the old container with its old settings (10 s for sidekiq before this setting), so apply it outside
-busy hours, like an upgrade.
+A recreate stops the old container with its old settings (10 s for sidekiq before this setting), so apply it at a
+quiet time, like an upgrade.
 
 ## Rollback
 - **No database migrations in the new version:** `scripts/upgrade.sh "$(grep ^PREVIOUS_IMAGE= .env | cut -d= -f2)"`.
@@ -114,6 +148,16 @@ busy hours, like an upgrade.
 `scripts/restore.sh <timestamp> --yes` (timestamps: `ls /var/backups/vynor`). It needs the same `.env`
 (encryption keys) as when the backup was made; restore `.env` from the password manager first if the server was rebuilt.
 
+When the local backups are gone too, take them from the off-site bucket (README "Off-site backups"). Put the age
+private key from the password manager in a file only you can read, then:
+
+```bash
+scripts/fetch-offsite.sh --list                              # timestamps in the bucket
+scripts/fetch-offsite.sh <timestamp> ~/age.key               # downloads and decrypts into BACKUP_DIR
+scripts/restore.sh <timestamp> --yes
+shred -u ~/age.key
+```
+
 ## Move to a new server
 1. New server: README steps 2 and 3, but put the **old `.env` from the password manager** in the kit directory
    instead of running `gen-env.sh`. Check three lines in it: `CHATWOOT_IMAGE` must be a
@@ -123,7 +167,8 @@ busy hours, like an upgrade.
    `BACKUP_DIR=/var/backups/vynor`,
    and `DOMAIN`/`FRONTEND_URL` if the address changes.
 2. Old server: `scripts/backup.sh`, then copy the newest `db-<timestamp>.dump` and `storage-<timestamp>.tgz` into
-   `/var/backups/vynor` on the new server (`rsync` or `scp`).
+   `/var/backups/vynor` on the new server (`rsync` or `scp`). If the old server is gone, fetch the newest off-site copy
+   on the new server instead (see "Restore after data loss").
 3. New server: `docker pull <CHATWOOT_IMAGE>`, `docker compose up -d postgres redis`, then
    `scripts/restore.sh <timestamp> --yes`. To move to a newer version as well, run `scripts/upgrade.sh <newer image>`
    afterwards, so the migrations run.

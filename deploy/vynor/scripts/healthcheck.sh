@@ -35,4 +35,10 @@ disk=$(df -P / | awk 'NR==2{gsub("%","",$5); print $5}')
 latest=$(find "${BACKUP_DIR}" -maxdepth 1 -name 'db-*.dump' -mmin -1560 2>/dev/null | sort | tail -1)
 if [ -n "$latest" ]; then echo "OK   latest backup $(basename "$latest")"
 else echo "WARN no database backup in the last 26 hours"; status=1; fi
+
+if [ -n "${BACKUP_S3_BUCKET:-}" ]; then
+  if [ -n "$(find "${BACKUP_DIR}" -maxdepth 1 -name offsite-last-ok -mmin -1560 2>/dev/null)" ]; then
+    echo "OK   off-site copy $(cat "${BACKUP_DIR}/offsite-last-ok")"
+  else echo "WARN no off-site copy in the last 26 hours (see logs/backup.log)"; status=1; fi
+fi
 exit $status
