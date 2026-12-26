@@ -143,6 +143,8 @@ en:
     messages:
       search:
         time_range_limit_exceeded: 'Search is limited to the last %{days} days'
+      echo_id:
+        invalid: echo_id must be 1 to 64 letters, digits, underscores or hyphens
     categories:
       locale:
         unique: should be unique in the category and portal

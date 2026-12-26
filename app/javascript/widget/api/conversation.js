@@ -9,9 +9,10 @@ const createConversationAPI = async content => {
 const sendMessageAPI = async (
   content,
   replyTo = null,
-  { customAttributes, labels } = {}
+  { echoId, customAttributes, labels } = {}
 ) => {
   const urlData = endPoints.sendMessage(content, replyTo, {
+    echoId,
     customAttributes,
     labels,
   });

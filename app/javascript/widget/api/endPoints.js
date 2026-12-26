@@ -23,13 +23,18 @@ const createConversation = params => {
   };
 };
 
-const sendMessage = (content, replyTo, { customAttributes, labels } = {}) => {
+const sendMessage = (
+  content,
+  replyTo,
+  { echoId, customAttributes, labels } = {}
+) => {
   const referrerURL = window.referrerURL || '';
   const search = buildSearchParamsWithLocale(window.location.search);
   const params = {
     message: {
       content,
       reply_to: replyTo,
+      echo_id: echoId,
       timestamp: new Date().toString(),
       referer_url: referrerURL,
     },

@@ -58,7 +58,10 @@ export const actions = {
     commit('pushMessageToConversation', { ...message, status: 'in_progress' });
     commit('updateMessageMeta', { id, meta: { ...meta, error: '' } });
     try {
+      // A retry sends the same temporary id, so the server returns the message
+      // it already saved if only the first response was lost.
       const { data } = await sendMessageAPI(content, replyTo, {
+        echoId: id,
         customAttributes: hasPendingMetadata
           ? pendingCustomAttributes
           : undefined,

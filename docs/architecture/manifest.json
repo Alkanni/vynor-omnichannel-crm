@@ -51,10 +51,10 @@
         "access.md",
         "runtime.md"
       ],
-      "review_note": "Reviewed #395 after merging main 1b1643b893 (#394 notification counts): inbox.routes passes keepAlive: false to the settings Wrapper for settings_inbox_show, so the previous inbox Settings page unmounts instead of staying cached and following the route (its CollaboratorsPage watcher refetched the new inbox's members). Other inbox settings routes keep caching. runtime.md keeps the #394 Notifications update and the #395 note in Inbox members; access.md and domains.md stay valid.",
-      "reviewed_commit": "4289ec267ae71ac3579c26704b008e119440c76f",
+      "review_note": "#353 (uncommitted working snapshot): reviewed widget sendMessage endpoint, sendMessageAPI and conversation actions sendMessageWithData/pushMessageToConversation reconciliation; the widget now sends its temporary message id as message.echo_id and a retry reuses the same message object, so the id is stable. Reconciliation by content is unchanged. Locale change is a backend en.yml error string. No route, store shape or component contract change, so domains/access/runtime prose stays valid.",
+      "reviewed_commit": "ac14c0af609550c1a0cfbeda78b6c62837691168",
       "source_count": 4623,
-      "source_sha256": "f19c36dcdc94a80dcf08701171cd0d0ae48d50aa9894f71d28dc18bde1d56e8d"
+      "source_sha256": "8da5e6e3931566586901750c8a9efe52f999f911db7d1831134636ff6cc7e68f"
     },
     "identity": {
       "documents": [
@@ -74,10 +74,10 @@
         "code-map.md",
         "access.md"
       ],
-      "review_note": "Reviewed #393 on main a42bb78b0a: cherry-picked upstream ba21f0a564 (#16712: Freshdesk plain-text content, message preparation outside write transactions, HTML parser-limit isolation, connection-failure retries from persisted progress in DataImports::BaseJob) and local K05 fix (Intercom/Freshdesk clients raise Client::Error for unreadable 2xx bodies and unfollowable Freshdesk next links, so page jobs fail the import with its cursor kept). The Import domain mapping in domains.md (DataImport model, data_imports jobs) and flows.md, code-map.md and access.md stay valid; no route, table or permission change.",
-      "reviewed_commit": "ddb3cbfeed06737254f81c457d3e981715d07bfb",
+      "review_note": "#353 (uncommitted working snapshot on fix/353-widget-retry-dedupe): reviewed Api::V1::Widget::MessagesController#create, Widget::BaseController#message_params, Message echo_id/source_id usage (InReplyToMessageBuilder, ReferencesHeaderBuilder, SendOnChannelService outgoing-only check) and the after-create-commit dispatch. A widget text with echo_id is stored with source_id widget:<echo_id> under a conversation row lock; a repeated echo_id returns the saved message, so no second record or MESSAGE_CREATED event. Requests without echo_id keep the old path. Updated flows.md section 2 and the code-map widget row; sequence-inbound.mmd traces only WhatsApp, so no diagram change.",
+      "reviewed_commit": "ac14c0af609550c1a0cfbeda78b6c62837691168",
       "source_count": 1082,
-      "source_sha256": "c63d4cdeb63b425b0bfcc79d4b13697eadfcaed7b454e22674df7ff90926bb85"
+      "source_sha256": "0ffd648587ea7f1e205e16d3665f68c8f5141f227a76973613a31fc21c247839"
     },
     "runtime": {
       "documents": [
@@ -85,10 +85,10 @@
         "runtime.md",
         "maintenance.md"
       ],
-      "review_note": "Reviewed #392 after merging main a42bb78b0a (#391 already dropped year_in_review): config/routes.rb declares only actions the controllers define (23 routes removed: conversations inbox_assistant, assignment policy inbox create/destroy, integration hook show, portal ssl_status and archive, public inbox index/create/update/destroy, new/edit routes); spec/routing/api_routes_spec.rb guards it. README.md, runtime.md and maintenance.md stay valid.",
-      "reviewed_commit": "3c1b65a1217e17835deba725d6c71e7157b4d721",
+      "review_note": "#353 (uncommitted working snapshot): only config/locales/en.yml changed (errors.messages.echo_id.invalid for the widget 422). No runtime topology, process, job, deployment or configuration change; README/runtime/maintenance stay valid.",
+      "reviewed_commit": "ac14c0af609550c1a0cfbeda78b6c62837691168",
       "source_count": 423,
-      "source_sha256": "76c0cf4d3a6a972380853bf8e32f1b84a4a824ce031b045ca231ce3a8aeef7c2"
+      "source_sha256": "93e9f3296cb963b8a76a0fbeb42185adb65d573d77d832533449a665eb2ede60"
     }
   },
   "version": 1
