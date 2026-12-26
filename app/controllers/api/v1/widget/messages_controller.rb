@@ -2,7 +2,7 @@ class Api::V1::Widget::MessagesController < Api::V1::Widget::BaseController
   # The widget sends the id of its temporary message as echo_id, so a retry repeats the echo_id of its first attempt.
   ECHO_ID_FORMAT = /\A[A-Za-z0-9_-]{1,64}\z/
 
-  before_action :validate_echo_id, only: [:create]
+  before_action :validate_echo_id, :validate_content, only: [:create]
   before_action :prevent_reply_to_resolved_conversation, only: [:create]
   before_action :set_conversation, only: [:create]
   before_action :set_message, only: [:update]
@@ -48,6 +48,17 @@ class Api::V1::Widget::MessagesController < Api::V1::Widget::BaseController
     return if echo_id.nil? || (echo_id.is_a?(String) && ECHO_ID_FORMAT.match?(echo_id))
 
     render_could_not_create_error(I18n.t('errors.messages.echo_id.invalid'))
+  end
+
+  # The content, when given, is text without a NUL byte, and a message without an attachment needs it (#413). It runs
+  # before set_conversation, so a refused message opens no conversation.
+  def validate_content
+    content = params.dig(:message, :content)
+    text = content.nil? || (content.is_a?(String) && content.exclude?("\u0000"))
+    return render_could_not_create_error(I18n.t('errors.messages.content.invalid')) unless text
+    return if content.to_s.strip.present? || params.dig(:message, :attachments).present?
+
+    render_could_not_create_error(I18n.t('errors.messages.content.blank'))
   end
 
   def save_message(attributes)

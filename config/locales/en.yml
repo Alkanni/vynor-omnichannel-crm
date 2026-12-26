@@ -121,6 +121,10 @@ en:
       multi_account_invitation_not_allowed: Users associated with another account cannot be added while SAML is enabled
     conversations:
       resolved: Conversation is resolved and does not accept new messages
+      status:
+        invalid: status must be open, resolved, pending or snoozed
+      snoozed_until:
+        invalid: snoozed_until must be a Unix time in seconds before 2101
       unread_counts:
         feature_not_enabled: Conversation unread counts feature not enabled for this account
     data_import:
@@ -145,6 +149,11 @@ en:
         time_range_limit_exceeded: 'Search is limited to the last %{days} days'
       echo_id:
         invalid: echo_id must be 1 to 64 letters, digits, underscores or hyphens
+      content:
+        invalid: content must be text without NUL bytes
+        blank: A text message needs content or an attachment
+    page:
+      invalid: Invalid page
     categories:
       locale:
         unique: should be unique in the category and portal

@@ -12,7 +12,7 @@ Evidence: [Procfile](../../Procfile), [Procfile.dev](../../Procfile.dev), [appli
 
 ![Messaging components](diagrams/c4-messaging.svg)
 
-[Editable source](diagrams/c4-messaging.mmd). REST controllers and webhook/mail handlers enter different paths. Builders/services normalize commands and data. Model callbacks dispatch events and schedule delivery; synchronous and asynchronous listeners have different execution contexts. Do not infer transactional ordering between all background effects.
+[Editable source](diagrams/c4-messaging.mmd). REST controllers and webhook/mail handlers enter different paths. Account controllers check request parameters before acting and answer 422 through `render_could_not_create_error`: the shared [PageParam](../../app/controllers/concerns/page_param.rb) refuses a `page` outside 1–10,000 for the bookings, conversations and contacts lists, and [ConversationRequestParams](../../app/controllers/concerns/conversation_request_params.rb) also checks a conversation status change's status and snooze time (#412, #413). Builders/services normalize commands and data. Model callbacks dispatch events and schedule delivery; synchronous and asynchronous listeners have different execution contexts. Do not infer transactional ordering between all background effects.
 
 ![AI and business components](diagrams/c4-ai-business.svg)
 

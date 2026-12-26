@@ -2,17 +2,18 @@
 # conversations they can open (see BookingPolicy); a booking or conversation outside them is not found. index takes
 # `status` (one or several of confirmed, rescheduled, and cancelled), `review` (one of Booking::REVIEW_FILTERS), `from`
 # and `to` (ISO 8601 times within TIMES; `to` excluded), `contact_id`, `q` (text the notes, details, or contact's phone
-# number hold, see Booking.search), `sort` (one of Booking::SORTS), and `page` (within PAGES). create and fields need
+# number hold, see Booking.search), `sort` (one of Booking::SORTS), and `page` (see PageParam). create and fields need
 # `conversation_id`, the conversation's display id. create and update take the booking fields (`service`, `customer_name`,
 # `scheduled_at` as an ISO 8601 time within TIMES, `notes`, and `details` as up to MAX_DETAILS names and text). Every text
 # is refused when it holds a NUL byte. update with `status` cancelled cancels the booking with
 # `cancel_reason` instead, and no other status is taken: review books it. update and review need `version`, the
 # booking's version the user saw (see Booking#version). history lists the booking's changes (see Booking#audits).
 class Api::V1::Accounts::BookingsController < Api::V1::Accounts::BaseController
+  include PageParam
+
   RESULTS_PER_PAGE = 25
-  # The request limits (#412): a page from 1 to 10,000, times from 2000 to 2100, and up to 50 details whose names
-  # and texts fit the booking's own text limits. Text with a NUL byte is refused, as PostgreSQL cannot store it.
-  PAGES = 1..10_000
+  # The request limits (#412): times from 2000 to 2100, and up to 50 details whose names and texts fit the booking's
+  # own text limits. Text with a NUL byte is refused, as PostgreSQL cannot store it.
   TIMES = Time.utc(2000)...Time.utc(2101)
   MAX_DETAILS = 50
   MAX_DETAIL_NAME_LENGTH = 255
@@ -159,12 +160,6 @@ class Api::V1::Accounts::BookingsController < Api::V1::Accounts::BaseController
   def validate_query
     @query = params[:q].presence
     render_could_not_create_error('Invalid search') if @query && (!@query.is_a?(String) || @query.include?("\u0000"))
-  end
-
-  # A page is a whole number within PAGES; none is the first.
-  def validate_page
-    page = params[:page]
-    render_could_not_create_error('Invalid page') if page.present? && !(page.to_s.match?(/\A\d+\z/) && PAGES.cover?(page.to_i))
   end
 
   def validate_filters

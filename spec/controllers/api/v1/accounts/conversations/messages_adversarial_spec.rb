@@ -1,7 +1,6 @@
 require 'rails_helper'
 
-# Adversarial QA of staff replies (#409): repeated sends, empty and extreme content, and bad credentials. Examples
-# marked pending reproduce an open bug and fail loudly once it is fixed.
+# Adversarial QA of staff replies (#409, #413): repeated sends, empty and extreme content, and bad credentials.
 RSpec.describe 'Conversation messages API under adversarial input', type: :request do
   let(:account) { create(:account) }
   let(:agent) { create(:user, account: account, role: :agent) }
@@ -52,20 +51,32 @@ RSpec.describe 'Conversation messages API under adversarial input', type: :reque
   end
 
   [['spaces', '   '], ['empty text', ''], ['no content', nil]].each do |label, content|
-    it "refuses a reply of #{label} without attachments", pending: 'Bug #413: an empty reply is saved (200)' do
+    it "refuses a reply of #{label} without attachments" do
       post url, params: { content: content }.compact, headers: headers, as: :json
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.parsed_body['error']).to eq('A text message needs content or an attachment')
       expect(replies.count).to eq(0)
     end
   end
 
-  [['a list', %w[a b]], ['an object', { 'a' => 1 }]].each do |label, content|
-    it "refuses #{label} as content", pending: 'Bug #413: saved as Ruby inspect text (200)' do
+  [['a list', %w[a b]], ['an object', { 'a' => 1 }], ['a number', 5]].each do |label, content|
+    it "refuses #{label} as content" do
       post url, params: { content: content }, headers: headers, as: :json
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.parsed_body['error']).to eq('content must be text without NUL bytes')
       expect(replies.count).to eq(0)
     end
+  end
+
+  it 'keeps a reply with an attachment and no text, and bot content types and templates without text' do
+    post url, params: { attachments: [fixture_file_upload(Rails.root.join('spec/assets/avatar.png'), 'image/png')] }, headers: headers
+    expect(response).to have_http_status(:success)
+
+    post url, params: { content_type: 'input_select', content_attributes: { items: [{ title: 'Ya', value: 'ya' }] } }, headers: headers, as: :json
+    expect(response).to have_http_status(:success)
+
+    post url, params: { template_params: { name: 'promo', category: 'MARKETING', language: 'id', processed_params: {} } }, headers: headers, as: :json
+    expect(response).to have_http_status(:success)
+    expect(replies.count).to eq(3)
   end
 end

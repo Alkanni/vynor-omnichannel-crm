@@ -18,10 +18,10 @@
         "flows.md",
         "code-map.md"
       ],
-      "review_note": "#412 (uncommitted working tree on c6d06f7d16): reviewed BookingsController request validation (validate_page, parse_time with TIMES 2000-2100, NUL byte refusal for q/fields/details/cancel_reason, MAX_DETAILS and detail name/text limits, scalar conversation_id). Added the request limits to flows.md section 6. domains.md and code-map.md unchanged: no new entity, entry point or flow; AI booking commands untouched. Regenerated source-bookings.md.",
-      "reviewed_commit": "c6d06f7d16b72596d6e0a27753ce6e245e8e0924",
+      "review_note": "#413 (uncommitted working tree on 55e9bb22ab): BookingsController now includes the shared PageParam concern instead of its own validate_page; same 1-10,000 rule and Invalid page response (spec unchanged). flows.md section 6 still accurate; domains.md and code-map.md unchanged.",
+      "reviewed_commit": "55e9bb22ab1ee906c23bb1b463cd5082d443f661",
       "source_count": 13,
-      "source_sha256": "3a512557d210e6f1e361cc3a80cdfbc67cda32e13e86c5b9afb334bb25fd1904"
+      "source_sha256": "a64241f48ce420e20442321b60eb350ce031230cafb352cac6ea4cac459f3dc2"
     },
     "catalog": {
       "documents": [
@@ -62,10 +62,10 @@
         "access.md",
         "flows.md"
       ],
-      "review_note": "Reviewed #396: Api::V1::Accounts::Contacts::NotesController merges user_id only on create; update keeps the note author. No authorization or route change (notes stay under the contact scope and the existing account access); domains.md, access.md and flows.md stay valid.",
-      "reviewed_commit": "8f3c494ff463f2306d051003ac74fd59f7feaf30",
+      "review_note": "#413 (uncommitted working tree on 55e9bb22ab): reviewed ContactsController validate_page (PageParam) on index/active/search/filter; domains.md, access.md and flows.md unchanged: page validation is a request limit, not an identity or access rule.",
+      "reviewed_commit": "55e9bb22ab1ee906c23bb1b463cd5082d443f661",
       "source_count": 403,
-      "source_sha256": "0fda7d4a750942bba81567f4824b93439d3efcb9d2ff6c9332d71b9a1026b2fd"
+      "source_sha256": "34bd15f68a875d77034ba5152d6a2034036043680fbbae050e077c8fcf60cb21"
     },
     "messaging": {
       "documents": [
@@ -74,10 +74,10 @@
         "code-map.md",
         "access.md"
       ],
-      "review_note": "#411 (uncommitted working tree on fe46e767bd): reviewed Campaign#trigger!/mark_processing! (processing WhatsApp campaign continues on a job run again, SMS unchanged), Whatsapp::OneoffCampaignService run lock (pg_try_advisory_lock per campaign) and per-contact resume (skip skipped or messaged recipients, recipient + message in one transaction). Updated flows.md section 8; sequence-campaign and flow-campaign stay valid at their abstraction (they never showed the processing state). domains.md, code-map.md and access.md unchanged: no new entry point, table or access rule. Regenerated source-messaging.md.",
-      "reviewed_commit": "fe46e767bdb0be92d1b7c78dd0c17a26d40aca4b",
-      "source_count": 1082,
-      "source_sha256": "a90fe84000f2574248bceb16bf35ca35473246a288d597279c6c7dadbfb2a8c4"
+      "review_note": "#413 (uncommitted working tree on 55e9bb22ab): reviewed staff MessagesController#validate_content/text_optional? (non-text content and blank text without attachment/template refused; other content types allowed), Widget::MessagesController#validate_content before set_conversation (non-text, NUL, blank without attachment), ConversationsController via ConversationRequestParams (page on lists, status and snoozed_until on toggle_status). Updated flows.md sections 2 and 3. domains.md, code-map.md and access.md unchanged.",
+      "reviewed_commit": "55e9bb22ab1ee906c23bb1b463cd5082d443f661",
+      "source_count": 1084,
+      "source_sha256": "a1a9773288478cb7c5bbc69d210f81b0363329ff20fb6d149fc1a2777d83e260"
     },
     "runtime": {
       "documents": [
@@ -85,10 +85,10 @@
         "runtime.md",
         "maintenance.md"
       ],
-      "review_note": "Re-reviewed #262 after the security-review fix (uncommitted at review time): the off-site settings moved from .env to backup.env (backup.env.example, git-ignored, mode 600), which only backup.sh, fetch-offsite.sh and healthcheck.sh load through load_backup_env; docker compose still passes only .env to the app containers, so rails/sidekiq no longer receive the bucket key (verified: 1 -> 0 BACKUP_S3 vars in the rails env). Otherwise as the previous receipt: age-encrypted rclone upload when BACKUP_S3_BUCKET is set, offsite-last-ok for healthcheck.sh, loud failure with the local backup kept, fetch-offsite.sh for restores. runtime.md now names backup.env; deployment-vynor diagram unchanged since the last render.",
-      "reviewed_commit": "603fd0a9e1322c349fb2f0bfa156a9f925c3b54a",
+      "review_note": "#413 (uncommitted working tree on 55e9bb22ab): new controller concerns PageParam and ConversationRequestParams (request validation answering 422 via render_could_not_create_error); added the request-boundary sentence to runtime.md C4 level 3. README.md and maintenance.md unchanged.",
+      "reviewed_commit": "55e9bb22ab1ee906c23bb1b463cd5082d443f661",
       "source_count": 426,
-      "source_sha256": "d3d2b5898ecda762094c051b18d903d882e43e2edb24ba41375d39c1dc80dc79"
+      "source_sha256": "58c5ae696591cb02084aa0ccc9ea87dd47c68f02f27a27b2b6860e84d1b8609d"
     }
   },
   "version": 1
