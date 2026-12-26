@@ -74,10 +74,10 @@
         "code-map.md",
         "access.md"
       ],
-      "review_note": "#353 merge of main f4c3b03d28 (#209) into fix/353-widget-retry-dedupe (uncommitted merge snapshot): messaging sources unchanged by #209; re-reviewed Widget::MessagesController#create echo_id path (source_id widget:<echo_id> under a conversation row lock, repeated echo_id returns the saved message without a new record or MESSAGE_CREATED). flows.md section 2 and code-map widget row still match; no diagram change.",
-      "reviewed_commit": "35dcb4c31a4c15e5a720f452447ab47ae6e6e9d8",
+      "review_note": "Reviewed #125 (uncommitted working tree on 1e0b495d57): removed the Super Admin Chatwoot support widget loader and setUser from super_admin/application/_javascript.html.erb, the never-rendered Chat Support button (pricing_plan is always community in CE) from super_admin/settings/show.html.erb, and ChatwootHub.support_config (no other callers). No prose or diagram described the support widget or support_config; domains.md platform/configuration row and access.md super admin rows stay valid. Only the regenerated lib/chatwoot_hub.rb inventory line changes.",
+      "reviewed_commit": "1e0b495d573dbc7d82348a9395cfc9df576fda57",
       "source_count": 1082,
-      "source_sha256": "0ffd648587ea7f1e205e16d3665f68c8f5141f227a76973613a31fc21c247839"
+      "source_sha256": "3b649491654b297e3519e013f655ab85e75a70f360043148933bac03912a921f"
     },
     "runtime": {
       "documents": [
