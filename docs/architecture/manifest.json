@@ -51,10 +51,10 @@
         "access.md",
         "runtime.md"
       ],
-      "review_note": "Reviewed #209 (uncommitted at review time): BookingsPage gains an Add booking header button and BookingConversationPicker (contact search through createContactSearcher with reachableOnly false, ContactAPI.getConversations under Contacts::ConversationsController/PermissionFilterService, then the existing BookingFormDialog with the chosen conversation id); composeConversationHelper only exports MIN_SEARCH_LENGTH; new en bookings PICKER strings. No route, store, API, policy, or runtime change: staff creation is still POST /bookings, so domains.md, access.md, and runtime.md stay valid. flows.md section 6 now names both staff entry points; booking diagrams unchanged.",
-      "reviewed_commit": "ac14c0af609550c1a0cfbeda78b6c62837691168",
+      "review_note": "#353 merge of main f4c3b03d28 (#209) (uncommitted merge snapshot): combines the #209 Bookings add-booking frontend already reviewed on main (BookingConversationPicker, BookingsPage, composeConversationHelper, bookings.json) with the #353 widget change (sendMessage sends the temporary message id as message.echo_id, retry reuses it). The two touch disjoint files; no route, store shape or component contract change beyond those reviews.",
+      "reviewed_commit": "35dcb4c31a4c15e5a720f452447ab47ae6e6e9d8",
       "source_count": 4624,
-      "source_sha256": "41f66c9ac5f330992ae33e4607a188d80e47827f0a4111b9c2a29a956a996c2b"
+      "source_sha256": "fdbed9c85258f2c5696a38f08e6b73e35fd76cebece80c38d9c414b6395743a7"
     },
     "identity": {
       "documents": [
@@ -74,10 +74,10 @@
         "code-map.md",
         "access.md"
       ],
-      "review_note": "Reviewed #393 on main a42bb78b0a: cherry-picked upstream ba21f0a564 (#16712: Freshdesk plain-text content, message preparation outside write transactions, HTML parser-limit isolation, connection-failure retries from persisted progress in DataImports::BaseJob) and local K05 fix (Intercom/Freshdesk clients raise Client::Error for unreadable 2xx bodies and unfollowable Freshdesk next links, so page jobs fail the import with its cursor kept). The Import domain mapping in domains.md (DataImport model, data_imports jobs) and flows.md, code-map.md and access.md stay valid; no route, table or permission change.",
-      "reviewed_commit": "ddb3cbfeed06737254f81c457d3e981715d07bfb",
+      "review_note": "#353 merge of main f4c3b03d28 (#209) into fix/353-widget-retry-dedupe (uncommitted merge snapshot): messaging sources unchanged by #209; re-reviewed Widget::MessagesController#create echo_id path (source_id widget:<echo_id> under a conversation row lock, repeated echo_id returns the saved message without a new record or MESSAGE_CREATED). flows.md section 2 and code-map widget row still match; no diagram change.",
+      "reviewed_commit": "35dcb4c31a4c15e5a720f452447ab47ae6e6e9d8",
       "source_count": 1082,
-      "source_sha256": "c63d4cdeb63b425b0bfcc79d4b13697eadfcaed7b454e22674df7ff90926bb85"
+      "source_sha256": "0ffd648587ea7f1e205e16d3665f68c8f5141f227a76973613a31fc21c247839"
     },
     "runtime": {
       "documents": [
@@ -85,10 +85,10 @@
         "runtime.md",
         "maintenance.md"
       ],
-      "review_note": "Reviewed #392 after merging main a42bb78b0a (#391 already dropped year_in_review): config/routes.rb declares only actions the controllers define (23 routes removed: conversations inbox_assistant, assignment policy inbox create/destroy, integration hook show, portal ssl_status and archive, public inbox index/create/update/destroy, new/edit routes); spec/routing/api_routes_spec.rb guards it. README.md, runtime.md and maintenance.md stay valid.",
-      "reviewed_commit": "3c1b65a1217e17835deba725d6c71e7157b4d721",
+      "review_note": "#353 merge of main f4c3b03d28 (#209) (uncommitted merge snapshot): only config/locales/en.yml (errors.messages.echo_id.invalid) differs from main for runtime inputs; no runtime topology, process, job or deployment change.",
+      "reviewed_commit": "35dcb4c31a4c15e5a720f452447ab47ae6e6e9d8",
       "source_count": 423,
-      "source_sha256": "76c0cf4d3a6a972380853bf8e32f1b84a4a824ce031b045ca231ce3a8aeef7c2"
+      "source_sha256": "93e9f3296cb963b8a76a0fbeb42185adb65d573d77d832533449a665eb2ede60"
     }
   },
   "version": 1

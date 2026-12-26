@@ -1,4 +1,8 @@
 class Api::V1::Widget::MessagesController < Api::V1::Widget::BaseController
+  # The widget sends the id of its temporary message as echo_id, so a retry repeats the echo_id of its first attempt.
+  ECHO_ID_FORMAT = /\A[A-Za-z0-9_-]{1,64}\z/
+
+  before_action :validate_echo_id, only: [:create]
   before_action :prevent_reply_to_resolved_conversation, only: [:create]
   before_action :set_conversation, only: [:create]
   before_action :set_message, only: [:update]
@@ -8,9 +12,17 @@ class Api::V1::Widget::MessagesController < Api::V1::Widget::BaseController
   end
 
   def create
-    @message = conversation.messages.new(message_params)
-    build_attachment
-    @message.save!
+    return save_message(message_params) if echo_id.nil?
+
+    # A retry can arrive after its first attempt was saved but the response was lost. The row lock makes a concurrent
+    # attempt wait for that save, so each echo_id is stored once per conversation and its side effects run once.
+    # It is taken by id because with_lock refuses a conversation created by this request (display_id is still dirty).
+    source_id = "widget:#{echo_id}"
+    Conversation.transaction do
+      Conversation.lock.find(conversation.id)
+      @message = conversation.messages.find_by(source_id: source_id)
+      save_message(message_params.merge(source_id: source_id)) if @message.nil?
+    end
   end
 
   def update
@@ -27,6 +39,22 @@ class Api::V1::Widget::MessagesController < Api::V1::Widget::BaseController
   end
 
   private
+
+  def echo_id
+    permitted_params.dig(:message, :echo_id)
+  end
+
+  def validate_echo_id
+    return if echo_id.nil? || (echo_id.is_a?(String) && ECHO_ID_FORMAT.match?(echo_id))
+
+    render_could_not_create_error(I18n.t('errors.messages.echo_id.invalid'))
+  end
+
+  def save_message(attributes)
+    @message = conversation.messages.new(attributes)
+    build_attachment
+    @message.save!
+  end
 
   def build_attachment
     return if params[:message][:attachments].blank?

@@ -81,4 +81,44 @@ describe('Widget message delivery', () => {
     expect(API.post).toHaveBeenCalledTimes(2);
     expect(messages).toEqual({ 43: { ...data, status: 'sent' } });
   });
+
+  it('retries with the same echo id and keeps one bubble when the first response was lost', async () => {
+    const content = 'Is my booking confirmed?';
+    API.post.mockRejectedValueOnce(new Error('Network Error'));
+    await store.dispatch('conversation/sendMessage', { content });
+    await flushPromises();
+    const [message] = Object.values(messages);
+
+    // The server saved the first attempt, so its realtime event still arrives
+    // and the retry gets the same message back.
+    const saved = { id: 44, content, message_type: MESSAGE_TYPE.INCOMING };
+    await store.dispatch('conversation/addOrUpdateMessage', saved);
+    API.post.mockResolvedValueOnce({ data: saved });
+    await store.dispatch('conversation/sendMessageWithData', { message });
+
+    const echoIds = API.post.mock.calls.map(([, body]) => body.message.echo_id);
+    expect(echoIds).toEqual([message.id, message.id]);
+    expect(messages).toEqual({ 44: { ...saved, status: 'sent' } });
+  });
+
+  it('sends identical messages with different echo ids', async () => {
+    API.post
+      .mockResolvedValueOnce({
+        data: { id: 45, content: 'ok', message_type: MESSAGE_TYPE.INCOMING },
+      })
+      .mockResolvedValueOnce({
+        data: { id: 46, content: 'ok', message_type: MESSAGE_TYPE.INCOMING },
+      });
+    await store.dispatch('conversation/sendMessage', { content: 'ok' });
+    await store.dispatch('conversation/sendMessage', { content: 'ok' });
+    await flushPromises();
+
+    const [first, second] = API.post.mock.calls.map(
+      ([, body]) => body.message.echo_id
+    );
+    expect(first).toBeTruthy();
+    expect(second).toBeTruthy();
+    expect(first).not.toEqual(second);
+    expect(Object.keys(messages)).toEqual(['45', '46']);
+  });
 });

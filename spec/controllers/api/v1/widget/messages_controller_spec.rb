@@ -243,6 +243,56 @@ RSpec.describe '/api/v1/widget/messages', type: :request do
         expect(conversation.reload.open?).to be(true)
       end
     end
+
+    context 'when the widget sends an echo_id' do
+      it 'returns the saved message for a retry with the same echo_id and dispatches it once' do
+        conversation.destroy! # the first attempt also creates the conversation
+        allow(Rails.configuration.dispatcher).to receive(:dispatch)
+        message_params = { content: 'Is my booking confirmed?', timestamp: Time.current, echo_id: 'a1b2c3d44e5f' }
+
+        responses = Array.new(2) do
+          post api_v1_widget_messages_url,
+               params: { website_token: web_widget.website_token, message: message_params },
+               headers: { 'X-Auth-Token' => token },
+               as: :json
+          expect(response).to have_http_status(:success)
+          response.parsed_body
+        end
+
+        message = contact.conversations.sole.messages.where(content: message_params[:content]).sole
+        expect(responses.pluck('id')).to eq([message.id, message.id])
+        expect(message.source_id).to eq('widget:a1b2c3d44e5f')
+        expect(Rails.configuration.dispatcher).to have_received(:dispatch)
+          .with(Events::Types::MESSAGE_CREATED, anything, hash_including(message: message)).once
+      end
+
+      it 'keeps identical messages with different echo_ids apart' do
+        %w[a1b2c3d44e5f f5e4d3c42b1a].each do |echo_id|
+          post api_v1_widget_messages_url,
+               params: { website_token: web_widget.website_token, message: { content: 'ok', timestamp: Time.current, echo_id: echo_id } },
+               headers: { 'X-Auth-Token' => token },
+               as: :json
+          expect(response).to have_http_status(:success)
+        end
+
+        expect(conversation.messages.where(content: 'ok').pluck(:source_id)).to contain_exactly('widget:a1b2c3d44e5f', 'widget:f5e4d3c42b1a')
+      end
+
+      it 'rejects an echo_id outside the documented format before creating a conversation' do
+        conversation.destroy!
+
+        ['', 'a' * 65, 'id with spaces', 123].each do |echo_id|
+          post api_v1_widget_messages_url,
+               params: { website_token: web_widget.website_token, message: { content: 'hello', timestamp: Time.current, echo_id: echo_id } },
+               headers: { 'X-Auth-Token' => token },
+               as: :json
+
+          expect(response).to have_http_status(:unprocessable_entity)
+          expect(response.parsed_body['error']).to eq(I18n.t('errors.messages.echo_id.invalid'))
+        end
+        expect(contact.conversations).to be_empty
+      end
+    end
   end
 
   describe 'PUT /api/v1/widget/messages' do
