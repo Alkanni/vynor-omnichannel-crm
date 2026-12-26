@@ -53,7 +53,7 @@ sudo install -d -o "$USER" -g "$USER" /opt/vynor
 git clone --depth 1 https://github.com/Alkanni/vynor-omnichannel-crm.git /opt/vynor
 cd /opt/vynor/deploy/vynor
 DOMAIN=crm.yourcompany.id ACME_EMAIL=ops@yourcompany.id scripts/gen-env.sh
-nano .env      # fill MAILER_SENDER_EMAIL, SMTP_*; optionally the off-site backup lines ("Off-site backups")
+nano .env      # fill MAILER_SENDER_EMAIL, SMTP_*; optionally BACKUP_REMOTE
 ```
 
 `gen-env.sh` writes fresh secrets and sets `CHATWOOT_IMAGE` to the image built from the commit you cloned
@@ -87,26 +87,31 @@ Better Stack) on `https://crm.yourcompany.id/api`. It is the only alert that sti
 The daily backups stay on this server, so losing the server loses them too. `backup.sh` can also stream each backup to
 S3-compatible object storage. It encrypts each file on this server with [age](https://age-encryption.org) for a public
 key. The private key that decrypts it lives only in the password manager, so neither the storage provider nor anyone
-who reads this server's `.env` can open the copies. `age` and `rclone` run in a small image that the scripts build from
-`backup-tools/` on first use; nothing is installed on the server.
+who reads this server's files can open the copies. The bucket settings live in `backup.env`, which only the backup
+scripts read: docker compose passes all of `.env` to the app containers, and they must not hold the bucket key. `age`
+and `rclone` run in a small image that the scripts build from `backup-tools/` on first use; nothing is installed on
+the server.
 
 Set it up once:
 
 1. Create a bucket and an access key that can only read and write objects in that bucket. Add a lifecycle rule that
-   deletes objects after 30 days: the kit does not prune the copies.
+   deletes objects after 30 days: the kit does not prune the copies. If the provider offers object versioning or object
+   lock, turn it on for the same 30 days, so a leaked key cannot delete or replace the copies.
 2. Create the key pair, and store everything it prints in the password manager:
    ```bash
    docker build -q -t vynor-backup-tools backup-tools && docker run --rm vynor-backup-tools age-keygen
    ```
-3. In `.env` (and its copy in the password manager), fill in the `BACKUP_S3_*` lines and set `BACKUP_AGE_RECIPIENT`
-   to the public key (`age1...`). Never put the private key (`AGE-SECRET-KEY-1...`) on the server.
+3. `install -m 600 backup.env.example backup.env`, then fill in the `BACKUP_S3_*` lines and set `BACKUP_AGE_RECIPIENT`
+   to the public key (`age1...`). Store a copy of `backup.env` in the password manager too. Never put the private key
+   (`AGE-SECRET-KEY-1...`) on the server.
 4. Run `scripts/backup.sh`. Its last line ends with "encrypted copies in the bucket", and `scripts/fetch-offsite.sh --list`
    shows the two new `.age` files. From then on, `scripts/healthcheck.sh` warns when no copy reached the bucket for a day.
-5. Test a restore from the bucket once, in a test install with the same `.env` (RUNBOOK "Restore after data loss").
+5. Test a restore from the bucket once, in a test install with the same `.env` and `backup.env` (RUNBOOK "Restore after
+   data loss").
 
 When the upload fails, `backup.sh` exits with an error and keeps the local backup, and an upgrade stops before changing
-anything; an unreachable bucket can take a few minutes to fail. A kit that is not a git checkout needs `backup-tools/`
-and the changed `scripts/` copied in by hand.
+anything; an unreachable bucket can take a few minutes to fail. A kit that is not a git checkout needs `backup-tools/`,
+`backup.env.example` and the changed `scripts/` copied in by hand.
 
 ### Behind an existing reverse proxy
 

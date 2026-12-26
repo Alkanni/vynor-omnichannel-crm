@@ -5,6 +5,7 @@ cd "$(dirname "$0")/.." || exit 1
 # shellcheck source=scripts/lib.sh
 . scripts/lib.sh
 load_env
+load_backup_env
 status=0
 
 api=$(curl -fsS -m 10 "${FRONTEND_URL}/api" 2>&1) && echo "$api" | grep -q '"queue_services":"ok"' && echo "$api" | grep -q '"data_services":"ok"' \

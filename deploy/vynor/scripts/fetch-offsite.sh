@@ -9,6 +9,7 @@ cd "$(dirname "$0")/.."
 # shellcheck source=scripts/lib.sh
 . scripts/lib.sh
 load_env
+load_backup_env
 
 if [ "${1:-}" = --list ]; then
   offsite_run -- 'rclone lsl "$OFFSITE"'

@@ -9,6 +9,7 @@ cd "$(dirname "$0")/.."
 # shellcheck source=scripts/lib.sh
 . scripts/lib.sh
 load_env
+load_backup_env
 TS=$(date -u +%Y%m%dT%H%M%SZ)
 install -d -m 700 "$BACKUP_DIR"
 
@@ -29,7 +30,7 @@ find "$BACKUP_DIR" -name 'storage-*.tgz' -mtime +"$BACKUP_KEEP_DAYS" -delete
 # Each file is encrypted for BACKUP_AGE_RECIPIENT, whose private key never is on this server, and streamed to the
 # bucket. A failed upload stops here with an error and leaves the local backup in place.
 if [ -n "${BACKUP_S3_BUCKET:-}" ]; then
-  : "${BACKUP_AGE_RECIPIENT:?set BACKUP_AGE_RECIPIENT (the age public key) in .env}"
+  : "${BACKUP_AGE_RECIPIENT:?set BACKUP_AGE_RECIPIENT (the age public key) in backup.env}"
   for file in "db-$TS.dump" "storage-$TS.tgz"; do
     offsite_run -v "$BACKUP_DIR":/backups:ro -e BACKUP_AGE_RECIPIENT -- \
       'age -r "$BACKUP_AGE_RECIPIENT" "/backups/$1" | rclone rcat "$OFFSITE/$1.age"' "$file"

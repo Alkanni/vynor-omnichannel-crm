@@ -258,6 +258,7 @@ Ruby entries are lexical class/module and method declarations (including private
 | [deploy/vynor/RUNBOOK.md](../../../deploy/vynor/RUNBOOK.md) | File inventory; see source |
 | [deploy/vynor/TELEGRAM.md](../../../deploy/vynor/TELEGRAM.md) | File inventory; see source |
 | [deploy/vynor/backup-tools/Dockerfile](../../../deploy/vynor/backup-tools/Dockerfile) | File inventory; see source |
+| [deploy/vynor/backup.env.example](../../../deploy/vynor/backup.env.example) | File inventory; see source |
 | [deploy/vynor/docker-compose.override.example.yaml](../../../deploy/vynor/docker-compose.override.example.yaml) | File inventory; see source |
 | [deploy/vynor/docker-compose.yaml](../../../deploy/vynor/docker-compose.yaml) | File inventory; see source |
 | [deploy/vynor/preset/README.md](../../../deploy/vynor/preset/README.md) | File inventory; see source |

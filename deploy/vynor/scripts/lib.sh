@@ -8,10 +8,21 @@ export VYNOR_IMAGE_REPO=ghcr.io/alkanni/vynor-omnichannel-crm
 # break on values like `MAILER_SENDER_EMAIL=Vynor CRM <noreply@example.id>`.
 load_env() {
   [ -f .env ] || { echo "Missing .env; run scripts/gen-env.sh first." >&2; exit 1; }
+  read_env_file .env
+}
+
+# Also loads backup.env, the off-site backup settings, when it exists (README "Off-site backups"). It is a file of
+# its own because docker compose passes all of .env to the app containers.
+load_backup_env() {
+  [ -f backup.env ] && read_env_file backup.env
+  return 0
+}
+
+read_env_file() {
   local key value
   while IFS='=' read -r key value; do
     export "$key=$value"
-  done < <(grep -E '^[A-Za-z_][A-Za-z0-9_]*=' .env)
+  done < <(grep -E '^[A-Za-z_][A-Za-z0-9_]*=' "$1")
 }
 
 # Pulls an image unless SKIP_PULL=1 (offline installs that loaded it with scripts/ship-image.sh), then makes sure
@@ -39,8 +50,8 @@ backup_tools_image() {
 # container through its environment, not its command line.
 # Usage: offsite_run [docker run options] -- '<sh command using $1 ...>' [args]
 offsite_run() {
-  : "${BACKUP_S3_BUCKET:?set BACKUP_S3_BUCKET in .env}" "${BACKUP_S3_ENDPOINT:?set BACKUP_S3_ENDPOINT in .env}"
-  : "${BACKUP_S3_ACCESS_KEY_ID:?set BACKUP_S3_ACCESS_KEY_ID in .env}" "${BACKUP_S3_SECRET_ACCESS_KEY:?set BACKUP_S3_SECRET_ACCESS_KEY in .env}"
+  : "${BACKUP_S3_BUCKET:?set BACKUP_S3_BUCKET in backup.env}" "${BACKUP_S3_ENDPOINT:?set BACKUP_S3_ENDPOINT in backup.env}"
+  : "${BACKUP_S3_ACCESS_KEY_ID:?set BACKUP_S3_ACCESS_KEY_ID in backup.env}" "${BACKUP_S3_SECRET_ACCESS_KEY:?set BACKUP_S3_SECRET_ACCESS_KEY in backup.env}"
   export RCLONE_CONFIG_OFFSITE_TYPE=s3 RCLONE_CONFIG_OFFSITE_PROVIDER="${BACKUP_S3_PROVIDER:-Other}"
   export RCLONE_CONFIG_OFFSITE_ENDPOINT="$BACKUP_S3_ENDPOINT" RCLONE_CONFIG_OFFSITE_REGION="${BACKUP_S3_REGION:-auto}"
   export RCLONE_CONFIG_OFFSITE_ACCESS_KEY_ID="$BACKUP_S3_ACCESS_KEY_ID"

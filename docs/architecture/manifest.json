@@ -85,10 +85,10 @@
         "runtime.md",
         "maintenance.md"
       ],
-      "review_note": "Reviewed #262 (uncommitted at review time): deploy/vynor backup.sh streams an age-encrypted copy of each daily/pre-upgrade backup to an S3-compatible bucket through rclone when BACKUP_S3_BUCKET is set (tools image built from backup-tools/Dockerfile by lib.sh; credentials passed via container env), writes offsite-last-ok for healthcheck.sh, and fails loudly with the local backup kept; upgrade.sh therefore stops before switching images when the backup fails. New fetch-offsite.sh downloads and decrypts a copy for restore.sh. .env.example, README (Off-site backups), RUNBOOK (release checklist, off-site restore) and CHECKLIST updated. runtime.md hosting paragraph and deployment-vynor diagram now show the backup flow to the bucket; docs/architecture/README.md and maintenance.md need no change (no backup or atlas-process claims). No application code, schema, or compose service change.",
-      "reviewed_commit": "0480854240ed4a7809fa444b9708a00c6119f75a",
-      "source_count": 425,
-      "source_sha256": "8f75746edaadf277c726af9e9fa7ff81e5242a4b320c95542dd056ff8b39821b"
+      "review_note": "Re-reviewed #262 after the security-review fix (uncommitted at review time): the off-site settings moved from .env to backup.env (backup.env.example, git-ignored, mode 600), which only backup.sh, fetch-offsite.sh and healthcheck.sh load through load_backup_env; docker compose still passes only .env to the app containers, so rails/sidekiq no longer receive the bucket key (verified: 1 -> 0 BACKUP_S3 vars in the rails env). Otherwise as the previous receipt: age-encrypted rclone upload when BACKUP_S3_BUCKET is set, offsite-last-ok for healthcheck.sh, loud failure with the local backup kept, fetch-offsite.sh for restores. runtime.md now names backup.env; deployment-vynor diagram unchanged since the last render.",
+      "reviewed_commit": "603fd0a9e1322c349fb2f0bfa156a9f925c3b54a",
+      "source_count": 426,
+      "source_sha256": "d3d2b5898ecda762094c051b18d903d882e43e2edb24ba41375d39c1dc80dc79"
     }
   },
   "version": 1

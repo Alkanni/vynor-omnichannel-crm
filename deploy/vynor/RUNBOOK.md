@@ -148,8 +148,9 @@ quiet time, like an upgrade.
 `scripts/restore.sh <timestamp> --yes` (timestamps: `ls /var/backups/vynor`). It needs the same `.env`
 (encryption keys) as when the backup was made; restore `.env` from the password manager first if the server was rebuilt.
 
-When the local backups are gone too, take them from the off-site bucket (README "Off-site backups"). Put the age
-private key from the password manager in a file only you can read, then:
+When the local backups are gone too, take them from the off-site bucket (README "Off-site backups"). It needs
+`backup.env` in the kit directory (restore it from the password manager on a rebuilt server). Put the age private key
+from the password manager in a file only you can read, then:
 
 ```bash
 scripts/fetch-offsite.sh --list                              # timestamps in the bucket
@@ -159,8 +160,8 @@ shred -u ~/age.key
 ```
 
 ## Move to a new server
-1. New server: README steps 2 and 3, but put the **old `.env` from the password manager** in the kit directory
-   instead of running `gen-env.sh`. Check three lines in it: `CHATWOOT_IMAGE` must be a
+1. New server: README steps 2 and 3, but put the **old `.env` (and `backup.env`, if used) from the password manager**
+   in the kit directory instead of running `gen-env.sh`. Check three lines in it: `CHATWOOT_IMAGE` must be a
    `ghcr.io/alkanni/vynor-omnichannel-crm:main-<sha7>` tag of the commit the old server runs (an install from the
    earlier pilot kit used `vynor/chatwoot:main-<sha7>`; the same `<sha7>` works if GHCR has it, which is true for
    commits since the publish workflow was added; otherwise upgrade the old server first or use `scripts/ship-image.sh`),
