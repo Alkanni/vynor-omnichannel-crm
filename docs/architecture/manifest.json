@@ -51,10 +51,10 @@
         "access.md",
         "runtime.md"
       ],
-      "review_note": "#353 merge of main f4c3b03d28 (#209) (uncommitted merge snapshot): combines the #209 Bookings add-booking frontend already reviewed on main (BookingConversationPicker, BookingsPage, composeConversationHelper, bookings.json) with the #353 widget change (sendMessage sends the temporary message id as message.echo_id, retry reuses it). The two touch disjoint files; no route, store shape or component contract change beyond those reviews.",
-      "reviewed_commit": "35dcb4c31a4c15e5a720f452447ab47ae6e6e9d8",
+      "review_note": "#410 (uncommitted working tree on a3294dcdca): reviewed conversations/actions.js sendMessageWithData catch path, ADD_MESSAGE/findPendingMessageIndex reconciliation and Message.vue Retry rendering (external_error only); added the Reply delivery paragraph to runtime.md. domains.md and access.md unchanged: no domain, contract or access change. generate produced no inventory changes.",
+      "reviewed_commit": "a3294dcdcab839ecec9dac83243d9e036277bc8b",
       "source_count": 4624,
-      "source_sha256": "fdbed9c85258f2c5696a38f08e6b73e35fd76cebece80c38d9c414b6395743a7"
+      "source_sha256": "3c7c63535446ce776eba1d56856e3c5a558e817caa3eb9d70075469ef6c4438d"
     },
     "identity": {
       "documents": [
