@@ -18,10 +18,10 @@
         "flows.md",
         "code-map.md"
       ],
-      "review_note": "PR 294: reviewed BookingsController#index (new q/sort params, validate_sort/validate_query 422s, Kaminari default page) and Booking.sorted/.search/SORTS. Added the staff list/search/sort row to code-map.md and widened the Bookings row in domains.md. No change to the booking mutation flows, sequence or flowchart diagrams, so those stay as is. Reviewed snapshot includes uncommitted fixes on development-ornen.",
-      "reviewed_commit": "c752d13a91b81757c6b29d67185938d76e17d47d",
+      "review_note": "#412 (uncommitted working tree on c6d06f7d16): reviewed BookingsController request validation (validate_page, parse_time with TIMES 2000-2100, NUL byte refusal for q/fields/details/cancel_reason, MAX_DETAILS and detail name/text limits, scalar conversation_id). Added the request limits to flows.md section 6. domains.md and code-map.md unchanged: no new entity, entry point or flow; AI booking commands untouched. Regenerated source-bookings.md.",
+      "reviewed_commit": "c6d06f7d16b72596d6e0a27753ce6e245e8e0924",
       "source_count": 13,
-      "source_sha256": "2b67107968c1aeafd98387d5dc595576552df48ffb1409be5c916f65c8841ef3"
+      "source_sha256": "3a512557d210e6f1e361cc3a80cdfbc67cda32e13e86c5b9afb334bb25fd1904"
     },
     "catalog": {
       "documents": [

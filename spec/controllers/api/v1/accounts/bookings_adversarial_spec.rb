@@ -1,7 +1,7 @@
 require 'rails_helper'
 
-# Adversarial QA of the staff bookings API (#409): empty and extreme input, repeated submits, stale versions, bad
-# credentials, and empty data. Examples marked pending reproduce an open bug and fail loudly once it is fixed.
+# Adversarial QA of the staff bookings API (#409, #412): empty and extreme input, repeated submits, stale versions, bad
+# credentials, and empty data.
 RSpec.describe 'Bookings API under adversarial input', type: :request do
   let(:account) { create(:account) }
   let(:administrator) { create(:user, account: account, role: :administrator) }
@@ -42,7 +42,7 @@ RSpec.describe 'Bookings API under adversarial input', type: :request do
 
     it 'refuses fields that are not text and details that are not names with text' do
       [{ service: 5 }, { details: { 'Plat' => { 'nomor' => 'B 1' } } }, { details: 'B 1' },
-       { details: { '' => 'B 1' } }].each do |fields|
+       { details: { '' => 'B 1' } }, { customer_name: "Bu\u0000di" }, { details: { 'Plat' => "B\u00001" } }].each do |fields|
         post url, params: new_booking.merge(fields), headers: headers, as: :json
 
         expect(response.parsed_body).to eq('error' => 'Invalid fields'), fields.inspect
@@ -50,7 +50,7 @@ RSpec.describe 'Bookings API under adversarial input', type: :request do
       expect(Booking.count).to eq(0)
     end
 
-    it 'refuses unknown filters and treats a negative or unreadable page as the first page' do
+    it 'refuses unknown filters and pages outside 1 to 10,000, and lists the first page without one' do
       create(:booking, account: account, conversation: conversation)
 
       { status: 'bogus', review: 'bogus', sort: 'bogus;drop', from: 'kemarin', q: ['a'] }.each do |name, value|
@@ -58,10 +58,15 @@ RSpec.describe 'Bookings API under adversarial input', type: :request do
 
         expect(response).to have_http_status(:unprocessable_entity), name.to_s
       end
-      %w[-5 abc 0].each do |page|
+      %w[-5 abc 0 1.5 10001 100000000000000000000].each do |page|
         get url, params: { page: page }, headers: headers, as: :json
 
-        expect(response.parsed_body['payload'].size).to eq(1), page
+        expect(response.parsed_body).to eq('error' => 'Invalid page'), page
+      end
+      ['', '1', '10000'].each do |page|
+        get url, params: { page: page }, headers: headers, as: :json
+
+        expect(response).to have_http_status(:success), page
       end
     end
 
@@ -84,58 +89,69 @@ RSpec.describe 'Bookings API under adversarial input', type: :request do
       expect(response.parsed_body['payload']).to eq([])
     end
 
-    it 'does not fail on a page beyond the offset range', pending: 'Bug #412: PG::NumericValueOutOfRange (500)' do
-      get url, params: { page: '100000000000000000000' }, headers: headers, as: :json
-
-      expect(response).to have_http_status(:unprocessable_entity).or have_http_status(:ok)
-    end
-
-    it 'refuses a range start beyond the database time range', pending: 'Bug #412: PG::DatetimeFieldOverflow (500)' do
+    it 'refuses a range start beyond the database time range' do
       get url, params: { from: '300000-01-01T00:00:00Z' }, headers: headers, as: :json
 
       expect(response).to have_http_status(:unprocessable_entity)
     end
 
-    it 'refuses a search with a NUL byte', pending: 'Bug #412: ArgumentError string contains null byte (500)' do
+    it 'refuses a search with a NUL byte' do
       get url, params: { q: "a\u0000b" }, headers: headers, as: :json
 
       expect(response).to have_http_status(:unprocessable_entity)
     end
 
-    it 'refuses a booking beyond the database time range', pending: 'Bug #412: PG::DatetimeFieldOverflow (500)' do
+    it 'refuses a booking beyond the database time range' do
       post url, params: new_booking.merge(scheduled_at: '300000-01-01T00:00:00Z'), headers: headers, as: :json
 
       expect(response).to have_http_status(:unprocessable_entity)
     end
 
-    it 'refuses a booking in the year 0000', pending: 'Bug #412: recorded as confirmed (201)' do
+    it 'refuses a booking in the year 0000' do
       post url, params: new_booking.merge(scheduled_at: '0000-01-01T00:00:00Z'), headers: headers, as: :json
 
       expect(response).to have_http_status(:unprocessable_entity)
       expect(Booking.count).to eq(0)
     end
 
-    it 'refuses notes with a NUL byte', pending: 'Bug #412: ArgumentError string contains null byte (500)' do
+    it 'refuses notes with a NUL byte' do
       post url, params: new_booking.merge(notes: "a\u0000b"), headers: headers, as: :json
 
       expect(response).to have_http_status(:unprocessable_entity)
     end
 
-    it 'refuses a detail of a million characters', pending: 'Bug #412: recorded without a length limit (201)' do
+    it 'refuses a detail of a million characters' do
       post url, params: new_booking.merge(details: { 'Catatan' => 'a' * 1_000_000 }), headers: headers, as: :json
 
       expect(response).to have_http_status(:unprocessable_entity)
       expect(Booking.count).to eq(0)
     end
 
-    it 'refuses two thousand details', pending: 'Bug #412: recorded without a field limit (201)' do
+    it 'refuses two thousand details' do
       post url, params: new_booking.merge(details: (1..2_000).to_h { |index| ["Field #{index}", 'x'] }), headers: headers, as: :json
 
       expect(response).to have_http_status(:unprocessable_entity)
       expect(Booking.count).to eq(0)
     end
 
-    it 'refuses a list of conversations', pending: 'Bug #412: recorded in one of the listed conversations (201)' do
+    it 'keeps bookings at the edges of the booking times and 50 details within their limits, and refuses past them' do
+      details = (1..50).to_h { |index| ["Field #{index}", 'a' * 5_000] }
+
+      post url, params: new_booking.merge(scheduled_at: '2000-01-01T00:00:00Z'), headers: headers, as: :json
+      expect(response).to have_http_status(:created)
+      post url, params: new_booking.merge(scheduled_at: '2100-12-31T23:59:00Z', details: details), headers: headers, as: :json
+      expect(response).to have_http_status(:created)
+
+      post url, params: new_booking.merge(scheduled_at: '2101-01-01T00:00:00Z'), headers: headers, as: :json
+      expect(response.parsed_body).to eq('error' => 'Invalid time')
+      post url, params: new_booking.merge(details: details.merge('Field 51' => 'x')), headers: headers, as: :json
+      expect(response.parsed_body).to eq('error' => 'Invalid fields')
+      post url, params: new_booking.merge(details: { 'Catatan' => 'a' * 5_001 }), headers: headers, as: :json
+      expect(response.parsed_body).to eq('error' => 'Invalid fields')
+      expect(Booking.count).to eq(2)
+    end
+
+    it 'refuses a list of conversations' do
       post url, params: new_booking.merge(conversation_id: [conversation.display_id, 2]), headers: headers, as: :json
 
       expect(response.parsed_body).to eq('error' => 'Invalid conversation')
@@ -184,10 +200,10 @@ RSpec.describe 'Bookings API under adversarial input', type: :request do
       expect(booking.reload.status).to be_nil
     end
 
-    it 'refuses blank, oversized, and missing cancel reasons without cancelling' do
+    it 'refuses blank, oversized, missing, and NUL cancel reasons without cancelling' do
       booking = create(:booking, account: account, conversation: conversation)
 
-      ['   ', nil, 'a' * 1_001].each do |reason|
+      ['   ', nil, 'a' * 1_001, "a\u0000b"].each do |reason|
         patch "#{url}/#{booking.id}", params: { version: 1, status: 'cancelled', cancel_reason: reason }, headers: headers, as: :json
 
         expect(response).to have_http_status(:unprocessable_entity), reason.inspect
