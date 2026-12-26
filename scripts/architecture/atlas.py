@@ -221,17 +221,18 @@ def generated():
     return outputs
 
 
-def check():
-    errors = []
+def check(strict):
+    # Drift and stale inventories wait for the batch review PR; --strict (batch PRs) fails on them.
+    errors, pending, drifted = [], [], []
     expected = generated()
     for path, content in expected.items():
         target = ATLAS / path
         if not target.exists() or target.read_text() != content:
-            errors.append(f'Generated output stale: {path}; run generate')
+            pending.append(f'Generated output stale: {path}; run generate')
     actual_generated = {str(p.relative_to(ATLAS)) for p in (ATLAS / 'generated').glob('*.md')}
     actual_generated |= {str(p.relative_to(ATLAS)) for p in (ATLAS / 'diagrams').glob('erd-physical-*.mmd')}
     for obsolete in actual_generated - set(expected):
-        errors.append(f'Obsolete generated output: {obsolete}; run generate')
+        pending.append(f'Obsolete generated output: {obsolete}; run generate')
     manifest = json.loads(MANIFEST.read_text())
     groups = sources()
     if set(manifest['groups']) != set(groups):
@@ -239,7 +240,8 @@ def check():
     for group, files in groups.items():
         receipt = manifest['groups'].get(group, {})
         if receipt.get('source_sha256') != fingerprint(files):
-            errors.append(f'Source drift: {group}; review {", ".join(GROUP_DOCS[group])}, regenerate, then record review')
+            drifted.append(group)
+            pending.append(f'Source drift: {group}; review {", ".join(GROUP_DOCS[group])}, regenerate, then record review')
         if not re.fullmatch(r'[0-9a-f]{40}', receipt.get('reviewed_commit', '')) or not receipt.get('review_note', '').strip():
             errors.append(f'Missing review provenance: {group}')
         for doc in GROUP_DOCS[group]:
@@ -270,11 +272,20 @@ def check():
             errors.append(f'Invalid context baseline: {entry["path"]}')
         if not (ROOT / '.ai-context' / entry['path']).is_file():
             errors.append(f'Missing context document: {entry["path"]}')
+    if strict:
+        errors = pending + errors
+    else:
+        for item in pending:
+            print(f'::warning::{item}', file=sys.stderr)
     for error in errors:
         print(error, file=sys.stderr)
     if errors:
         return 1
-    print(f'Atlas current: {sum(map(len, groups.values()))} source files, {len(schema_tables()[0])} tables, {len(source_diagrams)} rendered diagrams; links and provenance valid.')
+    summary = f'{sum(map(len, groups.values()))} source files, {len(schema_tables()[0])} tables, {len(source_diagrams)} rendered diagrams; links and provenance valid.'
+    if pending:
+        print(f'Atlas pending batch review (groups: {", ".join(drifted) or "none"}; warnings: {len(pending)}): {summary}')
+    else:
+        print(f'Atlas current: {summary}')
     return 0
 
 
@@ -282,7 +293,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest='command', required=True)
     sub.add_parser('generate', help='Regenerate mechanical inventory; does NOT attest narrative accuracy')
-    sub.add_parser('check', help='Check source drift, generated files, renders and references')
+    check_parser = sub.add_parser('check', help='Check renders and references; report source drift and stale generated files as warnings')
+    check_parser.add_argument('--strict', action='store_true', help='Also fail on source drift and stale generated files (batch review PRs)')
     review = sub.add_parser('review', help='Attest an actual source/narrative review; never run as automatic CI repair')
     review.add_argument('--group', choices=[*GROUP_DOCS, 'all'], required=True)
     review.add_argument('--note', required=True)
@@ -306,9 +318,9 @@ def main():
             if args.group in ('all', group):
                 manifest['groups'][group] = {'documents': GROUP_DOCS[group], 'source_count': len(files), 'source_sha256': fingerprint(files), 'reviewed_commit': git('rev-parse', 'HEAD'), 'review_note': args.note}
         MANIFEST.write_text(json.dumps(manifest, indent=2, sort_keys=True) + '\n')
-        print('Review receipt recorded. Run check; commit source, documentation, generated outputs and receipt together.')
+        print('Review receipt recorded. Run check --strict; commit generated outputs and receipts together in the batch review PR.')
         return 0
-    return check()
+    return check(args.strict)
 
 
 if __name__ == '__main__':

@@ -5,7 +5,7 @@ An evidence-based, as-is map of the VYNOR omnichannel customer-service applicati
 - Source baseline: `892b4e08081e78e8a20d743f998c13a0183fca96` (fork `main`, 14 December 2026).
 - Method: static reading of source, schema, configuration and git/GitHub history. No application boot, production inspection, load test or end-to-end execution is asserted by this atlas.
 - **VERIFIED-SOURCE** means a claim was checked in source; **INFERRED** means an analyst's interpretation; **UNKNOWN** means evidence is missing. Generated inventories establish presence, not correctness or reachability.
-- The [review manifest](manifest.json) records exact source fingerprints and review provenance per area. A baseline date alone is not a freshness guarantee: run `python3 scripts/architecture/atlas.py check` from the repository root.
+- The [review manifest](manifest.json) records exact source fingerprints and review provenance per area. A baseline date alone is not a freshness guarantee: run `python3 scripts/architecture/atlas.py check` from the repository root. Receipts are recorded per batch, so the groups it lists as pending may lag source until the next batch review ([maintenance](maintenance.md)).
 - Relative source links intentionally follow the checkout being reviewed. To reproduce this baseline, inspect the full SHA above; future reviews record their own SHA and content fingerprint in the manifest.
 
 ## Read by audience
