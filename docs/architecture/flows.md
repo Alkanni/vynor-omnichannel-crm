@@ -70,7 +70,7 @@ Evidence: [processing job](../../app/jobs/ai_agents/process_knowledge_source_job
 | `reviewed_version == version` | Checked current version |
 | Different reviewed/current version | Recheck required |
 
-A staff-created booking starts confirmed and reviewed. A staff edit increments version and preserves a checked state when it was checked; an AI change increments version and can require recheck. Cancellation and notification behavior differ for staff versus AI commands. Do not use obsolete requested/completed/no_show enum values from historical migrations.
+A staff-created booking starts confirmed and reviewed. Staff record one from a conversation's Booking panel or from the Bookings page, which first picks a contact and one of the contact's conversations the user can open (#209); both send `POST /bookings` with that conversation, so the booking always belongs to one. A staff edit increments version and preserves a checked state when it was checked; an AI change increments version and can require recheck. Cancellation and notification behavior differ for staff versus AI commands. Do not use obsolete requested/completed/no_show enum values from historical migrations.
 
 ![Booking process flowchart](diagrams/flow-booking.svg)
 

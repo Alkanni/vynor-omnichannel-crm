@@ -5,6 +5,7 @@ Ruby entries are lexical class/module and method declarations (including private
 
 | Source | Declarations / navigation |
 |---|---|
+| [app/javascript/dashboard/i18n/locale/it/generalSettings.json](../../../app/javascript/dashboard/i18n/locale/it/generalSettings.json) | File inventory; see source |
 | [app/javascript/dashboard/i18n/locale/it/helpCenter.json](../../../app/javascript/dashboard/i18n/locale/it/helpCenter.json) | File inventory; see source |
 | [app/javascript/dashboard/i18n/locale/it/inbox.json](../../../app/javascript/dashboard/i18n/locale/it/inbox.json) | File inventory; see source |
 | [app/javascript/dashboard/i18n/locale/it/inboxMgmt.json](../../../app/javascript/dashboard/i18n/locale/it/inboxMgmt.json) | File inventory; see source |
@@ -404,4 +405,3 @@ Ruby entries are lexical class/module and method declarations (including private
 | [app/javascript/dashboard/i18n/locale/ne/resetPassword.json](../../../app/javascript/dashboard/i18n/locale/ne/resetPassword.json) | File inventory; see source |
 | [app/javascript/dashboard/i18n/locale/ne/search.json](../../../app/javascript/dashboard/i18n/locale/ne/search.json) | File inventory; see source |
 | [app/javascript/dashboard/i18n/locale/ne/sessionLimit.json](../../../app/javascript/dashboard/i18n/locale/ne/sessionLimit.json) | File inventory; see source |
-| [app/javascript/dashboard/i18n/locale/ne/setNewPassword.json](../../../app/javascript/dashboard/i18n/locale/ne/setNewPassword.json) | File inventory; see source |

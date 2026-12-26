@@ -5,6 +5,7 @@ Ruby entries are lexical class/module and method declarations (including private
 
 | Source | Declarations / navigation |
 |---|---|
+| [app/javascript/dashboard/components-next/captain/pageComponents/overview/v2/ResolutionTrendCard.vue](../../../app/javascript/dashboard/components-next/captain/pageComponents/overview/v2/ResolutionTrendCard.vue) | File inventory; see source |
 | [app/javascript/dashboard/components-next/captain/pageComponents/overview/v2/UsageCard.vue](../../../app/javascript/dashboard/components-next/captain/pageComponents/overview/v2/UsageCard.vue) | File inventory; see source |
 | [app/javascript/dashboard/components-next/captain/pageComponents/response/CreateResponseDialog.vue](../../../app/javascript/dashboard/components-next/captain/pageComponents/response/CreateResponseDialog.vue) | File inventory; see source |
 | [app/javascript/dashboard/components-next/captain/pageComponents/response/FaqSuggestionReviewDialog.vue](../../../app/javascript/dashboard/components-next/captain/pageComponents/response/FaqSuggestionReviewDialog.vue) | File inventory; see source |
@@ -404,4 +405,3 @@ Ruby entries are lexical class/module and method declarations (including private
 | [app/javascript/dashboard/composables/useReportMetrics.js](../../../app/javascript/dashboard/composables/useReportMetrics.js) | File inventory; see source |
 | [app/javascript/dashboard/composables/useSlaStatus.js](../../../app/javascript/dashboard/composables/useSlaStatus.js) | File inventory; see source |
 | [app/javascript/dashboard/composables/useTransformKeys.js](../../../app/javascript/dashboard/composables/useTransformKeys.js) | File inventory; see source |
-| [app/javascript/dashboard/composables/useTranslations.js](../../../app/javascript/dashboard/composables/useTranslations.js) | File inventory; see source |

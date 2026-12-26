@@ -1,5 +1,5 @@
 <script setup>
-import { computed, reactive, ref, watch } from 'vue';
+import { computed, nextTick, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
 import { useDebounceFn } from '@vueuse/core';
@@ -22,6 +22,7 @@ import {
   BaseTableCell,
 } from 'dashboard/components-next/table';
 import Button from 'dashboard/components-next/button/Button.vue';
+import BookingConversationPicker from 'dashboard/components-next/Bookings/BookingConversationPicker.vue';
 import BookingDetailDialog from 'dashboard/components-next/Bookings/BookingDetailDialog.vue';
 import BookingFormDialog from 'dashboard/components-next/Bookings/BookingFormDialog.vue';
 import BookingStatusActions from 'dashboard/components-next/Bookings/BookingStatusActions.vue';
@@ -229,6 +230,16 @@ const fetchBookings = async () => {
 
 const formRef = ref(null);
 const detailRef = ref(null);
+const pickerRef = ref(null);
+// The conversation a booking added from this page is recorded in, chosen in the picker (#209).
+const newBookingConversationId = ref(null);
+
+// The form loads the fields of its conversation's agent when it opens, so it opens once it has the chosen one.
+const addBooking = async ({ conversationId, customerName }) => {
+  newBookingConversationId.value = conversationId;
+  await nextTick();
+  formRef.value.open({ customerName });
+};
 
 const replaceBooking = updated => {
   bookings.value = bookings.value.map(booking =>
@@ -245,10 +256,15 @@ const markConversationOpened = booking => {
 };
 const canReview = booking => openedVersions[booking.id] === booking.version;
 
-// A booking the user edited keeps what they read before, since they made the change themselves.
+// A booking the user edited keeps what they read before, since they made the change themselves. A new one may not
+// match the tab and filters, so the list loads again.
 const saveBooking = saved => {
   const current = bookings.value.find(booking => booking.id === saved.id);
-  if (current && canReview(current)) openedVersions[saved.id] = saved.version;
+  if (!current) {
+    fetchBookings();
+    return;
+  }
+  if (canReview(current)) openedVersions[saved.id] = saved.version;
   replaceBooking(saved);
 };
 
@@ -275,9 +291,18 @@ watch(
   <section class="flex flex-col w-full h-full overflow-y-auto bg-n-surface-1">
     <div class="flex flex-col w-full gap-6 px-6 py-10 mx-auto max-w-[71rem]">
       <header class="flex flex-col gap-2">
-        <h1 class="text-heading-1 text-n-slate-12">
-          {{ t('BOOKINGS.HEADER') }}
-        </h1>
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <h1 class="text-heading-1 text-n-slate-12">
+            {{ t('BOOKINGS.HEADER') }}
+          </h1>
+          <Button
+            v-if="isBookingsEnabled"
+            :label="t('BOOKINGS.FORM.ADD')"
+            icon="i-lucide-plus"
+            size="sm"
+            @click="pickerRef.open()"
+          />
+        </div>
         <p class="text-body-para text-n-slate-11">
           {{ t('BOOKINGS.DESCRIPTION') }}
         </p>
@@ -506,8 +531,10 @@ watch(
           :total-items="totalCount"
           :items-per-page="BOOKINGS_PER_PAGE"
         />
+        <BookingConversationPicker ref="pickerRef" @selected="addBooking" />
         <BookingFormDialog
           ref="formRef"
+          :conversation-id="newBookingConversationId"
           @saved="saveBooking"
           @stale="fetchBookings"
         />

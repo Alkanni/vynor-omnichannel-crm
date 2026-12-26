@@ -5,6 +5,7 @@ Ruby entries are lexical class/module and method declarations (including private
 
 | Source | Declarations / navigation |
 |---|---|
+| [app/javascript/dashboard/modules/search/components/SearchResultMessageItem.vue](../../../app/javascript/dashboard/modules/search/components/SearchResultMessageItem.vue) | File inventory; see source |
 | [app/javascript/dashboard/modules/search/components/SearchResultMessagesList.vue](../../../app/javascript/dashboard/modules/search/components/SearchResultMessagesList.vue) | File inventory; see source |
 | [app/javascript/dashboard/modules/search/components/SearchResultSection.vue](../../../app/javascript/dashboard/modules/search/components/SearchResultSection.vue) | File inventory; see source |
 | [app/javascript/dashboard/modules/search/components/SearchTabs.vue](../../../app/javascript/dashboard/modules/search/components/SearchTabs.vue) | File inventory; see source |
@@ -404,4 +405,3 @@ Ruby entries are lexical class/module and method declarations (including private
 | [app/javascript/dashboard/routes/dashboard/settings/profile/NotificationPreferences.vue](../../../app/javascript/dashboard/routes/dashboard/settings/profile/NotificationPreferences.vue) | File inventory; see source |
 | [app/javascript/dashboard/routes/dashboard/settings/profile/UserBasicDetails.vue](../../../app/javascript/dashboard/routes/dashboard/settings/profile/UserBasicDetails.vue) | File inventory; see source |
 | [app/javascript/dashboard/routes/dashboard/settings/profile/UserLanguageSelect.vue](../../../app/javascript/dashboard/routes/dashboard/settings/profile/UserLanguageSelect.vue) | File inventory; see source |
-| [app/javascript/dashboard/routes/dashboard/settings/profile/UserProfilePicture.vue](../../../app/javascript/dashboard/routes/dashboard/settings/profile/UserProfilePicture.vue) | File inventory; see source |

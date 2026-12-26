@@ -59,6 +59,19 @@
       "SAVE_ERROR": "Could not save the booking. Please check the fields and try again.",
       "FIELDS_ERROR": "Could not load the booking fields. Please try again."
     },
+    "PICKER": {
+      "DESCRIPTION": "Find the customer's contact, then choose the conversation the booking belongs to. The AI agent of its inbox sets the booking fields.",
+      "CONTACT": "Contact",
+      "SEARCH": "Search by name, phone number, or email",
+      "NO_CONTACTS": "No contacts match this search.",
+      "SEARCH_ERROR": "Could not search the contacts. Please try again.",
+      "CHANGE_CONTACT": "Change contact",
+      "CONVERSATIONS": "Conversation",
+      "CONVERSATION": "#{id} · {inbox}",
+      "NO_CONVERSATIONS": "This contact has no conversation you can open. Start a conversation with them first, then add the booking.",
+      "CONVERSATIONS_ERROR": "Could not load the contact's conversations. Please try again.",
+      "CONTINUE": "Continue"
+    },
     "CANCEL_DIALOG": {
       "OPEN": "Cancel booking",
       "TITLE": "Cancel this booking?",

@@ -179,7 +179,7 @@ export const prepareWhatsAppMessagePayload = ({
 };
 
 // API Calls
-const MIN_SEARCH_LENGTH = 2;
+export const MIN_SEARCH_LENGTH = 2;
 
 export const createContactSearcher = () => {
   let controller = null;
