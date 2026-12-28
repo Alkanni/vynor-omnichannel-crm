@@ -11,7 +11,7 @@ VERIFIED-SOURCE from controllers, policies and channel authentication. This is a
 | Customer / visitor | Send message, read permitted replies, submit booking details through chat, browse public help center | Widget website token/contact context; public inbox/contact identifiers; channel-specific provider authentication |
 | Agent | Read/reply to permitted conversations, notes, assignment actions, review permitted bookings | Account membership; ConversationPolicy; BookingPolicy feature check and scope |
 | Account administrator | Manage AI, knowledge, catalog, promotions and account configuration | AiAgentPolicy requires administrator; children authorize through their controllers; account scope retained |
-| Super admin | Installation configuration, global/account feature management, AI request diagnostics | Separate super-admin authentication/controllers; not an AccountUser role |
+| Super admin | Installation configuration, global/account feature management, AI request diagnostics | Separate super-admin sign-in and controllers: password, then an authenticator or backup code when 2FA is on ([sessions controller](../../app/controllers/super_admin/devise/sessions_controller.rb)), throttled per IP and per email in [Rack::Attack](../../config/initializers/rack_attack.rb); Devise password, registration and confirmation routes are skipped. Not an AccountUser role |
 | AgentBot / platform client | API work according to token and permitted account/inbox | AccessTokenAuthHelper, bot validation, platform app permissibles |
 | Channel provider / integration | Inbound events and delivery status; outbound delivery or hooks | Provider-specific signature/token checks; do not assume one shared webhook auth scheme |
 
