@@ -102,7 +102,17 @@ RSpec.describe 'Super Admin', type: :request do
 
       submit_password
       submit_code(super_admin.reload.current_otp)
+      expect(flash[:error]).to eq(I18n.t('super_admin.login.mfa_attempts_exhausted'))
       expect(signed_in?).to be(false)
+    end
+
+    it 'clears the failed attempts after a successful code' do
+      submit_password
+      4.times { submit_code('000000') }
+      submit_code(super_admin.reload.current_otp)
+
+      expect(response).to redirect_to(super_admin_root_path)
+      expect(Redis::Alfred.get(format(Redis::RedisKeys::SUPER_ADMIN_MFA_FAILED_ATTEMPTS, user_id: super_admin.id))).to be_nil
     end
 
     it 'does not sign in when the password changes during the challenge' do
@@ -118,6 +128,7 @@ RSpec.describe 'Super Admin', type: :request do
 
       travel 6.minutes do
         submit_code(super_admin.reload.current_otp)
+        expect(flash[:error]).to eq(I18n.t('super_admin.login.mfa_expired'))
         expect(signed_in?).to be(false)
       end
     end
