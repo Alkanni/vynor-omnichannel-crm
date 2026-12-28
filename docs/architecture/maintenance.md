@@ -23,7 +23,7 @@ Covered inputs: application code/assets (including locale files), lib, config, d
 
    Puppeteer supplies a browser; an existing compatible Chromium can instead be configured with `PUPPETEER_CONFIG=/absolute/path/config.json`. On sandboxed Linux/CI that file may need `{"args":["--no-sandbox"]}`. Do not add renderer packages to the application's package.json. An optional first argument to `render.mjs` selects an output directory for validation-only renders.
 
-4. A new table must be classified in `TABLE_GROUPS`/`table_group` in the generator in the same PR; otherwise `check` fails in both modes. Leave `generate`, `generated/` and `manifest.json` to the batch review PR. Update `.ai-context/index.yaml` provenance when editing its navigation documents.
+4. A new table must be classified in `TABLE_GROUPS`/`table_group` in the generator in the same PR; otherwise `check` fails in both modes. Leave `manifest.json` (the review receipts) to the batch review PR, and leave `generate` and `generated/` to it too unless the PR deletes or renames monitored source. Such a PR runs `python3 scripts/architecture/atlas.py generate` and commits the `generated/` changes, because the source inventories still link the old paths and a broken local link fails both modes; a broken link in an authored document is fixed by editing that document. Update `.ai-context/index.yaml` provenance when editing its navigation documents.
 5. After merge, re-check changed acceptance criteria on main, record CI/evidence in the issue and follow the project's close workflow (AGENTS.md §6).
 
 ## Batch review PR
