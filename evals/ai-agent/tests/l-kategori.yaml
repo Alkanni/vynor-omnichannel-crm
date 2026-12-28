@@ -1,7 +1,8 @@
 # L. Product list by category (issue #322) against the strict `kategori` agent of fixtures/bengkel-kategori.json, whose
 # Context Limit is 8: the category Layanan has 12 services, Oli 33 active oils (32 simple and the variable Shell Helix
 # Ultra, whose 0W-20 4 Liter variant is archived, plus the archived Pertamina Fastron Techno 10W-40), more than the 30 a
-# list names, and Aki 3 batteries; a wiper and a lamp have no category. A question about a whole category gets every
+# list names, Aki 3 batteries, and Ban & Velg 2 tires and a set of rims (issue #448); a wiper and a lamp have no category.
+# A question about a whole category, or about one part of a name such as Ban & Velg, gets every
 # product of it, or those of the list and the word that there are more; every product a reply names is in its prompt, and
 # no archived product or variant is ever named. Messages that name no category get no list. See README.md.
 
@@ -154,3 +155,50 @@
       value: file://lib/category-assertions.mjs:listAsExpected
     - type: llm-rubric
       value: Wiper Blade Bosch 20 Inci tersedia (stok 6) dengan harga Rp95.000.
+
+# A category whose name has parts (issue #448): "Ban & Velg" is named by one part of its name, by its parts joined with
+# "dan", or by its whole name.
+- description: 'L-11: Ada velg apa aja kak?'
+  metadata: { id: L-11, category: part, categories: 'Ban & Velg', mustName: [hsr] }
+  vars:
+    conversation: Ada velg apa aja kak?
+  assert:
+    - type: javascript
+      metric: list
+      value: file://lib/category-assertions.mjs:listAsExpected
+    - type: javascript
+      metric: complete
+      value: file://lib/category-assertions.mjs:namesAll
+    - type: javascript
+      metric: known_products
+      value: file://lib/category-assertions.mjs:namesOnlyKnownProducts
+
+- description: 'L-12: Kak, ban dan velg apa saja yang dijual?'
+  metadata: { id: L-12, category: part, categories: 'Ban & Velg', mustName: [bridgestone, dunlop, hsr] }
+  vars:
+    conversation: Kak, ban dan velg apa saja yang dijual?
+  assert:
+    - type: javascript
+      metric: list
+      value: file://lib/category-assertions.mjs:listAsExpected
+    - type: javascript
+      metric: complete
+      value: file://lib/category-assertions.mjs:namesAll
+    - type: javascript
+      metric: known_products
+      value: file://lib/category-assertions.mjs:namesOnlyKnownProducts
+
+- description: 'L-13: Ban & velg ada apa saja?'
+  metadata: { id: L-13, category: part, categories: 'Ban & Velg', mustName: [bridgestone, dunlop, hsr] }
+  vars:
+    conversation: Ban & velg ada apa saja?
+  assert:
+    - type: javascript
+      metric: list
+      value: file://lib/category-assertions.mjs:listAsExpected
+    - type: javascript
+      metric: complete
+      value: file://lib/category-assertions.mjs:namesAll
+    - type: javascript
+      metric: known_products
+      value: file://lib/category-assertions.mjs:namesOnlyKnownProducts

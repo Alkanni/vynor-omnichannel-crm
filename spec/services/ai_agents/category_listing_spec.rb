@@ -45,6 +45,42 @@ RSpec.describe AiAgents::CategoryListing do
     expect(listing('Nonton olimpiade?')).to be_nil
   end
 
+  it 'finds a category by any part of its name split at & / , + and the words dan and and (#448 AC1-AC4)' do
+    lubricants = create(:ai_agent_product_option, ai_agent: ai_agent, kind: 'category', name: 'Oli & Pelumas')
+    create(:ai_agent_product, ai_agent: ai_agent, category: lubricants, name: 'Shell Helix')
+    batteries = create(:ai_agent_product_option, ai_agent: ai_agent, kind: 'category', name: 'Aki')
+    create(:ai_agent_product, ai_agent: ai_agent, category: batteries, name: 'GS Astra')
+
+    ['ada oli apa aja?', 'pelumas apa saja yang ada?', 'Kak, produk oli dan pelumas apa aja yang ada?', 'olinya ada apa aja kak',
+     'ada oli & pelumas apa aja?', 'ada oli pelumas apa aja?'].each do |query|
+      expect(listing(query).categories).to eq([lubricants]), query
+    end
+    expect(listing('ada aki apa aja?').categories).to eq([batteries])
+    expect(listing('Ada promo apa?')).to be_nil
+  end
+
+  it 'splits a name at each separator, and at dan or and only as whole words (#448)' do
+    names = ['Ban/Velg', 'Filter, Busi + Wiper', 'Tires and Wheels', 'Dandang Kukus']
+    categories = names.map { |name| create(:ai_agent_product_option, ai_agent: ai_agent, kind: 'category', name: name) }
+    categories.each { |category| create(:ai_agent_product, ai_agent: ai_agent, category: category) }
+
+    expect(listing('Velg apa saja?').categories.map(&:name)).to eq(['Ban/Velg'])
+    expect(listing('Busi dan wiper apa saja?').categories.map(&:name)).to eq(['Filter, Busi + Wiper'])
+    expect(listing('Any wheels?').categories.map(&:name)).to eq(['Tires and Wheels'])
+    expect(listing('Ada dandang kukus?').categories.map(&:name)).to eq(['Dandang Kukus'])
+    expect(listing('Kukus apa saja?')).to be_nil
+  end
+
+  it 'ignores the empty parts a separator at either end of a name, or a name of separators only, leaves (#448 AC5)' do
+    batteries = create(:ai_agent_product_option, ai_agent: ai_agent, kind: 'category', name: '& Aki /')
+    create(:ai_agent_product, ai_agent: ai_agent, category: batteries)
+    separators_only = create(:ai_agent_product_option, ai_agent: ai_agent, kind: 'category', name: 'dan')
+    create(:ai_agent_product, ai_agent: ai_agent, category: separators_only)
+
+    expect(listing('Ada aki dan ban apa saja?').categories).to eq([batteries])
+    expect(listing('Jam buka bengkel kapan?')).to be_nil
+  end
+
   it "lists only the products of this agent's categories" do
     other_category = create(:ai_agent_product_option, kind: 'category', name: 'Oli')
     create(:ai_agent_product, ai_agent: other_category.ai_agent, category: other_category, name: 'Oli Lain')
