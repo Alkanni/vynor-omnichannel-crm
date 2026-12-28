@@ -85,10 +85,10 @@
         "runtime.md",
         "maintenance.md"
       ],
-      "review_note": "#424 after merging main f701f1143c (#425) into the branch, reviewed at merge commit b71cf58071 (committed source), re-recorded over both runtime changes. (1) #424: scripts/architecture/atlas.py check now warns (::warning::, exit 0) on Source drift, Generated output stale and Obsolete generated output, while --strict fails on them; group set, provenance, domain documents, local links, diagram inventory/renders, .ai-context index and unclassified tables still fail both modes. .github/workflows/architecture.yml runs --strict only for a pull_request whose diff against the base changes docs/architecture/manifest.json. maintenance.md and README.md describe per-batch receipts. (2) #425 Gemfile.lock bumps puma 7.2.3 -> 7.2.5, bootsnap 1.16.0 -> 1.27.1, rdoc 8.0.0 -> 8.2.0 and dev/test-only simplecov 0.22.0 -> 1.4.0 and tidewave 0.2.0 -> 0.9.2, dropping their unused transitive gems; processes, Puma config, queues and the deploy kit are unchanged. runtime.md does not describe the atlas workflow or gem versions and stays valid; generate produced no inventory change; no diagram change.",
-      "reviewed_commit": "b71cf580716274a8ea0da1d626887fc1ebf26619",
+      "review_note": "#424 after merging main f701f1143c (#425), reviewed at 371ca20efc (committed source), re-recorded over both runtime changes. (1) #424: scripts/architecture/atlas.py check now warns (::warning::, exit 0) on Source drift, Generated output stale and Obsolete generated output, while --strict fails on them; group set, provenance, domain documents, local links, diagram inventory/renders, .ai-context index and unclassified tables still fail both modes. .github/workflows/architecture.yml runs --strict only for a pull_request whose diff against the base changes docs/architecture/manifest.json, and logs which mode runs. maintenance.md and README.md describe per-batch receipts. (2) #425 Gemfile.lock bumps puma 7.2.3 -> 7.2.5, bootsnap 1.16.0 -> 1.27.1, rdoc 8.0.0 -> 8.2.0 and dev/test-only simplecov 0.22.0 -> 1.4.0 and tidewave 0.2.0 -> 0.9.2, dropping their unused transitive gems; processes, Puma config, queues and the deploy kit are unchanged. runtime.md does not describe the atlas workflow or gem versions and stays valid; generate produced no inventory change; no diagram change.",
+      "reviewed_commit": "371ca20efc70562d43a969b751a0f75a76ba958e",
       "source_count": 426,
-      "source_sha256": "ddcabcb54860ac8ced7e4c0d549fb4fa169faffaae6e564c3be359600cdb882a"
+      "source_sha256": "b48740ae6266d67733be4c95475c87471d22f5a371ea38a5dccd77e0ce00e82d"
     }
   },
   "version": 1
