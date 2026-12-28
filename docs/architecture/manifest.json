@@ -85,10 +85,10 @@
         "runtime.md",
         "maintenance.md"
       ],
-      "review_note": "#423 (reviewed at b6a95a7361, committed source): .github/workflows/project-status.yml and auto-assign-pr.yml now run on ubuntu-latest (fork-PR guards kept; project-status checks out .github/scripts at the workspace root instead of a subdirectory). security_audit.yml gains report-failure (needs bundle-audit and pnpm-audit, if failure(), issues: write): it comments on the open bug issue titled \"fix(deps): Security audit harian gagal\" or creates it, then adds a new issue to project 1 at 01 Backlog with PROJECT_TOKEN and .github/scripts/project-status.sh. Twelve upstream workflows that never ran in the fork are deleted (deploy_check, lock, stale, nightly_installer, ghsa-linear-sync, publish_ee_docker, publish_foss_docker, publish_codespace_image, size-limit, logging_percentage_check, test_docker_build, frontend-fe); none was a required check. runtime.md CI paragraph updated for the audit issue and hosted runners; README.md and maintenance.md stay valid; generate refreshed source-runtime.md and coverage.md; no diagram change.",
-      "reviewed_commit": "b6a95a73614f7e4fd8f368f0d5161df8c1b43efe",
+      "review_note": "#436 batch review (committed source at 272fdf0b4e): the only runtime source change since the #423 receipt (b6a95a7361) is .github/PULL_REQUEST_TEMPLATE.md from #434; its \"Batch review PR only\" checkbox now says PRs that delete or rename monitored source run generate and commit generated/. maintenance.md step 4 (updated in #434) and AGENTS.md Architecture Documentation Maintenance already state the same rule. README.md (receipts per batch) and runtime.md (CI, deployment, jobs; no PR template or atlas procedure claims) stay valid; generate produced no changes; no diagram change.",
+      "reviewed_commit": "272fdf0b4ef31a39a67b378fe2638719be49fd56",
       "source_count": 414,
-      "source_sha256": "0b336c021f717a09c0a7d265c4ea6de38af668826328970b3d2d8bcbabd236dd"
+      "source_sha256": "b9f8ab28f0eb6786061e24b899aeb111efec82bef0d3788d8445cd8acde5db37"
     }
   },
   "version": 1
