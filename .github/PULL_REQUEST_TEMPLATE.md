@@ -27,7 +27,7 @@ Refs #
 
 - [ ] Reviewed affected system-map domains (`docs/architecture/README.md`) and ran `python3 scripts/architecture/atlas.py check`.
 - [ ] Updated prose/diagrams when behavior or architecture changed (rendered and inspected changed diagrams), or stated here why the mapping is unchanged.
-- [ ] Batch review PR only: regenerated inventory, recorded the review receipts, and `python3 scripts/architecture/atlas.py check --strict` passes. Other PRs leave `generate` and receipts to the batch.
+- [ ] Batch review PR only: regenerated inventory, recorded the review receipts, and `python3 scripts/architecture/atlas.py check --strict` passes. Other PRs leave receipts to the batch, and `generate` too unless they delete or rename monitored source (then they run `generate` and commit `generated/`).
 
 ## Risks/Limitations & Rollback
 
