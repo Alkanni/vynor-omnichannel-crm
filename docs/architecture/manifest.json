@@ -85,10 +85,10 @@
         "runtime.md",
         "maintenance.md"
       ],
-      "review_note": "#422 (uncommitted working tree on 023b2f5644): reviewed deploy/vynor/RUNBOOK.md release checklist step 8 \"Record\": the deploy note now goes to the pinned deploy log issue #427, naming every included issue as #<n>, instead of a note per issue. Process wording only; the upgrade, backup, check and rollback steps and the deploy kit are unchanged, so runtime.md (which links the release checklist), README.md and maintenance.md stay valid; no diagram change.",
-      "reviewed_commit": "023b2f564461b6acb6840857baec13ad55aa85e4",
+      "review_note": "#425 merge of main c891d07204 into fix/425-ruby-advisories: re-recorded over both runtime changes. (1) #425 Gemfile.lock bumps puma 7.2.3 -> 7.2.5 (patch, security only), bootsnap 1.16.0 -> 1.27.1 (same config/boot.rb setup), rdoc 8.0.0 -> 8.2.0 (irb dependency), and dev/test-only simplecov 0.22.0 -> 1.4.0 and tidewave 0.2.0 -> 0.9.2, dropping their unused transitive gems (fast-mcp, dry-*, docile, simplecov-html). (2) #422 deploy/vynor/RUNBOOK.md release checklist step 8 \"Record\" now writes the deploy note to the pinned deploy log issue #427 (process wording only). Web and Sidekiq processes, Puma config, queues, workflows, the deploy kit and the upgrade/backup/rollback steps are unchanged, so README.md, runtime.md and maintenance.md stay valid; no diagram change.",
+      "reviewed_commit": "0e6ec28cc5c81db87a6c0d7af39da5a1d7815a70",
       "source_count": 426,
-      "source_sha256": "037d6a1ba2f83edaf0fcafb419a3ee5070743b185617bcaa5e77a43e4c546d4b"
+      "source_sha256": "67b6c3d2b2822cd403a8cf4c3121ebadd0b51d8f32a062312ac1bc9d35fe6711"
     }
   },
   "version": 1
