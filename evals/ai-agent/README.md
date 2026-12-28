@@ -52,8 +52,8 @@ judge calls.
 | `promptfooconfig.variants.yaml`, `tests/v-variants.yaml` | Variable products eval: 10 cases (ambiguous, named variant, follow-up, simple control) on the `varian` agent, whether a reply asks for or names the variants when the customer did not say which one and never mixes the price, stock, or bonus of one variant with another (issue #237) |
 | `fixtures/bengkel-varian.json` | The strict car workshop agent without web search, with two variable products (oil with three variants of their own price, stock, and bonus, one Contact for Price, one out of stock; brake pads front and rear) and a simple product |
 | `promptfooconfig.katalog.yaml`, `tests/k-katalog.yaml` | Product catalog eval: 15 cases on the `katalog` agent covering pricing, stock, variants, and promotions linked to active or archived products (issues #242 and #286) |
-| `promptfooconfig.kategori.yaml`, `tests/l-kategori.yaml`, `lib/category-assertions.mjs` | Product list by category eval: 10 cases (complete, truncated, two categories, a product question naming its category, controls) on the `kategori` agent, with deterministic assertions over the list in the prompt, the citation of a strict reply, the products it names, and archived products (issue #322, see below) |
-| `fixtures/bengkel-kategori.json` | The strict car workshop agent without web search and Context Limit 8, with the categories Layanan (12 services), Oli (32 simple oils, a variable oil with an archived variant, and an archived oil, so more than the 30 products a list names), and Aki (3 batteries), and two products without a category |
+| `promptfooconfig.kategori.yaml`, `tests/l-kategori.yaml`, `lib/category-assertions.mjs` | Product list by category eval: 13 cases (complete, truncated, two categories, a product question naming its category, controls, and since issue #448 a category named by a part of its name) on the `kategori` agent, with deterministic assertions over the list in the prompt, the citation of a strict reply, the products it names, and archived products (issue #322, see below) |
+| `fixtures/bengkel-kategori.json` | The strict car workshop agent without web search and Context Limit 8, with the categories Layanan (12 services), Oli (32 simple oils, a variable oil with an archived variant, and an archived oil, so more than the 30 products a list names), Aki (3 batteries), and Ban & Velg (2 tires and a set of rims, for the name parts of issue #448), and two products without a category |
 | `fixtures/bengkel-katalog.json` | The strict car workshop agent without web search, with a simple product for each price type, price units, stock 0 and not recorded, a variable product with distinct variant data, and promotions linked to an active battery and an archived clutch kit |
 | `promo-report.mjs` | Markdown summary of the promotion eval: the gate of issue #215 per agent, with the blocked rate against runs of main, and the failing cases |
 | `promo_probe.rb` | Live probe of the session limits of promotions through an API inbox on a clone (rails runner; see below) |
@@ -398,6 +398,10 @@ npx promptfoo@0.124.1 eval -c promptfooconfig.kategori.yaml --no-cache -o output
 - The gate of issue #322 is every case passing. On a clone of vynor-ce (keyword mode, `cx/gpt-6-luna`) it was 10/10 in
   two runs (2026-12-17), against 4/10 on main 5de5e4b (only L-07 and the controls). On the turns that name a category, the
   reply model read 2534 input tokens on average, 492 more than on main (2042); the other turns stayed at 1904.
+- Issue #448 matches a category name by parts, split at `&`, `/`, a comma, `+`, and the words "dan" and "and". L-11 to
+  L-13 name `Ban & Velg` by one part, by both parts joined with "dan", and by the whole name. On a clone of vynor-ce
+  (keyword mode, `cx/gpt-6-luna`, image `main-c34207a`) the change passed 13/13 in two runs (2026-12-28), and main
+  passed 11/13: L-11 and L-12 got no list, while L-13 and the ten cases of #322 passed on both.
 
 ## Multi-chunk context eval
 

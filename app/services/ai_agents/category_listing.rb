@@ -2,8 +2,10 @@
 # so a question about a whole category ("ada layanan apa saja?") gets every active product of it, not only those that
 # happen to rank within the Context Limit of the knowledge search (see AiAgents::KnowledgeRetriever).
 #
-# A category is named when the words of its whole name appear in the message in that order, whatever their case, with the
-# word forms of keyword search ("olinya" names "Oli", see AiAgent::KnowledgeChunk::TEXT_SEARCH_CONFIG); no model is asked.
+# A category is named when the words of one part of its name appear in the message in that order, whatever their case,
+# with the word forms of keyword search ("olinya" names "Oli", see AiAgent::KnowledgeChunk::TEXT_SEARCH_CONFIG); no model is
+# asked. A name is split into parts at NAME_SEPARATORS (#448), so "Oli & Pelumas" is named by "oli", by "pelumas", or by
+# both, while a name without them, such as "Suku Cadang", is one part named only by its whole words in that order.
 # A category without an effectively active product gets no list.
 #
 # The list is rendered from the products as they are now, like the product hits of the search, so a new product, a renamed
@@ -20,8 +22,13 @@ class AiAgents::CategoryListing
     category has, name its products from the list. When the list says that more products are not listed, say that there
     are more and offer to narrow the choice down, and never name a product that is not in the knowledge.
   TEXT
-  NAMED = "to_tsvector('#{AiAgent::KnowledgeChunk::TEXT_SEARCH_CONFIG}', :query) @@ " \
-          "phraseto_tsquery('#{AiAgent::KnowledgeChunk::TEXT_SEARCH_CONFIG}', name)".freeze
+  # A PostgreSQL regular expression, matched regardless of case: &, /, a comma, +, and the whole words "dan" and "and"
+  # (\m and \M are word boundaries), with the spaces around them. The empty parts a separator leaves at either end of a
+  # name, or a name of separators only, name no category.
+  NAME_SEPARATORS = '\s*(?:[&/,+]|\m(?:dan|and)\M)\s*'.freeze
+  NAMED = "EXISTS (SELECT 1 FROM regexp_split_to_table(name, :separators, 'i') AS part WHERE part <> '' AND " \
+          "to_tsvector('#{AiAgent::KnowledgeChunk::TEXT_SEARCH_CONFIG}', :query) @@ " \
+          "phraseto_tsquery('#{AiAgent::KnowledgeChunk::TEXT_SEARCH_CONFIG}', part))".freeze
 
   # categories: the AiAgent::ProductOption categories the list has. chunk: an unsaved knowledge chunk with its text.
   Result = Data.define(:categories, :chunk)
@@ -49,7 +56,8 @@ class AiAgents::CategoryListing
   private
 
   def named_categories
-    @named_categories ||= ai_agent.product_options.where(kind: 'category').where(NAMED, query: query).order(:name, :id).to_a
+    @named_categories ||= ai_agent.product_options.where(kind: 'category').where(NAMED, query: query, separators: NAME_SEPARATORS)
+                                  .order(:name, :id).to_a
   end
 
   # Variants have no category of their own: they belong to the category of their variable product.
