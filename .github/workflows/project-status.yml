@@ -11,16 +11,14 @@ permissions:
 
 jobs:
   approved-and-merged:
-    # Self-hosted runner: skip fork PRs (they get no secrets anyway)
+    # Skip fork PRs: they get no secrets
     if: github.event.pull_request.merged && github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: self-hosted
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      # The workspace root holds root-owned files from container CI jobs, so check out into a subdirectory
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.pull_request.merge_commit_sha }}
-          path: project-status
           sparse-checkout: .github/scripts
 
       - name: Move referenced issues to 07
@@ -39,5 +37,5 @@ jobs:
             exit 0
           fi
           for issue in $issues; do
-            project-status/.github/scripts/project-status.sh --forward "$issue" 07
+            .github/scripts/project-status.sh --forward "$issue" 07
           done
