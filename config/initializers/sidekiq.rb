@@ -29,6 +29,20 @@ Sidekiq.configure_server do |config|
     chain.add ChatwootDequeuedLogger if ActiveModel::Type::Boolean.new.cast(ENV.fetch('ENABLE_SIDEKIQ_DEQUEUE_LOGGER', false))
   end
 
+  # Sidekiq's default error handler logs the whole failed job, arguments included, and those carry message payloads,
+  # contact data, pubsub tokens and Devise email tokens (see config.active_job.log_arguments). Log the job without them.
+  config.error_handlers.delete(Sidekiq::Config::ERROR_HANDLER)
+  config.error_handlers << lambda do |error, context, sidekiq_config|
+    details = context.except(:job, :jobstr)
+    if context[:job]
+      details[:job] = context[:job].slice('wrapped', 'class', 'queue', 'jid', 'retry_count')
+                                   .merge('job_id' => context[:job].dig('args', 0, 'job_id'))
+    end
+    sidekiq_config.logger.warn(Sidekiq.dump_json(details)) unless details.empty?
+    sidekiq_config.logger.warn("#{error.class.name}: #{error.message}")
+    sidekiq_config.logger.warn(sidekiq_config[:backtrace_cleaner].call(error.backtrace).join("\n")) if error.backtrace
+  end
+
   # skip the default start stop logging
   if Rails.env.production?
     config.logger.formatter = Sidekiq::Logger::Formatters::JSON.new
