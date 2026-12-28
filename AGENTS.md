@@ -104,7 +104,7 @@ For a fast-lane issue (see Kanban), the owner gives the READY approval together 
   - Owner prerequisites (§1) gate the start as well: begin only when each one is available, or when the owner chose to split the work into a "code ready" part, verifiable without them, and a separate "activated" issue or acceptance criterion that waits for them.
 - Fast lane: an issue skips the separate Ready approval only when its whole diff fits one of these criteria:
   - Advisory: a dependency update for a published advisory (GHSA or CVE) that changes only dependency versions in `Gemfile`, `Gemfile.lock`, `package.json`, or `pnpm-lock.yaml`.
-  - Docs: documentation only, in Markdown files or `.ai-context/` (including `index.yaml`), outside `AGENTS.md` (and its `CLAUDE.md` symlink), `.claude/`, and `.github/`, which define the workflow and CI.
+  - Docs: documentation only, in Markdown files, `.ai-context/` (including `index.yaml`), or `docs/architecture/` (including `manifest.json`, `generated/`, and `diagrams/`), outside `AGENTS.md` (and its `CLAUDE.md` symlink), `.claude/`, and `.github/`, which define the workflow and CI.
   - Tests: a spec or flaky-test fix that changes only files under `spec/`, `*.spec.js` files, or fixtures in `spec/` or `specs/` folders under `app/javascript/`.
 
   The diff never touches schema, auth/authorization, infrastructure, secrets, or other application code. The issue is still created and triaged (`02`); the agent then names the criterion in an issue comment and moves the item to `03` itself. The PR's Review Notes start with `Fast lane: <criterion>`, and the owner approves the scope by reviewing and merging the PR. Merging stays with the owner; the issue is closed as §6 describes. If the diff goes beyond the criterion at any point, the item leaves the fast lane: move it back to `02 Triage & Analysis` and wait for the Ready gate.
@@ -183,10 +183,9 @@ Before starting, check for an existing issue, its Kanban status, branch, commits
 ## Architecture Documentation Maintenance
 
 - The current system map starts at `docs/architecture/README.md`; `.ai-context/` provides navigation into it.
-- For every source change, run `python3 scripts/architecture/atlas.py check` and review the affected domains. Update prose/diagrams when semantics change; otherwise record why the mapping remains valid.
-- Regenerate mechanical inventories with `python3 scripts/architecture/atlas.py generate`, render/inspect changed diagrams, and record a source review with `atlas.py review --group <group> --note <evidence>` only after reviewing the code. Never automatically refresh review receipts to silence CI.
-- Commit the source, mapping updates, generated outputs, rendered diagrams and review receipt together. Follow `docs/architecture/maintenance.md` and the PR documentation checklist.
-- `Architecture documentation` CI checks freshness and rendering; it does not prove semantic correctness or production behavior. Keep unsupported runtime claims UNKNOWN. Owner review remains required.
+- Review receipts are recorded per batch. A source-changing PR runs `python3 scripts/architecture/atlas.py check` and reviews the affected domains. When behavior or architecture changes, it updates prose, diagrams (rendered and inspected), glossary or ADR in the same PR. It does not run `generate` or record review receipts; `check` reports the groups it leaves behind (source drift, stale generated inventory) as warnings.
+- A batch review PR brings the atlas back to clean. It reviews each pending group's source changes since that group's last receipt, updates the maps the review shows are out of date, runs `python3 scripts/architecture/atlas.py generate`, records `atlas.py review --group <group> --note <evidence>` only after reviewing the code, and passes `python3 scripts/architecture/atlas.py check --strict`. Open one when an epic closes, at least weekly while `check` lists pending groups, or whenever the owner asks. Never refresh review receipts automatically to silence CI.
+- `Architecture documentation` CI runs `check` on pull requests and pushes to `main`, and `check --strict` on a pull request that changes `docs/architecture/manifest.json`. Broken local links, missing documents, invalid provenance and stale diagram renders fail both modes. It does not prove semantic correctness or production behavior. Keep unsupported runtime claims UNKNOWN. Owner review remains required. Follow `docs/architecture/maintenance.md` and the PR documentation checklist.
 
 ## Codex Worktree Workflow
 
