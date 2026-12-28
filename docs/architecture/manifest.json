@@ -85,10 +85,10 @@
         "runtime.md",
         "maintenance.md"
       ],
-      "review_note": "#424 after merging main f701f1143c (#425), reviewed at 371ca20efc (committed source), re-recorded over both runtime changes. (1) #424: scripts/architecture/atlas.py check now warns (::warning::, exit 0) on Source drift, Generated output stale and Obsolete generated output, while --strict fails on them; group set, provenance, domain documents, local links, diagram inventory/renders, .ai-context index and unclassified tables still fail both modes. .github/workflows/architecture.yml runs --strict only for a pull_request whose diff against the base changes docs/architecture/manifest.json, and logs which mode runs. maintenance.md and README.md describe per-batch receipts. (2) #425 Gemfile.lock bumps puma 7.2.3 -> 7.2.5, bootsnap 1.16.0 -> 1.27.1, rdoc 8.0.0 -> 8.2.0 and dev/test-only simplecov 0.22.0 -> 1.4.0 and tidewave 0.2.0 -> 0.9.2, dropping their unused transitive gems; processes, Puma config, queues and the deploy kit are unchanged. runtime.md does not describe the atlas workflow or gem versions and stays valid; generate produced no inventory change; no diagram change.",
-      "reviewed_commit": "371ca20efc70562d43a969b751a0f75a76ba958e",
-      "source_count": 426,
-      "source_sha256": "b48740ae6266d67733be4c95475c87471d22f5a371ea38a5dccd77e0ce00e82d"
+      "review_note": "#423 (reviewed at b6a95a7361, committed source): .github/workflows/project-status.yml and auto-assign-pr.yml now run on ubuntu-latest (fork-PR guards kept; project-status checks out .github/scripts at the workspace root instead of a subdirectory). security_audit.yml gains report-failure (needs bundle-audit and pnpm-audit, if failure(), issues: write): it comments on the open bug issue titled \"fix(deps): Security audit harian gagal\" or creates it, then adds a new issue to project 1 at 01 Backlog with PROJECT_TOKEN and .github/scripts/project-status.sh. Twelve upstream workflows that never ran in the fork are deleted (deploy_check, lock, stale, nightly_installer, ghsa-linear-sync, publish_ee_docker, publish_foss_docker, publish_codespace_image, size-limit, logging_percentage_check, test_docker_build, frontend-fe); none was a required check. runtime.md CI paragraph updated for the audit issue and hosted runners; README.md and maintenance.md stay valid; generate refreshed source-runtime.md and coverage.md; no diagram change.",
+      "reviewed_commit": "b6a95a73614f7e4fd8f368f0d5161df8c1b43efe",
+      "source_count": 414,
+      "source_sha256": "0b336c021f717a09c0a7d265c4ea6de38af668826328970b3d2d8bcbabd236dd"
     }
   },
   "version": 1
