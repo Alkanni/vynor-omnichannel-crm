@@ -70,6 +70,11 @@ module Chatwoot
     # Disable PDF/video preview generation as we don't use them
     config.active_storage.previewers = []
 
+    # Job arguments carry message payloads, contact data, realtime pubsub tokens and Devise email tokens, so the
+    # enqueue and perform log lines name the job and its id only. Set on ActiveJob::Base, so it also covers framework
+    # jobs such as ActionMailer::MailDeliveryJob.
+    config.active_job.log_arguments = false
+
     # Active Record Encryption configuration
     # Required for MFA/2FA features - skip if not using encryption
     if ENV['ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY'].present?
