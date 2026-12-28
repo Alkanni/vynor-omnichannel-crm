@@ -14,7 +14,7 @@
         "docs/architecture/README.md",
         "docs/architecture/manifest.json"
       ],
-      "last_analyzed_commit": "858f5e7ff354b937eb0ceebc90267c3280cd5f91",
+      "last_analyzed_commit": "3a14fa475114db8d5cb0a7a438557a1e0c70c410",
       "verification": "VERIFIED-SOURCE navigation; see atlas for claim-level boundaries"
     },
     {
@@ -234,7 +234,7 @@
         "docs/architecture/maintenance.md",
         "docs/architecture/manifest.json"
       ],
-      "last_analyzed_commit": "858f5e7ff354b937eb0ceebc90267c3280cd5f91",
+      "last_analyzed_commit": "3a14fa475114db8d5cb0a7a438557a1e0c70c410",
       "verification": "VERIFIED-SOURCE navigation; see atlas for claim-level boundaries"
     }
   ]
