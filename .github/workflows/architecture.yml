@@ -31,8 +31,10 @@ jobs:
           BASE_REF: ${{ github.base_ref }}
         run: |
           if [ "$GITHUB_EVENT_NAME" = pull_request ] && git diff --name-only "origin/$BASE_REF...HEAD" | grep -qx docs/architecture/manifest.json; then
+            echo 'Batch review PR (changes docs/architecture/manifest.json): strict check'
             python3 scripts/architecture/atlas.py check --strict
           else
+            echo 'Default check: source drift and stale inventory are warnings'
             python3 scripts/architecture/atlas.py check
           fi
       - uses: actions/setup-node@v4
