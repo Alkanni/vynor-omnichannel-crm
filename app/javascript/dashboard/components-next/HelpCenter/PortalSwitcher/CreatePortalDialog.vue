@@ -9,6 +9,7 @@ import { useVuelidate } from '@vuelidate/core';
 import { required, minLength, helpers } from '@vuelidate/validators';
 import { buildPortalURL } from 'dashboard/helper/portalHelper';
 import { isValidSlug } from 'shared/helpers/Validators';
+import { useBranding } from 'shared/composables/useBranding';
 
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import Input from 'dashboard/components-next/input/Input.vue';
@@ -16,6 +17,7 @@ import Input from 'dashboard/components-next/input/Input.vue';
 const emit = defineEmits(['create']);
 
 const { t } = useI18n();
+const { replaceInstallationName } = useBranding();
 const store = useStore();
 
 const dialogRef = ref(null);
@@ -135,7 +137,11 @@ defineExpose({ dialogRef });
         id="portal-name"
         v-model="state.name"
         type="text"
-        :placeholder="t('HELP_CENTER.CREATE_PORTAL_DIALOG.NAME.PLACEHOLDER')"
+        :placeholder="
+          replaceInstallationName(
+            t('HELP_CENTER.CREATE_PORTAL_DIALOG.NAME.PLACEHOLDER')
+          )
+        "
         :label="t('HELP_CENTER.CREATE_PORTAL_DIALOG.NAME.LABEL')"
         :message-type="nameError ? 'error' : 'info'"
         :message="

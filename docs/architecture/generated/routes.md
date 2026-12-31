@@ -581,48 +581,49 @@ Static Rails route DSL inventory; nesting is preserved. This is not expanded `ra
  636:   get '.well-known/microsoft-identity-association.json' => 'microsoft#identity_association'
  640:   require 'sidekiq/web'
  641:   require 'sidekiq/cron/web'
- 643:   devise_for :super_admins, path: 'super_admin', controllers: { sessions: 'super_admin/devise/sessions' }
- 644:   devise_scope :super_admin do
- 645:     get 'super_admin/logout', to: 'super_admin/devise/sessions#destroy'
- 646:     namespace :super_admin do
- 647:       root to: 'dashboard#index'
- 649:       resource :app_config, only: [:show, :create]
- 650:       resource :push_diagnostics, only: [:show, :create] do
- 651:         post :destroy_subscriptions, on: :collection
- 652:       end
- 655:       resources :accounts, only: [:index, :new, :create, :show, :edit, :update, :destroy] do
- 656:         post :seed, on: :member
- 657:         post :reset_cache, on: :member
- 658:       end
- 659:       resources :users, only: [:index, :new, :create, :show, :edit, :update, :destroy] do
- 660:         delete :avatar, on: :member, action: :destroy_avatar
- 661:         post :resend_confirmation, on: :member
- 662:       end
- 664:       resources :access_tokens, only: [:index, :show]
- 665:       resources :installation_configs, only: [:index, :new, :create, :show, :edit, :update]
- 666:       resources :agent_bots, only: [:index, :new, :create, :show, :edit, :update, :destroy] do
- 667:         delete :avatar, on: :member, action: :destroy_avatar
- 668:       end
- 669:       resources :platform_apps, only: [:index, :new, :create, :show, :edit, :update, :destroy]
- 670:       resources :platform_banners
- 671:       resource :instance_status, only: [:show]
- 672:       resources :ai_request_logs, only: [:index, :show]
- 674:       resources :account_features, only: [:update], param: :name
- 675:       resource :settings, only: [:show] do
- 676:         get :refresh, on: :collection
- 677:       end
- 680:       resources :account_users, only: [:new, :create, :show, :destroy]
- 681:     end
- 682:     authenticated :super_admin do
- 683:       mount Sidekiq::Web => '/monitoring/sidekiq'
- 684:     end
- 685:   end
- 687:   namespace :installation do
- 688:     get 'onboarding', to: 'onboarding#index'
- 689:     post 'onboarding', to: 'onboarding#create'
- 690:   end
- 694:   get '/swagger/*path', to: 'swagger#respond'
- 695:   get '/swagger', to: 'swagger#respond'
- 699:   resources :widget_tests, only: [:index] unless Rails.env.production?
- 700: end
+ 643:   devise_for :super_admins, path: 'super_admin', controllers: { sessions: 'super_admin/devise/sessions' },
+ 644:                             skip: [:passwords, :registrations, :confirmations]
+ 645:   devise_scope :super_admin do
+ 646:     get 'super_admin/logout', to: 'super_admin/devise/sessions#destroy'
+ 647:     namespace :super_admin do
+ 648:       root to: 'dashboard#index'
+ 650:       resource :app_config, only: [:show, :create]
+ 651:       resource :push_diagnostics, only: [:show, :create] do
+ 652:         post :destroy_subscriptions, on: :collection
+ 653:       end
+ 656:       resources :accounts, only: [:index, :new, :create, :show, :edit, :update, :destroy] do
+ 657:         post :seed, on: :member
+ 658:         post :reset_cache, on: :member
+ 659:       end
+ 660:       resources :users, only: [:index, :new, :create, :show, :edit, :update, :destroy] do
+ 661:         delete :avatar, on: :member, action: :destroy_avatar
+ 662:         post :resend_confirmation, on: :member
+ 663:       end
+ 665:       resources :access_tokens, only: [:index, :show]
+ 666:       resources :installation_configs, only: [:index, :new, :create, :show, :edit, :update]
+ 667:       resources :agent_bots, only: [:index, :new, :create, :show, :edit, :update, :destroy] do
+ 668:         delete :avatar, on: :member, action: :destroy_avatar
+ 669:       end
+ 670:       resources :platform_apps, only: [:index, :new, :create, :show, :edit, :update, :destroy]
+ 671:       resources :platform_banners
+ 672:       resource :instance_status, only: [:show]
+ 673:       resources :ai_request_logs, only: [:index, :show]
+ 675:       resources :account_features, only: [:update], param: :name
+ 676:       resource :settings, only: [:show] do
+ 677:         get :refresh, on: :collection
+ 678:       end
+ 681:       resources :account_users, only: [:new, :create, :show, :destroy]
+ 682:     end
+ 683:     authenticated :super_admin do
+ 684:       mount Sidekiq::Web => '/monitoring/sidekiq'
+ 685:     end
+ 686:   end
+ 688:   namespace :installation do
+ 689:     get 'onboarding', to: 'onboarding#index'
+ 690:     post 'onboarding', to: 'onboarding#create'
+ 691:   end
+ 695:   get '/swagger/*path', to: 'swagger#respond'
+ 696:   get '/swagger', to: 'swagger#respond'
+ 700:   resources :widget_tests, only: [:index] unless Rails.env.production?
+ 701: end
 ```

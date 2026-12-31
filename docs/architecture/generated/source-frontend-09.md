@@ -5,8 +5,6 @@ Ruby entries are lexical class/module and method declarations (including private
 
 | Source | Declarations / navigation |
 |---|---|
-| [app/javascript/dashboard/i18n/locale/tr/generalSettings.json](../../../app/javascript/dashboard/i18n/locale/tr/generalSettings.json) | File inventory; see source |
-| [app/javascript/dashboard/i18n/locale/tr/helpCenter.json](../../../app/javascript/dashboard/i18n/locale/tr/helpCenter.json) | File inventory; see source |
 | [app/javascript/dashboard/i18n/locale/tr/inbox.json](../../../app/javascript/dashboard/i18n/locale/tr/inbox.json) | File inventory; see source |
 | [app/javascript/dashboard/i18n/locale/tr/inboxMgmt.json](../../../app/javascript/dashboard/i18n/locale/tr/inboxMgmt.json) | File inventory; see source |
 | [app/javascript/dashboard/i18n/locale/tr/index.js](../../../app/javascript/dashboard/i18n/locale/tr/index.js) | File inventory; see source |
@@ -405,3 +403,5 @@ Ruby entries are lexical class/module and method declarations (including private
 | [app/javascript/dashboard/modules/search/components/SearchResultContactsList.vue](../../../app/javascript/dashboard/modules/search/components/SearchResultContactsList.vue) | File inventory; see source |
 | [app/javascript/dashboard/modules/search/components/SearchResultConversationItem.vue](../../../app/javascript/dashboard/modules/search/components/SearchResultConversationItem.vue) | File inventory; see source |
 | [app/javascript/dashboard/modules/search/components/SearchResultConversationsList.vue](../../../app/javascript/dashboard/modules/search/components/SearchResultConversationsList.vue) | File inventory; see source |
+| [app/javascript/dashboard/modules/search/components/SearchResultMessageItem.vue](../../../app/javascript/dashboard/modules/search/components/SearchResultMessageItem.vue) | File inventory; see source |
+| [app/javascript/dashboard/modules/search/components/SearchResultMessagesList.vue](../../../app/javascript/dashboard/modules/search/components/SearchResultMessagesList.vue) | File inventory; see source |

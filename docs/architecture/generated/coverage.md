@@ -9,8 +9,8 @@ Mechanical inventory, not a claim that every function was behaviorally verified.
 | bookings | 13 | [Source catalog](source-bookings.md) |
 | catalog | 40 | [Source catalog](source-catalog.md) |
 | messaging | 1084 | [Source catalog](source-messaging.md) |
-| frontend | 4624 | [Source catalog](source-frontend.md) |
-| data | 229 | [Source catalog](source-data.md) |
+| frontend | 4622 | [Source catalog](source-frontend.md) |
+| data | 230 | [Source catalog](source-data.md) |
 | runtime | 414 | [Source catalog](source-runtime.md) |
 
 Schema: **112 tables**, **12 explicit foreign-key declarations**.

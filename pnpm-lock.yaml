@@ -171,9 +171,6 @@ importers:
       qrcode:
         specifier: ^1.5.4
         version: 1.5.4
-      semver:
-        specifier: 7.8.6
-        version: 7.8.6
       snakecase-keys:
         specifier: ^8.0.1
         version: 8.0.1

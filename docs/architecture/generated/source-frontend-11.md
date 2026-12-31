@@ -5,8 +5,6 @@ Ruby entries are lexical class/module and method declarations (including private
 
 | Source | Declarations / navigation |
 |---|---|
-| [app/javascript/dashboard/routes/dashboard/settings/profile/UserProfilePicture.vue](../../../app/javascript/dashboard/routes/dashboard/settings/profile/UserProfilePicture.vue) | File inventory; see source |
-| [app/javascript/dashboard/routes/dashboard/settings/profile/Wrapper.vue](../../../app/javascript/dashboard/routes/dashboard/settings/profile/Wrapper.vue) | File inventory; see source |
 | [app/javascript/dashboard/routes/dashboard/settings/profile/constants.js](../../../app/javascript/dashboard/routes/dashboard/settings/profile/constants.js) | File inventory; see source |
 | [app/javascript/dashboard/routes/dashboard/settings/profile/profile.routes.js](../../../app/javascript/dashboard/routes/dashboard/settings/profile/profile.routes.js) | File inventory; see source |
 | [app/javascript/dashboard/routes/dashboard/settings/reports/AgentReports.vue](../../../app/javascript/dashboard/routes/dashboard/settings/reports/AgentReports.vue) | File inventory; see source |
@@ -405,3 +403,5 @@ Ruby entries are lexical class/module and method declarations (including private
 | [app/javascript/survey/i18n/locale/hy.json](../../../app/javascript/survey/i18n/locale/hy.json) | File inventory; see source |
 | [app/javascript/survey/i18n/locale/id.json](../../../app/javascript/survey/i18n/locale/id.json) | File inventory; see source |
 | [app/javascript/survey/i18n/locale/is.json](../../../app/javascript/survey/i18n/locale/is.json) | File inventory; see source |
+| [app/javascript/survey/i18n/locale/it.json](../../../app/javascript/survey/i18n/locale/it.json) | File inventory; see source |
+| [app/javascript/survey/i18n/locale/ja.json](../../../app/javascript/survey/i18n/locale/ja.json) | File inventory; see source |

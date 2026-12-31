@@ -30,5 +30,17 @@ RSpec.describe AdministratorNotifications::AccountComplianceMailer do
       expect(meta['soft_deleted_users'].first['user_id']).to eq('1')
       expect(meta['soft_deleted_users'].first['user_email']).to eq('user1@example.com')
     end
+
+    it 'names the installation as VYNOR CRM when no brand name is configured' do
+      InstallationConfig.create!(name: 'CHATWOOT_INSTANCE_ADMIN_EMAIL', value: 'admin@example.com')
+
+      with_modified_env SMTP_ADDRESS: 'smtp.example.com' do
+        body = described_class.with(soft_deleted_users: soft_deleted_users).account_deleted(account).body.to_s
+
+        expect(body).to include('permanently deleted from your VYNOR CRM instance.')
+        expect(body).to include("Thank you,<br>\nVYNOR CRM</p>")
+        expect(body).not_to include('Chatwoot')
+      end
+    end
   end
 end
