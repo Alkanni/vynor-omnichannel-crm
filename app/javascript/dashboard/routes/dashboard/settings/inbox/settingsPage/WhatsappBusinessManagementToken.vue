@@ -5,6 +5,7 @@ import { useAlert } from 'dashboard/composables';
 import InboxesAPI from 'dashboard/api/inboxes';
 import SettingsFieldSection from 'dashboard/components-next/Settings/SettingsFieldSection.vue';
 import NextButton from 'dashboard/components-next/button/Button.vue';
+import { useBranding } from 'shared/composables/useBranding';
 
 const props = defineProps({
   inbox: {
@@ -14,6 +15,7 @@ const props = defineProps({
 });
 
 const { t } = useI18n();
+const { replaceInstallationName } = useBranding();
 const WHATSAPP_BUSINESS_MANAGEMENT_TOKEN_GUIDE_URL = 'https://chwt.app/zM7G2yU';
 const businessManagementToken = ref('');
 const isUpdating = ref(false);
@@ -92,8 +94,10 @@ const updateToken = async () => {
   <SettingsFieldSection
     :label="sectionTitle"
     :help-text="
-      t(
-        'INBOX_MGMT.SETTINGS_POPUP.WHATSAPP_BUSINESS_MANAGEMENT_TOKEN_UPDATE_SUBHEADER'
+      replaceInstallationName(
+        t(
+          'INBOX_MGMT.SETTINGS_POPUP.WHATSAPP_BUSINESS_MANAGEMENT_TOKEN_UPDATE_SUBHEADER'
+        )
       )
     "
   >

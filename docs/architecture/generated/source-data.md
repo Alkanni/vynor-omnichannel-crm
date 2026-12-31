@@ -232,5 +232,6 @@ Ruby entries are lexical class/module and method declarations (including private
 | [db/migrate/20261210000000_create_ai_agent_product_imports.rb](../../../db/migrate/20261210000000_create_ai_agent_product_imports.rb) | L4: `class CreateAiAgentProductImports < ActiveRecord::Migration[7.1]`<br>L5: `def change` |
 | [db/migrate/20261212000000_remove_weight_from_ai_agent_products.rb](../../../db/migrate/20261212000000_remove_weight_from_ai_agent_products.rb) | L3: `class RemoveWeightFromAiAgentProducts < ActiveRecord::Migration[7.1]`<br>L4: `def change` |
 | [db/migrate/20261216000000_change_ai_agents_message_await_default.rb](../../../db/migrate/20261216000000_change_ai_agents_message_await_default.rb) | L5: `class ChangeAiAgentsMessageAwaitDefault < ActiveRecord::Migration[7.1]`<br>L6: `def up`<br>L11: `def down` |
+| [db/migrate/20261231000000_rebrand_installation_as_vynor_crm.rb](../../../db/migrate/20261231000000_rebrand_installation_as_vynor_crm.rb) | L3: `class RebrandInstallationAsVynorCrm < ActiveRecord::Migration[8.1]`<br>L22: `def up`<br>L26: `def down`<br>L32: `def replace_defaults(from, to)` |
 | [db/schema.rb](../../../db/schema.rb) | File inventory; see source |
 | [db/seeds.rb](../../../db/seeds.rb) | File inventory; see source |

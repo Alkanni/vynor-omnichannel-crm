@@ -164,15 +164,17 @@ RSpec.describe User do
 
     describe '#two_factor_provisioning_uri' do
       before do
+        InstallationConfig.where(name: 'INSTALLATION_NAME').delete_all
+        InstallationConfig.create!(name: 'INSTALLATION_NAME', value: 'VYNOR CRM')
         user.enable_two_factor!
       end
 
-      it 'generates a valid provisioning URI for QR code' do
+      it 'generates a valid provisioning URI for QR code with the installation name as issuer' do
         uri = user.two_factor_provisioning_uri
 
         expect(uri).to include('otpauth://totp/')
         expect(uri).to include(CGI.escape(user.email))
-        expect(uri).to include('Chatwoot')
+        expect(uri).to include('issuer=VYNOR%20CRM')
       end
     end
 

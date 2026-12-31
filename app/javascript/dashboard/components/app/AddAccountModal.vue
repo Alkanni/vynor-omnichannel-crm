@@ -4,6 +4,7 @@ import { mapGetters } from 'vuex';
 import { useVuelidate } from '@vuelidate/core';
 import { useAlert } from 'dashboard/composables';
 import NextButton from 'dashboard/components-next/button/Button.vue';
+import { useBranding } from 'shared/composables/useBranding';
 
 export default {
   components: {
@@ -21,7 +22,8 @@ export default {
   },
   emits: ['closeAccountCreateModal'],
   setup() {
-    return { v$: useVuelidate() };
+    const { replaceInstallationName } = useBranding();
+    return { v$: useVuelidate(), replaceInstallationName };
   },
   data() {
     return {
@@ -74,7 +76,7 @@ export default {
           <div class="ml-1 mr-3">
             <fluent-icon icon="warning" />
           </div>
-          {{ $t('CREATE_ACCOUNT.NO_ACCOUNT_WARNING') }}
+          {{ replaceInstallationName($t('CREATE_ACCOUNT.NO_ACCOUNT_WARNING')) }}
         </div>
       </div>
 

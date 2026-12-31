@@ -46,7 +46,7 @@ Ruby entries are lexical class/module and method declarations (including private
 | [app.json](../../../app.json) | File inventory; see source |
 | [config.ru](../../../config.ru) | File inventory; see source |
 | [config/app.yml](../../../config/app.yml) | File inventory; see source |
-| [config/application.rb](../../../config/application.rb) | L36: `module Chatwoot`<br>L37: `class Application < Rails::Application`<br>L88: `def self.config`<br>L92: `def self.redis_ssl_verify_mode`<br>L101: `def self.encryption_configured?`<br>L111: `def self.mfa_enabled?` |
+| [config/application.rb](../../../config/application.rb) | L36: `module Chatwoot`<br>L37: `class Application < Rails::Application`<br>L93: `def self.config`<br>L97: `def self.redis_ssl_verify_mode`<br>L106: `def self.encryption_configured?`<br>L116: `def self.mfa_enabled?` |
 | [config/boot.rb](../../../config/boot.rb) | File inventory; see source |
 | [config/brakeman.ignore](../../../config/brakeman.ignore) | File inventory; see source |
 | [config/cable.yml](../../../config/cable.yml) | File inventory; see source |
@@ -94,7 +94,7 @@ Ruby entries are lexical class/module and method declarations (including private
 | [config/initializers/monkey_patches/schema_dumper.rb](../../../config/initializers/monkey_patches/schema_dumper.rb) | L8: `module ActiveRecord`<br>L9: `module ConnectionAdapters`<br>L10: `module PostgreSQL`<br>L11: `class SchemaDumper < ConnectionAdapters::SchemaDumper`<br>L16: `def extensions(stream)` |
 | [config/initializers/omniauth.rb](../../../config/initializers/omniauth.rb) | File inventory; see source |
 | [config/initializers/permissions_policy.rb](../../../config/initializers/permissions_policy.rb) | File inventory; see source |
-| [config/initializers/rack_attack.rb](../../../config/initializers/rack_attack.rb) | L1: `class Rack::Attack`<br>L21: `class Request < ::Rack::Request`<br>L24: `def remote_ip`<br>L28: `def allowed_ip?`<br>L36: `def path_without_extensions`<br>L45: `def auth_param(key)`<br>L55: `def normalized_auth_email(include_header: false)` |
+| [config/initializers/rack_attack.rb](../../../config/initializers/rack_attack.rb) | L1: `class Rack::Attack`<br>L21: `class Request < ::Rack::Request`<br>L24: `def remote_ip`<br>L28: `def allowed_ip?`<br>L36: `def path_without_extensions`<br>L45: `def auth_param(key)`<br>L55: `def normalized_auth_email(include_header: false)`<br>L65: `def normalized_super_admin_email`<br>L72: `def super_admin_mfa_submission?`<br>L79: `def super_admin_params` |
 | [config/initializers/rack_profiler.rb](../../../config/initializers/rack_profiler.rb) | File inventory; see source |
 | [config/initializers/rack_timeout.rb](../../../config/initializers/rack_timeout.rb) | File inventory; see source |
 | [config/initializers/searchkick.rb](../../../config/initializers/searchkick.rb) | File inventory; see source |

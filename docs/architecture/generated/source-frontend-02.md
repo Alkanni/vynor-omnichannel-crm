@@ -197,8 +197,6 @@ Ruby entries are lexical class/module and method declarations (including private
 | [app/javascript/dashboard/components/app/PaymentPendingBanner.vue](../../../app/javascript/dashboard/components/app/PaymentPendingBanner.vue) | File inventory; see source |
 | [app/javascript/dashboard/components/app/PendingEmailVerificationBanner.vue](../../../app/javascript/dashboard/components/app/PendingEmailVerificationBanner.vue) | File inventory; see source |
 | [app/javascript/dashboard/components/app/StatusBanner.vue](../../../app/javascript/dashboard/components/app/StatusBanner.vue) | File inventory; see source |
-| [app/javascript/dashboard/components/app/UpdateBanner.vue](../../../app/javascript/dashboard/components/app/UpdateBanner.vue) | File inventory; see source |
-| [app/javascript/dashboard/components/app/versionCheckHelper.js](../../../app/javascript/dashboard/components/app/versionCheckHelper.js) | File inventory; see source |
 | [app/javascript/dashboard/components/auth/MfaVerification.vue](../../../app/javascript/dashboard/components/auth/MfaVerification.vue) | File inventory; see source |
 | [app/javascript/dashboard/components/auth/SessionLimitOverlay.vue](../../../app/javascript/dashboard/components/auth/SessionLimitOverlay.vue) | File inventory; see source |
 | [app/javascript/dashboard/components/base/Hotkey.vue](../../../app/javascript/dashboard/components/base/Hotkey.vue) | File inventory; see source |
@@ -405,3 +403,5 @@ Ruby entries are lexical class/module and method declarations (including private
 | [app/javascript/dashboard/composables/useReportMetrics.js](../../../app/javascript/dashboard/composables/useReportMetrics.js) | File inventory; see source |
 | [app/javascript/dashboard/composables/useSlaStatus.js](../../../app/javascript/dashboard/composables/useSlaStatus.js) | File inventory; see source |
 | [app/javascript/dashboard/composables/useTransformKeys.js](../../../app/javascript/dashboard/composables/useTransformKeys.js) | File inventory; see source |
+| [app/javascript/dashboard/composables/useTranslations.js](../../../app/javascript/dashboard/composables/useTranslations.js) | File inventory; see source |
+| [app/javascript/dashboard/composables/useUISettings.js](../../../app/javascript/dashboard/composables/useUISettings.js) | File inventory; see source |
